@@ -1,0 +1,25 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: absolute;
+  }
+}
+
+.input {
+  /* The players let nothing else be selected. */
+  -webkit-user-select: text;
+  user-select: text;
+  position: absolute;
+  text-align: center;
+}
+
+.host[data-color="green"] .input {
+  background-color: green;
+  color: white;
+}
+
+.host[data-color="red"] .input {
+  background-color: red;
+  color: white;
+}

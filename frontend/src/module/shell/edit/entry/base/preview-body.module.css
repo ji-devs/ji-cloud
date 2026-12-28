@@ -1,0 +1,45 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    width: 90%;
+    max-width: 508px;
+    display: flex;
+    flex-direction: column;
+    grid-gap: 32px;
+    align-items: center;
+    margin: 20px 0;
+    margin-top: 71px;
+  }
+}
+
+.splash {
+  width: 178px;
+  display: grid;
+  align-content: center;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: bold;
+  text-align: center;
+  color: var(--dark-blue-4);
+}
+
+.message {
+  text-align: center;
+  line-height: 1.18;
+  font-size: 18px;
+  color: var(--dark-blue-4);
+  margin: 0;
+}
+.message .line {
+  margin: 6px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 66%;
+}

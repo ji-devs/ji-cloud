@@ -55,6 +55,9 @@ expression: body
     "rating": null,
     "blocked": false,
     "curated": false,
-    "premium": false
-  }
+    "premium": false,
+    "requiresSignature": true
+  },
+  "shareUrl": "[link]",
+  "studentShareUrl": "[link]"
 }

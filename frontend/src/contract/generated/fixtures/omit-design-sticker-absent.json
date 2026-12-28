@@ -1,0 +1,27 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "filename": "text",
+    "hide": true,
+    "kind": "background",
+    "transform_matrix": [
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5
+    ]
+  }
+}

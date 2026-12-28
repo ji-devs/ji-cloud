@@ -1,0 +1,28 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-grid;
+    justify-content: start;
+  }
+}
+
+.input {
+  grid-column: 1;
+  grid-row: 1;
+  /* hidden, not display:none, so that the picker opens beside it */
+  visibility: hidden;
+  height: 0.1px;
+  padding: 0;
+  margin: 0;
+}
+.trigger {
+  display: contents;
+}
+
+@layer slotted {
+  .trigger > * {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}

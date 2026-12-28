@@ -32,6 +32,7 @@ wrap_uuid! {
 #[repr(i16)]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[derive(Serialize, Deserialize, Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ModuleKind {
     /// This is a sort of special module, every jig has one and it can't be deleted TODO: is that so?
     Cover = 0,
@@ -57,8 +58,8 @@ pub enum ModuleKind {
     /// Video
     Video = 7,
 
-    /// Deprecated, next new module should use this slot
-    //VisualQuiz = 8,
+    /// Word Puzzles (word search and crossword). Slot 8 was the deprecated VisualQuiz.
+    WordPuzzles = 8,
 
     /// Quiz Game
     CardQuiz = 9,
@@ -77,6 +78,15 @@ pub enum ModuleKind {
 
     /// Embed
     Embed = 14,
+
+    /// Custom Activity: a folder of web files that someone uploaded
+    HtmlPackage = 15,
+
+    /// Alef-Bet Wheel: letters and vowels
+    AlefBetWheel = 16,
+
+    /// Shoresh Wheel: Hebrew verbs
+    ShoreshWheel = 17,
 }
 
 impl ModuleKind {
@@ -98,6 +108,10 @@ impl ModuleKind {
             Self::CardQuiz => "card-quiz",
             Self::Legacy => "legacy",
             Self::FindAnswer => "find-answer",
+            Self::WordPuzzles => "word-puzzles",
+            Self::HtmlPackage => "html-package",
+            Self::AlefBetWheel => "alef-bet-wheel",
+            Self::ShoreshWheel => "shoresh-wheel",
         }
     }
 
@@ -117,6 +131,10 @@ impl ModuleKind {
             Self::CardQuiz => "Multiple Choice",
             Self::DragDrop => "Drag & Drop",
             Self::FindAnswer => "Answer This",
+            Self::WordPuzzles => "Word Puzzles",
+            Self::HtmlPackage => "Custom Activity",
+            Self::AlefBetWheel => "Alef-Bet Wheel",
+            Self::ShoreshWheel => "Shoresh Wheel",
             Self::Legacy => "Legacy",
         }
     }
@@ -132,7 +150,14 @@ impl ModuleKind {
     /// Whether this ModuleKind has scoring
     pub fn has_scoring(&self) -> bool {
         match self {
-            Self::Matching | Self::CardQuiz | Self::DragDrop | Self::FindAnswer => true,
+            Self::Matching
+            | Self::CardQuiz
+            | Self::DragDrop
+            | Self::FindAnswer
+            | Self::Tracing
+            | Self::WordPuzzles
+            | Self::AlefBetWheel
+            | Self::ShoreshWheel => true,
             _ => false,
         }
     }
@@ -156,6 +181,10 @@ impl FromStr for ModuleKind {
             "card-quiz" => Self::CardQuiz,
             "legacy" => Self::Legacy,
             "find-answer" => Self::FindAnswer,
+            "word-puzzles" => Self::WordPuzzles,
+            "html-package" => Self::HtmlPackage,
+            "alef-bet-wheel" => Self::AlefBetWheel,
+            "shoresh-wheel" => Self::ShoreshWheel,
             _ => anyhow::bail!("Invalid ModuleKind: {}", s),
         };
 
@@ -180,6 +209,11 @@ impl ModuleBody {
             Self::Video(body) => serde_json::to_value(body)?,
             Self::Embed(body) => serde_json::to_value(body)?,
             Self::FindAnswer(body) => serde_json::to_value(body)?,
+            Self::Tracing(body) => serde_json::to_value(body)?,
+            Self::WordPuzzles(body) => serde_json::to_value(body)?,
+            Self::HtmlPackage(body) => serde_json::to_value(body)?,
+            Self::AlefBetWheel(body) => serde_json::to_value(body)?,
+            Self::ShoreshWheel(body) => serde_json::to_value(body)?,
             Self::Legacy(body) => serde_json::to_value(body)?,
         };
 
@@ -204,15 +238,19 @@ impl ModuleBody {
             ModuleKind::Video => Ok(Self::Video(serde_json::from_value(contents)?)),
             ModuleKind::Embed => Ok(Self::Embed(serde_json::from_value(contents)?)),
             ModuleKind::FindAnswer => Ok(Self::FindAnswer(serde_json::from_value(contents)?)),
+            ModuleKind::Tracing => Ok(Self::Tracing(serde_json::from_value(contents)?)),
+            ModuleKind::WordPuzzles => Ok(Self::WordPuzzles(serde_json::from_value(contents)?)),
+            ModuleKind::HtmlPackage => Ok(Self::HtmlPackage(serde_json::from_value(contents)?)),
+            ModuleKind::AlefBetWheel => Ok(Self::AlefBetWheel(serde_json::from_value(contents)?)),
+            ModuleKind::ShoreshWheel => Ok(Self::ShoreshWheel(serde_json::from_value(contents)?)),
             ModuleKind::Legacy => Ok(Self::Legacy(serde_json::from_value(contents)?)),
-
-            _ => anyhow::bail!("Unimplemented response kind"),
         }
     }
 }
 
 /// Minimal information about a module.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct LiteModule {
     /// The module's unique ID.
     pub id: ModuleId,
@@ -230,6 +268,7 @@ pub struct LiteModule {
 
 /// Over the wire representation of a module.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Module {
     /// The module's unique ID.
     pub id: ModuleId,
@@ -257,6 +296,7 @@ make_path_parts!(ModuleCreatePath => "/v1/module/draft");
 
 /// Request to create a new `Module`.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ModuleCreateRequest {
     /// ID for Playlist or JIG
     #[serde(flatten)]
@@ -272,6 +312,7 @@ make_path_parts!(ModuleGetDraftPath => "/v1/{}/module/draft/{}" => AssetType, Mo
 
 /// Response for successfully finding a module
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ModuleResponse {
     /// The module we found
     pub module: Module,
@@ -282,6 +323,7 @@ make_path_parts!(ModuleUploadPath => "/v1/module/draft/{}" => ModuleId);
 /// Request to update a `Module`.
 /// note: fields here cannot be nulled out (`None` means "don't change").
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ModuleUpdateRequest {
     /// ID for Playlist or JIG
@@ -308,6 +350,7 @@ make_path_parts!(ModuleDeletePath => "/v1/module/draft/{}" => ModuleId);
 
 /// Request to delete a `Module`.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ModuleDeleteRequest {
     /// ID for Playlist or JIG

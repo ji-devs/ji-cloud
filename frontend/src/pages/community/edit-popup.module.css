@@ -1,0 +1,29 @@
+/* The popups that edit a member or a circle (member_details/edit_*, circle_details/edit_*: styles.css). */
+.host {
+  display: grid;
+  row-gap: 24px;
+  max-width: 800px;
+  width: 90vw;
+}
+.popup {
+  border-radius: 16px;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+}
+.close {
+  justify-self: end;
+  font-size: 18px;
+}
+.body {
+  padding: 30px;
+  display: grid;
+  row-gap: 20px;
+}
+.text {
+  height: 270px;
+}
+.line {
+  height: 45px;
+}
+.centered {
+  justify-self: center;
+}

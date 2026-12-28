@@ -1,0 +1,12 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "image.user.List",
+  "query": "kind=UserProfile&q=red+apple&after=00000000-0000-0000-0000-000000000000",
+  "type": "UserImageListQuery",
+  "value": {
+    "after": "00000000-0000-0000-0000-000000000000",
+    "kind": "UserProfile",
+    "q": "red apple"
+  }
+}

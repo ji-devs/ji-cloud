@@ -1,0 +1,31 @@
+.question {
+  margin: 0 10px 10px 10px;
+}
+
+.body {
+  margin: 10px 0 20px 0;
+}
+
+.applyTo {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  column-gap: 8px;
+}
+.applyToLabel {
+  font-weight: 500;
+}
+.select {
+  flex: 1;
+}
+
+.hint {
+  margin: 12px 0;
+  font-weight: 500;
+  border-bottom: 1px solid var(--light-blue-4);
+  padding-bottom: 12px;
+}
+.example {
+  font-weight: normal;
+  font-style: italic;
+}

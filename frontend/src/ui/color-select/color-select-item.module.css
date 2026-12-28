@@ -1,0 +1,55 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    box-sizing: border-box;
+    border-radius: 50%;
+    display: inline-grid;
+    padding: 3px;
+    position: relative;
+    cursor: pointer;
+    height: 54px;
+    width: 54px;
+  }
+  .host:focus {
+    outline: none;
+  }
+  .host[data-selected],
+  .host[data-deleting] {
+    box-shadow: var(--main-blue) 0px 0px 0pt 3px;
+  }
+  .host::before {
+    grid-row: 1;
+    grid-column: 1;
+    content: "";
+    height: 100%;
+    width: 1px;
+    display: block;
+    margin: auto;
+    background: var(--light-gray-4);
+    transform: rotate(45deg);
+  }
+}
+
+.color {
+  grid-row: 1;
+  grid-column: 1;
+  z-index: 1;
+  border-radius: 50%;
+  border: solid 1px var(--light-gray-4);
+}
+.delete {
+  display: contents;
+}
+
+@layer slotted {
+  .delete > * {
+    display: none;
+    position: absolute;
+    top: -8px;
+    right: -8px;
+  }
+  .host[data-deleting] .delete > * {
+    display: inline-block;
+  }
+}

@@ -1,0 +1,7 @@
+@layer host, slotted;
+
+/* The drag container can be dragged away: the place it came from must not stay covered. */
+.content {
+  height: 0;
+  width: 0;
+}

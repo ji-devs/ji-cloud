@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect class.name as class_name, s.id as \"id?: StudentId\", s.name as \"name?\",\n       s.character as \"character?\"\nfrom class\nleft join class_student s on s.class_id = class.id\nwhere class.code = $1 and class.archived_at is null\norder by s.idx\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "class_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "class",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id?: StudentId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "character?",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "character"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "74b600beae112ada1271e1e778b1fe8f206a6793fe927c85c284eddd79553669"
+}

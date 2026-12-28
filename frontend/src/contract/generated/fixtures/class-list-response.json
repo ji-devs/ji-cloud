@@ -1,0 +1,17 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "classes": [
+      {
+        "ageRange": "upToSix",
+        "archivedAt": null,
+        "code": 4518,
+        "createdAt": "2024-05-01T12:30:00Z",
+        "id": "00000000-0000-4000-8000-000000000c1a",
+        "name": "Kita Alef",
+        "studentCount": 1
+      }
+    ]
+  }
+}

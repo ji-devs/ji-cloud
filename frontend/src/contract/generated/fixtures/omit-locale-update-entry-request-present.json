@@ -1,0 +1,17 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "bundleId": "00000000-0000-4000-8000-000000000001",
+    "comments": "text",
+    "english": "text",
+    "hebrew": "text",
+    "inApp": true,
+    "inElement": true,
+    "inMock": true,
+    "itemKindId": "00000000-0000-4000-8000-000000000001",
+    "section": "text",
+    "status": "approved",
+    "zeplinReference": "text"
+  }
+}

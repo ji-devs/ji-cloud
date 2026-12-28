@@ -1,0 +1,32 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+  }
+}
+
+.button {
+  height: 45rem;
+  padding: 0 21rem;
+  border-radius: 23rem;
+  border: 1px solid #387af4;
+  background: white;
+  color: #2565d5;
+  font-family: inherit;
+  font-size: 19rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10rem;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.icon {
+  width: 21rem;
+  height: 21rem;
+}

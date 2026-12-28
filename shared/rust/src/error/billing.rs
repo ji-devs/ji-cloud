@@ -11,6 +11,7 @@ use stripe::StripeError;
 
 #[allow(missing_docs)]
 #[derive(Debug, Error, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum BillingError {
     #[cfg_attr(feature = "backend", error(transparent))]
     #[cfg_attr(not(feature = "backend"), error("Internal server error"))]

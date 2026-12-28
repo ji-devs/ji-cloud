@@ -1,0 +1,56 @@
+# Backend API (namespace `api`). Every task runs in backend/api.
+# The API binary loads the root .env itself; Task has already loaded it too.
+version: '3'
+
+tasks:
+  fetch:
+    desc: Download the API's crate dependencies (cargo fetch).
+    dir: '{{.ROOT_DIR}}/{{.API_DIR}}'
+    cmds:
+      - cargo fetch
+
+  check-sqlx:
+    desc: Check that the saved sqlx query data matches the queries (cargo sqlx prepare --check).
+    dir: '{{.ROOT_DIR}}/{{.API_DIR}}'
+    cmds:
+      - cargo sqlx prepare --check -- --lib
+
+  test:
+    desc: Run the API tests (runs check-sqlx first).
+    dir: '{{.ROOT_DIR}}/{{.API_DIR}}'
+    cmds:
+      - task: :tasks:check-env
+      - task: check-sqlx
+      - cargo test
+
+  test-watch:
+    desc: Re-run the API tests when {{.API_DIR}} or shared/rust changes (needs cargo-watch).
+    dir: '{{.ROOT_DIR}}/{{.API_DIR}}'
+    cmds:
+      - task: :tasks:check-env
+      - "cargo watch -w ../../shared/rust -w . -x 'test -- --nocapture'"
+
+  dev:
+    desc: Run the API locally with restart on change, on port {{.BACKEND_DEV_PORT}} (needs systemfd, cargo-watch and a database).
+    dir: '{{.ROOT_DIR}}/{{.API_DIR}}'
+    cmds:
+      - task: :tasks:check-env
+      - "systemfd --no-pid -s http::{{.BACKEND_DEV_PORT}} -- cargo watch -w ../../shared/rust/src -w ../ji_core/src -w . -x 'run -- local'"
+
+  dev-proxy:
+    desc: 'REMOTE: like api:dev, but against the sandbox database through db:proxy-sandbox (both run in parallel; Ctrl-C stops both).'
+    cmds:
+      - task: :tasks:check-env
+      - task: proxy-and-server
+
+  proxy-and-server:
+    internal: true
+    deps:
+      - task: :db:proxy-sandbox
+      - task: server-local-proxy
+
+  server-local-proxy:
+    internal: true
+    dir: '{{.ROOT_DIR}}/{{.API_DIR}}'
+    cmds:
+      - "systemfd --no-pid -s http::{{.BACKEND_DEV_PORT}} -- cargo watch -w ../../shared/rust/src -w ../ji_core/src -w . -x 'run -- local sqlproxy'"

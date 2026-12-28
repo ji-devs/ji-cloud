@@ -1,0 +1,8 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "url": "https://example.org/asset/play/jig/1?is_student=true#pass=token",
+    "version": 4
+  }
+}

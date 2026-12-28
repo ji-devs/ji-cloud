@@ -1,11 +1,19 @@
 pub(crate) mod account;
+pub(crate) mod agent;
+pub(crate) mod ai_creator;
 pub(crate) mod animation;
 pub(crate) mod audio;
 pub(crate) mod billing;
 pub(crate) mod category;
 pub(crate) mod circle;
+pub(crate) mod class;
+pub(crate) mod class_given;
+pub(crate) mod connected_app;
 pub(crate) mod course;
-pub(crate) mod image;
+pub(crate) mod creation;
+pub(crate) mod entry_code;
+pub mod html_package;
+pub mod image;
 pub(crate) mod jig;
 pub(crate) mod locale;
 pub(crate) mod media;
@@ -13,9 +21,15 @@ pub(crate) mod meta;
 pub(crate) mod pdf;
 pub(crate) mod playlist;
 pub(crate) mod resource;
+pub(crate) mod search_language;
 pub(crate) mod search_settings;
 pub(crate) mod session;
+pub(crate) mod student;
+pub(crate) mod student_jig;
+pub(crate) mod student_media;
+pub(crate) mod tracing_alphabet;
 pub(crate) mod user;
+pub(crate) mod visibility;
 
 use anyhow::Context;
 use ji_core::config::DB_POOL_CONNECTIONS;
@@ -115,13 +129,27 @@ pub async fn get_pool(connect_options: PgConnectOptions) -> anyhow::Result<PgPoo
 }
 
 pub async fn get_test_pool(
-    pool_opts: PgPoolOptions,
+    _: PgPoolOptions,
     conn_opts: PgConnectOptions,
 ) -> anyhow::Result<PgPool> {
-    let pool = pool_opts
-        .max_connections(10)
+    // Not with the options of sqlx, whose pools share the 20 connections of one parent: a server that still runs when
+    // its test ends keeps its share, and later tests would wait for one forever.
+    let pool = PgPoolOptions::new()
+        .max_connections(5)
         .idle_timeout(Some(Duration::from_secs(600)))
         .acquire_timeout(Duration::from_secs(30))
+        .after_connect(|conn, _| {
+            Box::pin(async move {
+                // Postgres takes back what such a server holds, before it has none left. It can since version 14.
+                sqlx::query(
+                    "select set_config('idle_session_timeout', '20s', false)
+                     where current_setting('server_version_num')::int >= 140000",
+                )
+                .execute(conn)
+                .await?;
+                Ok(())
+            })
+        })
         .connect_with(conn_opts)
         .await
         .context("failed to connect to DATABASE_URL")?;

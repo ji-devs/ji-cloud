@@ -1,0 +1,84 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: relative;
+    display: block;
+    width: 760rem;
+    height: 760rem;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .host[data-interactive] {
+    touch-action: none;
+  }
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.host[data-interactive] .svg {
+  cursor: none;
+}
+
+.host[data-system-cursor] .svg {
+  cursor: crosshair;
+}
+
+/* REJECT_FADE_MS and SPARKLE_MS of ../config.ts. */
+.fading {
+  animation: fade-out 300ms ease-out forwards;
+}
+
+.sparkle {
+  animation: fade-out 400ms ease-out forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.twinkle {
+  animation: twinkle 1.6s linear infinite;
+}
+
+@keyframes twinkle {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+
+.bubble {
+  display: inline-block;
+  padding: 10px 22px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  font-family: Poppins, sans-serif;
+  font-size: 34px;
+  font-weight: 600;
+  color: #192150;
+  white-space: nowrap;
+}
+
+.oops {
+  background: #c2410c;
+  color: #ffffff;
+}
+
+.point {
+  cursor: grab;
+}
+
+.badgeText {
+  font-family: Poppins, sans-serif;
+  font-weight: 700;
+  pointer-events: none;
+}

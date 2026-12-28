@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "chars": 8123,
+    "kind": "Pdf",
+    "name": "Lesson.pdf",
+    "pages": 4,
+    "source_id": "00000000-0000-4000-8000-000000000501"
+  }
+}

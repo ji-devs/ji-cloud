@@ -9,6 +9,7 @@ use super::{report::ResourceReport, ResourceId, UserId};
 
 wrap_uuid! {
     /// Wrapper type around [`Uuid`](Uuid), represents the ID of a curation comment.
+    #[cfg_attr(feature = "ts", ts(rename = "ResourceCurationCommentId"))]
     pub struct CommentId
 }
 
@@ -16,6 +17,7 @@ make_path_parts!(ResourceCurationPath => "/v1/resource/{}/curation" => ResourceI
 
 /// Curation data for Resources
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceCurationData {
     /// Resource ID for curation
@@ -39,6 +41,7 @@ pub struct ResourceCurationData {
 /// Authorization:
 /// Admin
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceCurationFieldsDone {
     /// Display name of Resource
@@ -79,6 +82,7 @@ impl Default for ResourceCurationFieldsDone {
 
 /// Status of Curation
 #[derive(Serialize, Deserialize, Copy, Clone, Eq, PartialEq, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -106,46 +110,55 @@ make_path_parts!(ResourceCurationUpdatePath => "/v1/resource/{}/curation" => Res
 
 /// Curation data for ResourceS
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceCurationUpdateRequest {
     /// Display name of Resource
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub display_name: Option<bool>,
 
     /// Language of Resource
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub language: Option<bool>,
 
     /// Categories of Resource
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub categories: Option<bool>,
 
     /// Descriptions of Resource
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<bool>,
 
     /// Age ranges of Resource
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub age_ranges: Option<bool>,
 
     /// Affiliations of Resource
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub affiliations: Option<bool>,
 
     /// Addtional resources of Resource
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub additional_resources: Option<bool>,
 
     /// Curation status of Resource
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub curation_status: Option<ResourceCurationStatus>,
 }
 
@@ -153,6 +166,7 @@ make_path_parts!(ResourceCurationCommentCreatePath => "/v1/resource/{}/curation/
 
 /// Curation data for ResourceS
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceCurationComment {
@@ -174,6 +188,7 @@ pub struct ResourceCurationComment {
 
 /// Request to comment on Resource
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceCurationCommentRequest {
     /// Display name of Resource
@@ -184,6 +199,7 @@ make_path_parts!(ResourceCurationCommentGetPath => "/v1/resource/{}/curation/com
 
 /// Curation data for ResourceS
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceCurationCommentResponse {
     /// ID of comment

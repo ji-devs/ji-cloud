@@ -13,11 +13,16 @@ use crate::service::{Service, TestServicesSettings};
 
 pub trait LoginExt {
     fn login(self) -> Self;
+    /// Signs in with another session row, by its token
+    fn login_as(self, session: &str) -> Self;
 }
 
 impl LoginExt for reqwest::RequestBuilder {
     fn login(self) -> Self {
-        const SUB: &str = "Uv9rrKftNlHV0w2cbCHhf7wmtt5wQq8V";
+        self.login_as("Uv9rrKftNlHV0w2cbCHhf7wmtt5wQq8V")
+    }
+
+    fn login_as(self, session: &str) -> Self {
         const CSRF: &str = "iQzmm4e8hVP6poK5";
 
         let key = &**PASETO_KEY;
@@ -25,7 +30,7 @@ impl LoginExt for reqwest::RequestBuilder {
         let token = ji_cloud_api::token::create_auth_token_no_cookie(
             key,
             Duration::minutes(10),
-            SUB,
+            session,
             CSRF.to_owned(),
             Utc::now(),
         )
@@ -56,6 +61,9 @@ pub fn generate_paseto_key() -> [u8; 32] {
     arr
 }
 
+/// Encrypts student passwords in tests
+pub const CLASS_PASSWORD_KEY: [u8; 32] = [42; 32];
+
 pub static PASETO_KEY: once_cell::sync::Lazy<Box<[u8; 32]>> =
     once_cell::sync::Lazy::new(|| Box::new(generate_paseto_key()));
 
@@ -70,6 +78,16 @@ pub async fn initialize_server(
     app
 }
 
+/// The links to share an asset hold the site's address and a signature, which differ on each machine.
+fn mask_share_links() {
+    let mut settings = insta::Settings::clone_current();
+    for key in ["shareUrl", "studentShareUrl"] {
+        settings.add_redaction(&format!(".**.{key}"), "[link]");
+    }
+    // Each test has its own thread, so this never has to be undone.
+    std::mem::forget(settings.bind_to_scope());
+}
+
 // FIXME: is there a cleaner way to get a db connection from the application?
 pub async fn initialize_server_and_get_db(
     fixtures: &[Fixture],
@@ -78,6 +96,7 @@ pub async fn initialize_server_and_get_db(
     conn_opts: PgConnectOptions,
 ) -> (Application, PgPool) {
     let _ = dotenv::dotenv().ok();
+    mask_share_links();
 
     log_init();
     let jwk_verifier = ji_cloud_api::jwk::create_verifier(JwkAudiences {
@@ -111,7 +130,7 @@ pub async fn initialize_server_and_get_db(
     };
 
     // todo: cache this.
-    let settings = RuntimeSettings::new(
+    let mut settings = RuntimeSettings::new(
         RemoteTarget::Local,
         0,
         0,
@@ -123,6 +142,7 @@ pub async fn initialize_server_and_get_db(
         None,
         None,
     );
+    settings.class_password_key = Some(Box::new(CLASS_PASSWORD_KEY));
 
     let app = ji_cloud_api::http::build(
         db.clone(),

@@ -1,0 +1,70 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "assess_review": {
+      "ai_mode": "Crossword",
+      "questions_per_play": 8
+    },
+    "base": {
+      "backgrounds": {
+        "layer_1": null,
+        "layer_2": null
+      },
+      "feedback": {
+        "audio": null,
+        "text": "Match the pairs"
+      },
+      "instructions": {
+        "audio": null,
+        "text": "Match the pairs"
+      },
+      "stickers": [],
+      "theme": "Chalkboard"
+    },
+    "crossword": null,
+    "editor_state": {
+      "step": "Two",
+      "steps_completed": [
+        "One"
+      ]
+    },
+    "mode": "WordSearch",
+    "play_settings": {
+      "check_answers": "AtTheEnd",
+      "crossword_input": "Keyboard",
+      "directions": {
+        "across": true,
+        "backwards": false,
+        "diagonal": false,
+        "down": true
+      },
+      "hints": true,
+      "play_word_sound": true,
+      "show_score": true,
+      "timer": "CountUp",
+      "word_list_shows": "Clues"
+    },
+    "topic": {
+      "age": "Ages7To9",
+      "language": "English",
+      "text": "Chanukah"
+    },
+    "word_search": null,
+    "words": [
+      {
+        "audio": null,
+        "clue": {
+          "audio": null,
+          "image": null,
+          "origin": "Suggested",
+          "text": "How many nights is Chanukah?"
+        },
+        "id": "00000000-0000-4000-8000-000000000001",
+        "image": null,
+        "origin": "Suggested",
+        "text": "Eight"
+      }
+    ]
+  }
+}

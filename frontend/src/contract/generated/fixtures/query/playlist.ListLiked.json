@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "playlist.ListLiked",
+  "query": "page=2",
+  "type": "PlaylistListLikedRequest",
+  "value": {
+    "page": 2
+  }
+}

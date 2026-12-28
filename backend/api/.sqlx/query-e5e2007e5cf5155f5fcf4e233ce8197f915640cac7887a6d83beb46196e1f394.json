@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect s.id as \"id: StudentId\"\nfrom class_student s\njoin class on class.id = s.class_id\nwhere s.card_token_hash = $1 and class.archived_at is null\nfor update of s\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: StudentId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e5e2007e5cf5155f5fcf4e233ce8197f915640cac7887a6d83beb46196e1f394"
+}

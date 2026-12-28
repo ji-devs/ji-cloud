@@ -1,0 +1,16 @@
+.title {
+  cursor: pointer;
+  word-break: break-all;
+}
+
+.tabs {
+  margin-top: 12px;
+}
+
+.questionTab {
+  padding-top: 18px;
+}
+
+.audio {
+  margin: 20px 0;
+}

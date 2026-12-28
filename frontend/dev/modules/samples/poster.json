@@ -1,0 +1,145 @@
+[
+ {
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "mode": "Poster",
+  "audio": null,
+  "base": {
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "theme": "Chalkboard",
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   },
+   "stickers": [
+    {
+     "Sprite": {
+      "image": {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "lib": "Global",
+       "kind": "png"
+      },
+      "transform": {
+       "translation": [
+        -0.3,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "effects": [],
+      "flip_horizontal": false,
+      "flip_vertical": false,
+      "hover_animation": null,
+      "hidden": {
+       "OnClick": "FadeInTop"
+      }
+     }
+    },
+    {
+     "Sprite": {
+      "image": {
+       "id": "00000000-0000-4000-8000-0000000000d2",
+       "lib": "Global",
+       "kind": "png"
+      },
+      "transform": {
+       "translation": [
+        0,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "effects": [],
+      "flip_horizontal": false,
+      "flip_vertical": false,
+      "hover_animation": null,
+      "hidden": {
+       "UntilClick": "Appear"
+      }
+     }
+    },
+    {
+     "Sprite": {
+      "image": {
+       "id": "00000000-0000-4000-8000-0000000000d3",
+       "lib": "Global",
+       "kind": "png"
+      },
+      "transform": {
+       "translation": [
+        0.3,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "effects": [],
+      "flip_horizontal": false,
+      "flip_vertical": false,
+      "hover_animation": "Buzz",
+      "hidden": null
+     }
+    }
+   ],
+   "feedback": {
+    "text": null,
+    "audio": null
+   }
+  },
+  "play_settings": {
+   "next": "ClickNext"
+  }
+ }
+]

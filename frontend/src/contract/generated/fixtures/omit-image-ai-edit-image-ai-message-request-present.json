@@ -1,0 +1,9 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "base_variation_id": "00000000-0000-4000-8000-000000000002",
+    "mask_png_base64": "iVBORw0KGgo=",
+    "text": "Make the hat blue"
+  }
+}

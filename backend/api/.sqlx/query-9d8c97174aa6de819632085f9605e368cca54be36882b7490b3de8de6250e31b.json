@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect jig_data.assess_review is not null as \"is_ar!\",\n       jig_question_bank.bank as \"bank?: Json<QuestionBank>\"\nfrom jig_data\nleft join jig_question_bank on jig_question_bank.jig_data_id = jig_data.id\nwhere jig_data.id = $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_ar!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "bank?: Json<QuestionBank>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_question_bank",
+            "name": "bank"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      true
+    ]
+  },
+  "hash": "9d8c97174aa6de819632085f9605e368cca54be36882b7490b3de8de6250e31b"
+}

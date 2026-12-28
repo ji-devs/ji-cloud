@@ -1,0 +1,12 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    font-weight: 400;
+    column-gap: 4px;
+    color: var(--dark-gray-3);
+  }
+}

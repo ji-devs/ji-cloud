@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from student_media_to_delete where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "55c34b372f3d3f1306e9eaeb896f30987102e4ada5fcc0f43302de80cb4155f1"
+}

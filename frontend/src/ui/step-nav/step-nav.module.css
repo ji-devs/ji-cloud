@@ -1,0 +1,82 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: contents;
+    --circle-size: 40px;
+    --color: var(--dark-gray-3);
+    --border-color: #e9eff8;
+  }
+  .host[data-completed],
+  .host[data-active] {
+    --color: var(--light-blue-6);
+    --border-color: var(--light-blue-6);
+  }
+}
+
+.section {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--circle-size) + 2px);
+  color: var(--color);
+}
+.circle {
+  border-radius: 9999px;
+  height: var(--circle-size);
+  width: var(--circle-size);
+  border-style: solid;
+  border-width: 1px;
+  background-color: white;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+  text-align: center;
+  border-color: var(--border-color);
+}
+.host[data-active] .circle {
+  background-color: var(--color);
+  color: #fff;
+  font-weight: bold;
+}
+.host[data-active] .label {
+  font-weight: bold;
+}
+.label {
+  font-weight: 500;
+  letter-spacing: 0.14px;
+  text-align: center;
+  color: var(--color);
+  margin: 5px 0;
+  font-size: 12px;
+}
+.host[data-dense] .label {
+  font-size: 11px;
+}
+.host[data-locked] .section {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.host[data-locked] .circle {
+  background-color: #f3f8fe;
+}
+.lock {
+  width: 16px;
+  height: 16px;
+}
+.line {
+  width: 100%;
+  margin-top: 20px;
+  display: grid;
+}
+.host[data-last] .line {
+  display: none;
+}
+.line::after {
+  content: "";
+  display: inline-block;
+  background-color: var(--light-gray-1);
+  height: 2px;
+  width: calc(100% + var(--circle-size) + 2px);
+}

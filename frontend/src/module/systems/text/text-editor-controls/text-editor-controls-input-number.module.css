@@ -1,0 +1,57 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: 36px 1fr 36px;
+    border: solid 1px var(--light-blue-5);
+    border-radius: 14px;
+    justify-content: space-evenly;
+    padding: 4px 1px;
+  }
+  .host:focus-within {
+    border: solid 2px var(--dark-blue-3);
+    /* one pixel less, for the thicker border */
+    padding: 3px 0;
+  }
+}
+
+.button {
+  padding: 0px;
+  background-color: transparent;
+  border: 0px;
+  font-size: 26px;
+  font-weight: 100;
+  line-height: 1em;
+  height: 36px;
+  width: 36px;
+  color: var(--light-blue-5);
+  cursor: pointer;
+}
+.label {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  place-content: center;
+}
+.select {
+  border: 0;
+  padding: 0;
+  text-align: center;
+  font-family: Poppins;
+  font-size: 18px;
+  font-weight: normal;
+  font-stretch: normal;
+  font-style: normal;
+  width: 100%;
+  flex-grow: 1;
+  background-color: transparent;
+  appearance: none;
+  text-align-last: center;
+  opacity: 0;
+  grid-column: 2;
+  grid-row: 1;
+}
+.select:focus {
+  outline: 0;
+}

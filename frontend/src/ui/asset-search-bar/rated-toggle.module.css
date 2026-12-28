@@ -1,0 +1,42 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    background-color: var(--light-gray-1);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 10px;
+    height: 40px;
+  }
+}
+
+.button {
+  all: unset;
+  cursor: pointer;
+  grid-row: 1;
+  display: grid;
+  place-content: center;
+  z-index: 1;
+}
+.rated {
+  grid-column: 1;
+}
+.all {
+  grid-column: 2;
+}
+.indicatorWrapper {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.indicator {
+  background-color: #ffffff;
+  translate: 0;
+  transition: translate 0.2s;
+  border-radius: 6px;
+}
+.indicatorAll {
+  translate: 100%;
+}

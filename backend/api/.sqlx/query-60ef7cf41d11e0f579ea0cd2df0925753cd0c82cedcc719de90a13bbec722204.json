@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select item, is_visible from site_visibility",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "site_visibility",
+            "name": "item"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "is_visible",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "site_visibility",
+            "name": "is_visible"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "60ef7cf41d11e0f579ea0cd2df0925753cd0c82cedcc719de90a13bbec722204"
+}

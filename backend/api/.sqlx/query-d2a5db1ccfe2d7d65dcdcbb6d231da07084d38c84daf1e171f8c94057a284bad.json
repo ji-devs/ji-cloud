@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update ai_creator_job set running_until = null where id = $1 and running_until = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d2a5db1ccfe2d7d65dcdcbb6d231da07084d38c84daf1e171f8c94057a284bad"
+}

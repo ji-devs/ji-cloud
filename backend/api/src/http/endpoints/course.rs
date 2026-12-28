@@ -143,6 +143,7 @@ async fn update_draft(
         req.categories.as_deref(),
         req.language.as_deref(),
         req.description.as_deref(),
+        req.duration,
         req.privacy_level,
         req.other_keywords,
     )
@@ -198,6 +199,7 @@ async fn browse(
         db.as_ref(),
         author_id,
         query.draft_or_live,
+        query.is_published,
         privacy_level.to_owned(),
         blocked,
         query.page.unwrap_or(0) as i32,
@@ -212,11 +214,11 @@ async fn browse(
         blocked,
         author_id,
         query.draft_or_live,
+        query.is_published,
         resource_types.to_owned(),
     );
 
     let (mut courses, (total_count, count)) = try_join!(browse_future, total_count_future,)?;
-    println!("COURSES {}", courses.len());
 
     for course in &mut courses {
         share_url::add_share_url_to_course(&settings, course);
@@ -443,7 +445,7 @@ async fn auth_claims(
             };
             Ok((author_id, privacy, blocked))
         } else if is_admin {
-            Ok((None, privacy_level, None))
+            Ok((None, privacy_level, blocked))
         } else {
             Ok((None, vec![PrivacyLevel::Public], Some(false)))
         }

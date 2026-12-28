@@ -1,0 +1,70 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+  }
+}
+.host:focus {
+  outline: none;
+}
+.svg,
+.rotButton {
+  touch-action: none;
+}
+.svg,
+.rotButton,
+.menuBtn {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.rotLine {
+  stroke: var(--main-blue);
+  stroke-width: 2;
+}
+.rotButton {
+  cursor: pointer;
+}
+.rectLine {
+  stroke: var(--main-blue);
+  stroke-width: 3;
+  stroke-dasharray: 4px;
+}
+.fillRect {
+  cursor: move;
+  fill-opacity: 0;
+}
+.dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  fill: var(--main-blue);
+}
+.dot[data-pos="tl"] {
+  cursor: nw-resize;
+}
+.dot[data-pos="tr"] {
+  cursor: ne-resize;
+}
+.dot[data-pos="bl"] {
+  cursor: sw-resize;
+}
+.dot[data-pos="br"] {
+  cursor: se-resize;
+}
+.dot[data-pos="t"] {
+  cursor: n-resize;
+}
+.dot[data-pos="b"] {
+  cursor: s-resize;
+}
+.dot[data-pos="l"] {
+  cursor: w-resize;
+}
+.dot[data-pos="r"] {
+  cursor: e-resize;
+}

@@ -1,0 +1,70 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+  }
+  .host[data-kind="admin"] {
+    justify-content: flex-end;
+  }
+}
+@layer slotted {
+  .results > [data-slot="results"] {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    border-radius: 6px;
+    background-color: #fff;
+    cursor: pointer;
+  }
+}
+
+.bubble {
+  max-width: 88%;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  word-break: break-word;
+  background-color: #f1f3f7;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.host[data-kind="admin"] .bubble {
+  background-color: #dbe7ff;
+}
+.host[data-kind="error"] .bubble {
+  background-color: #fdecec;
+  color: var(--dark-red-2, #a01a1a);
+}
+.text {
+  white-space: pre-wrap;
+}
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: #8a8f98;
+  white-space: normal;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  white-space: normal;
+}
+.thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.label {
+  color: var(--dark-gray-6, #383838);
+}

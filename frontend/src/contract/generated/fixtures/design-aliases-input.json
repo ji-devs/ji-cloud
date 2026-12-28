@@ -1,0 +1,74 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": [
+    {
+      "Rect": [
+        1.0,
+        2.0
+      ]
+    },
+    {
+      "Ellipse": [
+        1.0,
+        2.0
+      ]
+    },
+    {
+      "Path": [
+        [
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "PathCommands": [
+        [
+          {
+            "MoveTo": [
+              0.0,
+              0.0
+            ]
+          },
+          true
+        ]
+      ]
+    }
+  ],
+  "direction": "input",
+  "value": [
+    {
+      "rect": [
+        1.0,
+        2.0
+      ]
+    },
+    {
+      "ellipse": [
+        1.0,
+        2.0
+      ]
+    },
+    {
+      "path": [
+        [
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "pathCommands": [
+        [
+          {
+            "MoveTo": [
+              0.0,
+              0.0
+            ]
+          },
+          true
+        ]
+      ]
+    }
+  ]
+}

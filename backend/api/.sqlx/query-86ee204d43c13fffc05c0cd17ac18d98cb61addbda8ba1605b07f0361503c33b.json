@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate image_ai_run\nset status = $2, status_text = null, finished_at = now()\nwhere session_id = $1 and status = $3\n  and cancel_requested_at < now() - make_interval(secs => $4)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Int2",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "86ee204d43c13fffc05c0cd17ac18d98cb61addbda8ba1605b07f0361503c33b"
+}

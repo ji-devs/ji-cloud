@@ -19,6 +19,7 @@ pub mod user {
 
     /// Response for listing.
     #[derive(Serialize, Deserialize, Debug)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     pub struct UserAudioListResponse {
         /// the audio files returned.
         pub audio_files: Vec<UserAudioResponse>,
@@ -28,6 +29,7 @@ pub mod user {
 
     /// Response for getting a single audio file.
     #[derive(Serialize, Deserialize, Debug)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     pub struct UserAudioResponse {
         /// The audio file's metadata.
         pub metadata: UserAudio,
@@ -37,6 +39,7 @@ pub mod user {
 
     /// Over the wire representation of an audio file's metadata.
     #[derive(Serialize, Deserialize, Debug)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     pub struct UserAudio {
         /// The audio file's ID.
         pub id: AudioId,
@@ -55,6 +58,7 @@ wrap_uuid! {
 
 /// Represents different kinds of audio.
 #[derive(Serialize, Deserialize, Copy, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum AudioKind {
@@ -64,6 +68,7 @@ pub enum AudioKind {
 
 /// Response for getting a single audio file.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AudioResponse {
     /// The audio's metadata.
     pub metadata: AudioMetadata,
@@ -71,6 +76,7 @@ pub struct AudioResponse {
 
 /// Over the wire representation of an audio file's metadata.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AudioMetadata {
     /// The audio's ID.
     pub id: AudioId,

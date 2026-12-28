@@ -1,0 +1,49 @@
+.page {
+  display: grid;
+  grid-template-columns: 200px auto 230px 140px;
+  row-gap: 40px;
+  column-gap: 50px;
+  padding: 50px;
+}
+.page[data-order="asc"] {
+  --sort-arrow: "⇩";
+}
+.page[data-order="desc"] {
+  --sort-arrow: "⇧";
+}
+.savingIndicator {
+  color: white;
+  background-color: #000000cc;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 20px;
+  grid-column: 4;
+  position: fixed;
+  bottom: 10px;
+  right: 10px;
+}
+.page[data-saving] .savingIndicator::after {
+  padding: 10px;
+  content: "Saving...";
+}
+.selectColumns {
+  grid-column: 3;
+}
+.addEntry {
+  display: contents;
+}
+.table {
+  grid-column: 1 / -1;
+  display: grid;
+}
+.dialog {
+  border-radius: 8px;
+  border: solid #00000040 1px;
+}
+.dialog::backdrop {
+  background-color: #00000060;
+}
+.columnSelection {
+  display: grid;
+  justify-items: end;
+}

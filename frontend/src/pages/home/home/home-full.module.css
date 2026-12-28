@@ -1,0 +1,9 @@
+@layer host, slotted;
+
+@layer host {
+  @media (max-width: 768px) {
+    .host {
+      min-width: 0;
+    }
+  }
+}

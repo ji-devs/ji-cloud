@@ -1,0 +1,42 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --size: 36px;
+    border-radius: 50%;
+    font-size: 18px;
+    height: var(--size);
+    width: var(--size);
+    line-height: var(--size);
+    text-align: center;
+    font-family: "Poppins", sans-serif;
+    color: var(--dark-gray-6);
+    display: flex;
+    font-weight: 500;
+  }
+  .host:hover {
+    background-color: var(--light-blue-1);
+  }
+  .host[data-active] {
+    background-color: var(--main-blue);
+  }
+}
+
+.button {
+  border: 0;
+  background-color: transparent;
+  padding: 0;
+  height: inherit;
+  width: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-family: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+}
+.icon {
+  height: 30px;
+  width: 30px;
+}

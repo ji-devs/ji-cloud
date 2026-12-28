@@ -250,6 +250,7 @@ select  cte1.id                 as "id!: UserId",
         account_cte.school_name::text as "school_name?",
         account_cte.account_id as "account_id?: AccountId",
         account_cte.tier_override as "tier_override?: PlanTier",
+        exists(select 1 from user_scope where user_scope.user_id = "user".id and scope = 11) as "class_mate!",
         user_auth_google.google_id as "google_auth?: String",
         ("user".blocked or ("user".flagged and "user".created_at <= now() - interval '7 days')) as "blocked!",
         "user".flagged as "flagged!",
@@ -308,6 +309,7 @@ offset $2
                 school_id: user_row.school_id,
                 school_name: user_row.school_name,
                 tier_override: user_row.tier_override,
+                class_mate: user_row.class_mate,
                 account_id: user_row.account_id,
                 login_type: if user_row.google_auth.is_some() {
                     UserLoginType::Google
@@ -387,6 +389,7 @@ select  "user".id                 as "id!: UserId",
         account_cte.school_name::text as "school_name?",
         account_cte.account_id as "account_id?: AccountId",
         account_cte.tier_override as "tier_override?: PlanTier",
+        exists(select 1 from user_scope where user_scope.user_id = "user".id and scope = 11) as "class_mate!",
         user_auth_google.google_id as "google_auth?: String",
         ("user".blocked or ("user".flagged and "user".created_at <= now() - interval '7 days')) as "blocked!",
         "user".flagged as "flagged!",
@@ -437,6 +440,7 @@ with ordinality t(id, ord) using (id)
                 school_id: row.school_id,
                 school_name: row.school_name,
                 tier_override: row.tier_override,
+                class_mate: row.class_mate,
                 account_id: row.account_id,
                 login_type: if row.google_auth.is_some() {
                     UserLoginType::Google
@@ -955,6 +959,7 @@ and ($2 is distinct from blocked or ($2 = false and flagged = true))
             .execute(&mut *txn)
             .instrument(tracing::info_span!("delete sessions for blocked user"))
             .await?;
+            super::connected_app::delete_all(&mut txn, user_id).await?;
         }
     }
 
@@ -1254,7 +1259,17 @@ update user_font
 }
 
 pub async fn get_given_name(txn: &mut PgConnection, user_id: UserId) -> sqlx::Result<String> {
-    let given_name = sqlx::query!(
+    find_given_name(txn, user_id)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound)
+}
+
+/// `None` for somebody who has not finished signing up.
+pub async fn find_given_name(
+    txn: &mut PgConnection,
+    user_id: UserId,
+) -> sqlx::Result<Option<String>> {
+    let profile = sqlx::query!(
         r#"
 select given_name
 from user_profile
@@ -1262,11 +1277,10 @@ where user_id = $1
         "#,
         user_id.0
     )
-    .fetch_one(txn)
-    .await?
-    .given_name;
+    .fetch_optional(txn)
+    .await?;
 
-    Ok(given_name)
+    Ok(profile.map(|profile| profile.given_name))
 }
 
 // keeping the struct here because it's so far only used here
@@ -1439,6 +1453,33 @@ pub async fn filtered_count(
 }
 
 #[instrument(skip(db))]
+/// Gives a user a scope, or takes it away.
+pub async fn set_scope(
+    db: &PgPool,
+    user_id: UserId,
+    scope: UserScope,
+    enabled: bool,
+) -> sqlx::Result<()> {
+    if enabled {
+        sqlx::query!(
+            "insert into user_scope (user_id, scope) values ($1, $2) on conflict do nothing",
+            user_id.0,
+            scope as i16,
+        )
+        .execute(db)
+        .await?;
+    } else {
+        sqlx::query!(
+            "delete from user_scope where user_id = $1 and scope = $2",
+            user_id.0,
+            scope as i16,
+        )
+        .execute(db)
+        .await?;
+    }
+    Ok(())
+}
+
 pub async fn has_scopes(db: &PgPool, user_id: UserId, scopes: &[UserScope]) -> sqlx::Result<bool> {
     let scopes: Vec<_> = scopes.iter().map(|scope| *scope as i16).collect();
     let authed = sqlx::query!(

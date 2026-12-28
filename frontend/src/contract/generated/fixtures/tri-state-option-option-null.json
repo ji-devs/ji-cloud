@@ -1,0 +1,8 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "organization": null,
+    "profile_image": null
+  }
+}

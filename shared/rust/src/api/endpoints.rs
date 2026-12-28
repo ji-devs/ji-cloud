@@ -58,6 +58,7 @@ pub mod media;
 
 /// Session endpoints
 pub mod session;
+pub mod student;
 
 /// Locale endpoints
 pub mod locale;
@@ -88,6 +89,28 @@ pub mod billing;
 
 /// Account endpoints
 pub mod account;
+
+/// Tracing alphabet endpoints.
+pub mod class;
+pub mod tracing_alphabet;
+
+/// Word Puzzles suggestion endpoints.
+pub mod word_puzzles;
+
+/// Custom Activities (uploaded folders of web files)
+pub mod html_package;
+
+/// Letting AI apps into an account.
+pub mod connected_app;
+
+/// What AI apps may do.
+pub mod agent;
+
+/// What admins hide from everybody else.
+pub mod visibility;
+
+/// AI Creator and Assess & Review (question bank) endpoints.
+pub mod ai_creator;
 
 /// Item that can be part of PathParts
 pub trait PathPart {
@@ -126,6 +149,12 @@ impl PathPart for i32 {
 }
 
 impl PathPart for u32 {
+    fn get_path_string(&self) -> String {
+        self.to_string()
+    }
+}
+
+impl PathPart for u16 {
     fn get_path_string(&self) -> String {
         self.to_string()
     }

@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "defaultPlayerSettings": {
+      "direction": "ltr",
+      "dragAssist": true,
+      "scoring": true
+    },
+    "description": "text",
+    "displayName": "text",
+    "language": "text"
+  }
+}

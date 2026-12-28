@@ -1,0 +1,14 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: repeat(3, 20px);
+  }
+}
+.star {
+  cursor: pointer;
+}
+.starFilled {
+  color: #ffa41c;
+}

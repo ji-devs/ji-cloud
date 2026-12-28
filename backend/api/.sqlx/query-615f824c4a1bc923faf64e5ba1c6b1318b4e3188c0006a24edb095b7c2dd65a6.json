@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect library.id as \"id: ImageId\"\nfrom user_image_library library\n         join image_generation generation on generation.id = library.generation_id\n         join user_image_upload upload on upload.image_id = library.id\nwhere library.user_id = $1\n  and upload.processing_result is true\n  and strpos(lower(generation.prompt), lower($2)) > 0\norder by library.created_at desc\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ImageId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "user_image_library",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "615f824c4a1bc923faf64e5ba1c6b1318b4e3188c0006a24edb095b7c2dd65a6"
+}

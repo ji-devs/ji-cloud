@@ -21,6 +21,7 @@ pub enum Fixture {
     Playlist,
     Resource,
     Course,
+    ProPlan,
 }
 
 impl Fixture {
@@ -47,6 +48,7 @@ impl Fixture {
             Self::Playlist => include_str!("../../fixtures/20_playlist.sql"),
             Self::Resource => include_str!("../../fixtures/21_resource.sql"),
             Self::Course => include_str!("../../fixtures/22_course.sql"),
+            Self::ProPlan => include_str!("../../fixtures/23_pro_plan.sql"),
         }
     }
 }

@@ -51,7 +51,7 @@ pub async fn get_jig_metadata(db: &PgPool, jig_id: JigId) -> sqlx::Result<Option
                 ) as "cover_module_id?: ModuleId"
             from jig
                 inner join jig_data on jig_data.id = coalesce(jig.live_id, jig.draft_id)
-            where jig.id = $1
+            where jig.id = $1 and not jig.gated
         "#,
         jig_id.0,
     )

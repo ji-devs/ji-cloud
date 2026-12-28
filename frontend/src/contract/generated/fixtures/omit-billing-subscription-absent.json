@@ -1,0 +1,19 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "account_id": "00000000-0000-4000-8000-000000000001",
+    "amount_due_in_cents": null,
+    "applied_coupon": null,
+    "auto_renew": true,
+    "created_at": "2024-05-01T12:30:00Z",
+    "current_period_end": "2024-05-01T12:30:00Z",
+    "is_trial": true,
+    "latest_invoice_id": null,
+    "price": 2,
+    "status": "Inactive",
+    "stripe_subscription_id": "text",
+    "subscription_id": "00000000-0000-4000-8000-000000000001",
+    "subscription_plan_type": "individual-basic-monthly"
+  }
+}

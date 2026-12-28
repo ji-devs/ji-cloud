@@ -1,0 +1,32 @@
+.root {
+  margin: calc(8 * var(--u)) 0 0;
+  color: var(--wheel-gray);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(22 * var(--u));
+  font-weight: 700;
+}
+
+.english {
+  margin: calc(4 * var(--u)) 0;
+  color: var(--wheel-pink);
+  font-family: var(--wheel-round);
+  font-size: calc(46 * var(--u));
+  line-height: 1.2;
+  text-align: center;
+}
+
+.hebrew {
+  margin: calc(4 * var(--u)) 0;
+  color: var(--wheel-pink);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(46 * var(--u));
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.how {
+  margin: 0;
+  font-size: calc(16 * var(--u));
+  line-height: 1.4;
+  text-align: center;
+}

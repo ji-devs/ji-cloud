@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "tracing_alphabet.List",
+  "query": "include_hidden=true",
+  "type": "TracingAlphabetListQuery",
+  "value": {
+    "include_hidden": true
+  }
+}

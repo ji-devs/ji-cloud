@@ -1,0 +1,4 @@
+/* The wrapper that gave a kind's section its slot. */
+.section {
+  display: contents;
+}

@@ -1,0 +1,18 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "register": {
+      "csrf": "text",
+      "needs_email_verification": true,
+      "oauth_profile": {
+        "email": "text",
+        "familyName": "text",
+        "givenName": "text",
+        "locale": "text",
+        "name": "text",
+        "profilePicture": "text"
+      }
+    }
+  }
+}

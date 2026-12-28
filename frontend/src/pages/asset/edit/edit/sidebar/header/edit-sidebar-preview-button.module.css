@@ -1,0 +1,29 @@
+@layer host, slotted;
+.button {
+  cursor: pointer;
+  display: flex;
+  column-gap: 10px;
+  align-items: center;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--main-blue);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fff;
+  transition: background-color 0.15s;
+}
+.button:hover {
+  background-color: var(--dark-blue-4);
+}
+.button:focus-visible {
+  outline: 2px solid var(--main-blue);
+  outline-offset: 2px;
+}
+.icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}

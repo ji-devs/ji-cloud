@@ -1,5 +1,6 @@
 use actix_web::http::{header, Method};
 use ji_core::config::CORS_ORIGINS;
+use shared::domain::student::JIG_PASS_HEADER;
 
 pub fn get(local_insecure: bool) -> actix_cors::Cors {
     let mut cors = actix_cors::Cors::default()
@@ -16,6 +17,7 @@ pub fn get(local_insecure: bool) -> actix_cors::Cors {
             header::AUTHORIZATION,
             header::CONTENT_TYPE,
             header::HeaderName::from_static("x-csrf"),
+            header::HeaderName::from_static(JIG_PASS_HEADER),
         ]);
 
     if local_insecure {

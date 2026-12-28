@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate html_package\nset status = $3, report = coalesce($4, report), prompt_id = $5, running_until = null\nwhere id = $1 and running_until = $2 and status = $6\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Int2",
+        "Jsonb",
+        "Int4",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a3f4a04de15d9e064534043abbce319ada1999b3d6d5b26954ad3ac6f85ea0bf"
+}

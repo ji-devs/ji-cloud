@@ -1,0 +1,66 @@
+@layer host, slotted;
+@layer host {
+  .host[data-state="empty"] {
+    cursor: auto;
+  }
+  .host[data-state="unit"] {
+    color: white;
+  }
+}
+@layer slotted {
+  .slotThumbnail > [data-slot="thumbnail"] {
+    border-radius: 16px;
+  }
+  .host[data-incomplete] .slotThumbnail > [data-slot="thumbnail"] {
+    border: none;
+  }
+}
+.wrapper {
+  display: grid;
+  place-content: center;
+  width: 170px;
+  height: 96px;
+  border-radius: 16px;
+  box-sizing: border-box;
+}
+.host[data-state="empty"] .wrapper {
+  background-color: var(--light-blue-5);
+  color: #ffffff;
+}
+.host[data-state="empty"] .wrapper.dragOver {
+  background-color: var(--dark-blue-1);
+  color: transparent;
+}
+.host[data-state="empty"][data-coveronly] .wrapper:not(.dragOver) {
+  color: var(--dark-gray-3);
+  border: solid 3px var(--light-orange-2);
+  background-color: var(--light-orange-1);
+}
+.host[data-state="active"] .wrapper {
+  border: solid var(--light-blue-5) 3px;
+  background-color: var(--white);
+}
+.host[data-state="unit"] .wrapper {
+  background-color: var(--light-blue-5);
+  overflow: hidden;
+  border-radius: 9px;
+}
+.host[data-incomplete] .wrapper {
+  border: solid var(--light-red-4) 3px;
+}
+.host[data-state="active"] .img {
+  height: 82px;
+}
+.slotThumbnail {
+  display: none;
+}
+.host[data-state="thumbnail"] .slotThumbnail {
+  display: contents;
+}
+.dragHereText {
+  white-space: pre-wrap;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+  margin: 0;
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update image_ai_variation set removed_at = now() where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a1e853360a841fa5cbc4366a8d401a36ad47a090576b721151b70647feaec234"
+}

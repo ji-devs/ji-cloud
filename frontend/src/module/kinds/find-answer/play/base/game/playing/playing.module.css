@@ -1,0 +1,4 @@
+/* The whole board has the hand, so the pointer does not tell where the areas are. */
+.playing {
+  cursor: pointer;
+}

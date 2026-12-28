@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate jig_data set display_name = $2, updated_at = now()\nfrom jig where jig.id = $1 and jig_data.id = jig.draft_id\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1f1c4e88822f9198b8ee562002af71be0efe4e0aa1c1cde660301d70a2f12bac"
+}

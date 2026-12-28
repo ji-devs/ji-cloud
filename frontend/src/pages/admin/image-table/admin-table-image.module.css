@@ -1,0 +1,30 @@
+.controls {
+  display: flex;
+  align-items: center;
+  grid-gap: 18px;
+  padding: 10px;
+}
+@media (max-width: 1300px) {
+  .controls {
+    /* Below the "Admin" tab, which hangs from the header over the end of this line. */
+    padding-top: 44px;
+  }
+}
+.filterControls {
+  display: flex;
+  grid-gap: 18px;
+  justify-items: center;
+  align-items: center;
+}
+.table {
+  display: grid;
+  font-family: sans-serif;
+  border: solid 1px #c4d9f7;
+  grid-template-columns: repeat(10, 1fr);
+}
+.headerCell {
+  background-color: #f3f8fe;
+  border: solid 1px #eaebef;
+  padding: 5px;
+  color: #2565d5;
+}

@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "agent.ListJigs",
+  "query": "q=Noah+%26+co&page=1",
+  "type": "AgentJigListQuery",
+  "value": {
+    "page": 1,
+    "q": "Noah & co"
+  }
+}

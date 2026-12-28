@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect id, kind as \"kind: PackageKind\", author_id, name, created_at,\n       files as \"files: Json<Vec<HtmlPackageFile>>\", checks, status as \"status: HtmlPackageStatus\", report as \"report: Json<Report>\"\nfrom html_package\nwhere id = $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: PackageKind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "author_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "author_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "files: Json<Vec<HtmlPackageFile>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "files"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "checks",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "checks"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "status: HtmlPackageStatus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "report: Json<Report>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "report"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5e4e23560e76c59ceade3bb2de781f8919e577e72c24552cd50b7d62416cb8ab"
+}

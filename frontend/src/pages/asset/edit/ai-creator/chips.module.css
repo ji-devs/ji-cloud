@@ -1,0 +1,44 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.chip {
+  border-radius: 999px;
+  padding: 8px 16px;
+  border: 1px solid var(--ai-border-2);
+  background-color: #fff;
+  color: var(--ai-chip-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.chip.recommended {
+  background-color: var(--ai-red);
+  border-color: var(--ai-red);
+  color: #fff;
+}
+.chip.selected {
+  background-color: var(--ai-fill);
+  border: 2px solid var(--ai-blue);
+}
+.form {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.input {
+  width: 72px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid var(--ai-blue);
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 14px;
+}

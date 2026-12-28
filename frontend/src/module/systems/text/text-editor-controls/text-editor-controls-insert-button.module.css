@@ -1,0 +1,21 @@
+@layer host, slotted;
+
+.button {
+  padding: 0;
+  width: 100%;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: 10px;
+  border-radius: 8px;
+  border: 0;
+  background-color: var(--main-blue);
+  color: white;
+  cursor: pointer;
+}
+.host[data-disabled] > .button {
+  border: solid 1px var(--dark-blue-2);
+  background-color: var(--light-blue-3);
+  color: var(--dark-blue-2);
+}

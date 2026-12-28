@@ -1,0 +1,19 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: Poppins;
+    box-shadow: 0 3px 40px 0 rgba(0, 0, 0, 0.08);
+    display: inline-block;
+  }
+}
+
+.body {
+  font-size: 16px;
+  color: var(--dark-gray-6);
+}
+.article {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}

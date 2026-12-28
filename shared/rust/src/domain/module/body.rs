@@ -52,6 +52,21 @@ pub mod matching;
 /// Answer This (Previously Find the Answer)
 pub mod find_answer;
 
+/// Tracing
+pub mod tracing;
+
+/// Word Puzzles
+pub mod word_puzzles;
+
+/// Custom Activity
+pub mod html_package;
+
+/// Alef-Bet Wheel
+pub mod alef_bet_wheel;
+
+/// Shoresh Wheel
+pub mod shoresh_wheel;
+
 /// Legacy
 pub mod legacy;
 
@@ -63,6 +78,7 @@ pub mod search_text;
 
 /// Body kinds for Modules.
 #[derive(Clone, Serialize, Deserialize, Debug, strum_macros::EnumTryAs)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum Body {
@@ -104,6 +120,21 @@ pub enum Body {
     /// Module is a Answer This (Find the Answer), and has Answer This's (Find the Answer)'s body.
     FindAnswer(find_answer::ModuleData),
 
+    /// Module is a Tracing activity, and has a tracing body.
+    Tracing(tracing::ModuleData),
+
+    /// Module is a Word Puzzles activity, and has a word puzzles body.
+    WordPuzzles(word_puzzles::ModuleData),
+
+    /// Module is a Custom Activity, and has a custom activity's body.
+    HtmlPackage(html_package::ModuleData),
+
+    /// Module is Alef-Bet Wheel, and has its body.
+    AlefBetWheel(alef_bet_wheel::ModuleData),
+
+    /// Module is Shoresh Wheel, and has its body.
+    ShoreshWheel(shoresh_wheel::ModuleData),
+
     /// Module is a legacy, and has a legacy's body.
     Legacy(legacy::ModuleData),
 }
@@ -125,7 +156,11 @@ impl Body {
             super::ModuleKind::DragDrop => Self::DragDrop(Default::default()),
             super::ModuleKind::FindAnswer => Self::FindAnswer(Default::default()),
             super::ModuleKind::Legacy => Self::Legacy(Default::default()),
-            super::ModuleKind::Tracing => unimplemented!("TODO!"),
+            super::ModuleKind::Tracing => Self::Tracing(Default::default()),
+            super::ModuleKind::WordPuzzles => Self::WordPuzzles(Default::default()),
+            super::ModuleKind::HtmlPackage => Self::HtmlPackage(Default::default()),
+            super::ModuleKind::AlefBetWheel => Self::AlefBetWheel(Default::default()),
+            super::ModuleKind::ShoreshWheel => Self::ShoreshWheel(Default::default()),
         }
     }
 
@@ -144,6 +179,11 @@ impl Body {
             Self::Cover(data) => data.convert_to_body(kind),
             Self::ResourceCover(data) => data.convert_to_body(kind),
             Self::FindAnswer(data) => data.convert_to_body(kind),
+            Self::Tracing(data) => data.convert_to_body(kind),
+            Self::WordPuzzles(data) => data.convert_to_body(kind),
+            Self::HtmlPackage(data) => data.convert_to_body(kind),
+            Self::AlefBetWheel(data) => data.convert_to_body(kind),
+            Self::ShoreshWheel(data) => data.convert_to_body(kind),
             Self::Legacy(data) => data.convert_to_body(kind),
         }
     }
@@ -163,6 +203,11 @@ impl Body {
             Self::Cover(data) => data.is_complete(),
             Self::ResourceCover(data) => data.is_complete(),
             Self::FindAnswer(data) => data.is_complete(),
+            Self::Tracing(data) => data.is_complete(),
+            Self::WordPuzzles(data) => data.is_complete(),
+            Self::HtmlPackage(data) => data.is_complete(),
+            Self::AlefBetWheel(data) => data.is_complete(),
+            Self::ShoreshWheel(data) => data.is_complete(),
             Self::Legacy(data) => data.is_complete(),
         }
     }
@@ -177,6 +222,22 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
     /// but that can be overridden to re-order or hide some modes
     fn choose_mode_list() -> Vec<Mode> {
         Mode::get_list()
+    }
+
+    /// The choose-mode screen's header, if not the module's default
+    fn choose_mode_header() -> Option<&'static str> {
+        None
+    }
+
+    /// The choose-mode screen's subtitle, if not the default
+    fn choose_mode_subtitle() -> Option<&'static str> {
+        None
+    }
+
+    /// A custom element (with a `mode` property) shown in a choose-mode option while its
+    /// image can't be loaded
+    fn choose_mode_fallback_element() -> Option<&'static str> {
+        None
     }
 
     /// get self as a Body
@@ -245,12 +306,12 @@ pub trait BodyExt<Mode: ModeExt, Step: StepExt>:
             ModuleKind::Cover => Ok(Body::Cover(self.convert_to_cover()?)),
             ModuleKind::ResourceCover => Ok(Body::ResourceCover(self.convert_to_resource_cover()?)),
             ModuleKind::FindAnswer => Ok(Body::FindAnswer(self.convert_to_find_answer()?)),
+            ModuleKind::Tracing => Ok(Body::Tracing(self.convert_to_tracing()?)),
+            ModuleKind::WordPuzzles => Ok(Body::WordPuzzles(self.convert_to_word_puzzles()?)),
+            ModuleKind::HtmlPackage => Ok(Body::HtmlPackage(self.convert_to_html_package()?)),
+            ModuleKind::AlefBetWheel => Ok(Body::AlefBetWheel(self.convert_to_alef_bet_wheel()?)),
+            ModuleKind::ShoreshWheel => Ok(Body::ShoreshWheel(self.convert_to_shoresh_wheel()?)),
             ModuleKind::Legacy => Ok(Body::Legacy(self.convert_to_legacy()?)),
-            _ => unimplemented!(
-                "cannot convert from {} to {}",
-                Self::kind().as_str(),
-                kind.as_str()
-            ),
         }
     }
 }
@@ -302,6 +363,26 @@ pub trait BodyConvert {
     /// Resource Cover
     fn convert_to_find_answer(&self) -> Result<find_answer::ModuleData, &'static str> {
         Err("cannot convert to answer this!")
+    }
+    /// Tracing
+    fn convert_to_tracing(&self) -> Result<tracing::ModuleData, &'static str> {
+        Err("cannot convert to tracing!")
+    }
+    /// Word Puzzles
+    fn convert_to_word_puzzles(&self) -> Result<word_puzzles::ModuleData, &'static str> {
+        Err("cannot convert to word puzzles!")
+    }
+    /// Alef-Bet Wheel
+    fn convert_to_alef_bet_wheel(&self) -> Result<alef_bet_wheel::ModuleData, &'static str> {
+        Err("cannot convert to Alef-Bet Wheel!")
+    }
+    /// Shoresh Wheel
+    fn convert_to_shoresh_wheel(&self) -> Result<shoresh_wheel::ModuleData, &'static str> {
+        Err("cannot convert to Shoresh Wheel!")
+    }
+    /// Custom Activity
+    fn convert_to_html_package(&self) -> Result<html_package::ModuleData, &'static str> {
+        Err("cannot convert to custom activity!")
     }
     /// Video
     fn convert_to_video(&self) -> Result<video::ModuleData, &'static str> {
@@ -375,6 +456,11 @@ impl Body {
             Self::TappingBoard(_) => super::ModuleKind::TappingBoard,
             Self::DragDrop(_) => super::ModuleKind::DragDrop,
             Self::FindAnswer(_) => super::ModuleKind::FindAnswer,
+            Self::Tracing(_) => super::ModuleKind::Tracing,
+            Self::WordPuzzles(_) => super::ModuleKind::WordPuzzles,
+            Self::HtmlPackage(_) => super::ModuleKind::HtmlPackage,
+            Self::AlefBetWheel(_) => super::ModuleKind::AlefBetWheel,
+            Self::ShoreshWheel(_) => super::ModuleKind::ShoreshWheel,
             Self::Legacy(_) => super::ModuleKind::Legacy,
         }
     }
@@ -440,6 +526,7 @@ impl StepExt for () {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Audio
 pub struct Audio {
     /// The Audio Id
@@ -450,6 +537,7 @@ pub struct Audio {
 
 /// Module-specific assistance during play.
 #[derive(Clone, Default, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ModuleAssist {
     /// Text displayed in banner
     pub text: Option<String>,
@@ -490,6 +578,7 @@ impl ModuleAssist {
 /// Type of assistance to be shown. This is only set during play and should never be
 /// persisted to the database.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ModuleAssistType {
     /// Instructions to be shown when an activity starts
     Instructions,
@@ -517,15 +606,21 @@ impl ModuleAssistType {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Background
 pub enum Background {
     /// Color
+    #[cfg_attr(
+        feature = "ts",
+        ts(type = "{ r: number, g: number, b: number, a: number } | null")
+    )]
     Color(Option<rgb::RGBA8>),
     /// Any other image
     Image(Image),
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Images need id and lib
 pub struct Image {
     /// The Image Id
@@ -538,6 +633,7 @@ pub struct Image {
 }
 
 #[derive(Clone, Default, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Vector of 2 floats
 pub struct Vec2(pub [f64; 2]);
 
@@ -554,6 +650,7 @@ impl From<Vec2> for (f64, f64) {
 }
 
 #[derive(Clone, Default, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Vector of 3 floats
 pub struct Vec3(pub [f64; 3]);
 
@@ -570,6 +667,7 @@ impl From<Vec3> for (f64, f64, f64) {
 }
 
 #[derive(Clone, Default, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Vector of 4 floats, also used as a Quaternion
 pub struct Vec4(pub [f64; 4]);
 
@@ -586,6 +684,7 @@ impl From<Vec4> for (f64, f64, f64, f64) {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Visual Transform
 pub struct Transform {
     /// Translation
@@ -617,6 +716,7 @@ impl Default for Transform {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, EnumIs)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum HoverAnimation {
     Grow,
     Tilt,
@@ -645,12 +745,14 @@ impl HoverAnimation {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, EnumIs)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum StickerHidden {
     OnClick(ShowHideAnimation),
     UntilClick(ShowHideAnimation),
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, EnumIs, EnumIter, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum ShowHideAnimation {
     #[default]
     Appear,
@@ -666,7 +768,7 @@ impl fmt::Display for ShowHideAnimation {
             f,
             "{}",
             match self {
-                ShowHideAnimation::Appear => "Appear",
+                ShowHideAnimation::Appear => "appear",
                 ShowHideAnimation::FadeInTop => "Top",
                 ShowHideAnimation::FadeInBottom => "Bottom",
                 ShowHideAnimation::FadeInLeft => "Left",
@@ -679,7 +781,7 @@ impl fmt::Display for ShowHideAnimation {
 impl ShowHideAnimation {
     pub fn as_str(&self) -> &'static str {
         match self {
-            ShowHideAnimation::Appear => "Appear",
+            ShowHideAnimation::Appear => "appear",
             ShowHideAnimation::FadeInTop => "fade-in-top",
             ShowHideAnimation::FadeInBottom => "fade-in-bottom",
             ShowHideAnimation::FadeInLeft => "fade-in-left",
@@ -691,6 +793,7 @@ impl ShowHideAnimation {
 /// Theme Ids. Used in various modules
 /// See the frontend extension trait for more info
 #[derive(Clone, Copy, Eq, PartialEq, Serialize, Deserialize, Debug, EnumIter, IntoStaticStr)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[repr(i16)]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[allow(missing_docs)]

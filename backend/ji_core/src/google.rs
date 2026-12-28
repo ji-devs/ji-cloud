@@ -116,6 +116,26 @@ pub async fn get_google_token_response_from_metadata_server(
     })
 }
 
+/// Gets an identity token of this service, for calling the Google Cloud service at `audience`. Only
+/// available when running inside Cloud Run.
+pub async fn get_google_identity_token_from_metadata_server(
+    audience: &str,
+) -> anyhow::Result<String> {
+    let url = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity";
+
+    let token = reqwest::Client::new()
+        .get(url)
+        .query(&[("audience", audience)])
+        .header("Metadata-Flavor", "Google")
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?;
+
+    Ok(token)
+}
+
 /// Gets `secret_name` from GCS via the given `token` and `project_id`, returning `None` if the secret doesn't exist.
 /// # Errors:
 /// If the request fails

@@ -1,0 +1,1215 @@
+{
+ "//": "Golden captured from the old build (base 63f6eb4c7); do not edit. See frontend/src/contract/wire/index.ts and documentation/docs/frontend/contract.md.",
+ "what": "WysiwygValue strings: \"rust\" = built by Rust code; \"editor\" = what the shipped wysiwyg-base element (Lit + Slate + React, elements/dist/module/poster/edit/custom-elements.js) emitted after the old Rust text editor's control calls (\"controls\" = the exact (key, value) pairs ControlsChange::to_js_key_value sends), with what wysiwyg-output-renderer made of each value (textValue and its shadow-root HTML) and what the classroom bundle's window.extract_wysiwyg_text returned (extractText). \"readers\" = stored strings no old writer produces, through the old renderer's textValue and extract_wysiwyg_text (a result or the message they threw).",
+ "editorSetup": "element inserted, then in the same task elementDefault = \"H1\" and valueAsString = initial (or clearValue() for null), as components/src/text_editor/dom/wysiwyg.rs and state.rs:113-122 do; each op = selectAll() then setControlValue(key, value) or setTextAtSelection(text); a throw is recorded and ignored (state.rs:156 drops the Result)",
+ "rust": [
+  {
+   "name": "design-new-text",
+   "source": "shared/rust/src/domain/module/body/_groups/design.rs:119-124 (Text::value_from_str(DEFAULT_TEXT_VALUE), via frontend/apps/crates/components/src/text_editor/dom/text_editor_controls/text_editor_controls.rs:40)",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "parsesAsJson": true
+  },
+  {
+   "name": "design-default",
+   "source": "shared/rust/src/domain/module/body/_groups/design.rs:95-98",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "parsesAsJson": true
+  },
+  {
+   "name": "design-value-from-str-quote",
+   "source": "shared/rust/src/domain/module/body/_groups/design.rs:119-124 (no escaping)",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"say \"hi\"\",\"element\":\"H1\"}]}]}",
+   "parsesAsJson": false
+  },
+  {
+   "name": "find-answer-question-field",
+   "source": "shared/rust/src/domain/module/body/find_answer.rs:47-53 (the question-field sticker of a new find-answer module)",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Questions appear here / שאלות מופיעות כאן\",\"element\":\"P2\"}]}]}",
+   "parsesAsJson": true
+  }
+ ],
+ "controls": [
+  {
+   "name": "font-single",
+   "key": "font",
+   "value": "\"Roboto Slab - Regular\""
+  },
+  {
+   "name": "font-pair",
+   "key": "font",
+   "value": "\"Shesek FM Regular\", \"Architects Daughter - Regular\""
+  },
+  {
+   "name": "element-h1",
+   "key": "element",
+   "value": "H1"
+  },
+  {
+   "name": "element-h2",
+   "key": "element",
+   "value": "H2"
+  },
+  {
+   "name": "element-p1",
+   "key": "element",
+   "value": "P1"
+  },
+  {
+   "name": "element-p2",
+   "key": "element",
+   "value": "P2"
+  },
+  {
+   "name": "weight-200",
+   "key": "weight",
+   "value": 200
+  },
+  {
+   "name": "weight-400",
+   "key": "weight",
+   "value": 400
+  },
+  {
+   "name": "weight-700",
+   "key": "weight",
+   "value": 700
+  },
+  {
+   "name": "weight-900",
+   "key": "weight",
+   "value": 900
+  },
+  {
+   "name": "align-left",
+   "key": "align",
+   "value": "Left"
+  },
+  {
+   "name": "align-center",
+   "key": "align",
+   "value": "Center"
+  },
+  {
+   "name": "align-right",
+   "key": "align",
+   "value": "Right"
+  },
+  {
+   "name": "font-size-24",
+   "key": "fontSize",
+   "value": 24
+  },
+  {
+   "name": "font-size-120",
+   "key": "fontSize",
+   "value": 120
+  },
+  {
+   "name": "color",
+   "key": "color",
+   "value": "#FF0000FF"
+  },
+  {
+   "name": "color-none",
+   "key": "color",
+   "value": {
+    "$undefined": true
+   }
+  },
+  {
+   "name": "highlight-color",
+   "key": "highlightColor",
+   "value": "#FFFF00FF"
+  },
+  {
+   "name": "highlight-color-none",
+   "key": "highlightColor",
+   "value": {
+    "$undefined": true
+   }
+  },
+  {
+   "name": "box-color",
+   "key": "boxColor",
+   "value": "#AFCBF4FF"
+  },
+  {
+   "name": "box-color-none",
+   "key": "boxColor",
+   "value": {
+    "$undefined": true
+   }
+  },
+  {
+   "name": "italic-true",
+   "key": "italic",
+   "value": true
+  },
+  {
+   "name": "italic-false",
+   "key": "italic",
+   "value": false
+  },
+  {
+   "name": "underline-true",
+   "key": "underline",
+   "value": true
+  },
+  {
+   "name": "underline-false",
+   "key": "underline",
+   "value": false
+  },
+  {
+   "name": "direction-rtl-unreachable",
+   "key": "direction",
+   "value": "RightToLeft"
+  }
+ ],
+ "readers": [
+  {
+   "name": "text-number",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":5,\"element\":\"H1\"}]}]}",
+   "renderer": {
+    "textValue": "5"
+   },
+   "extract": {
+    "text": "5"
+   }
+  },
+  {
+   "name": "text-null",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":null,\"element\":\"H1\"},{\"text\":\"ב\"}]}]}",
+   "renderer": {
+    "textValue": "ב"
+   },
+   "extract": {
+    "text": "ב"
+   }
+  },
+  {
+   "name": "text-true",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":true}]}]}",
+   "renderer": {
+    "textValue": "true"
+   },
+   "extract": {
+    "text": "true"
+   }
+  },
+  {
+   "name": "text-false-zero-empty",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":false},{\"text\":0},{\"text\":\"\"},{\"text\":\"א\"}]}]}",
+   "renderer": {
+    "textValue": "א"
+   },
+   "extract": {
+    "text": "false0א"
+   }
+  },
+  {
+   "name": "text-object-array",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":{\"a\":1}},{\"text\":[1,2]}]}]}",
+   "renderer": {
+    "textValue": "[object Object]1,2"
+   },
+   "extract": {
+    "text": "[object Object]1,2"
+   }
+  },
+  {
+   "name": "leaf-number-string-array",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[5,\"x\",[],{\"text\":\"א\"}]}]}",
+   "renderer": {
+    "textValue": "א"
+   },
+   "extract": {
+    "text": "א"
+   }
+  },
+  {
+   "name": "leaf-null",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[null]}]}",
+   "renderer": {
+    "thrown": "Cannot read properties of null (reading 'text')"
+   },
+   "extract": {
+    "thrown": "Cannot read properties of null (reading 'text')"
+   }
+  },
+  {
+   "name": "children-string",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":\"ab\"}]}",
+   "renderer": {
+    "textValue": ""
+   },
+   "extract": {
+    "thrown": "child.children.map is not a function"
+   }
+  },
+  {
+   "name": "no-children",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{}]}",
+   "renderer": {
+    "thrown": "element.children is not iterable"
+   },
+   "extract": {
+    "thrown": "Cannot read properties of undefined (reading 'map')"
+   }
+  },
+  {
+   "name": "element-null",
+   "value": "{\"version\":\"0.1.0\",\"content\":[null]}",
+   "renderer": {
+    "thrown": "Cannot read properties of null (reading 'children')"
+   },
+   "extract": {
+    "thrown": "Cannot read properties of null (reading 'children')"
+   }
+  },
+  {
+   "name": "content-string",
+   "value": "{\"version\":\"0.1.0\",\"content\":\"ab\"}",
+   "renderer": {
+    "thrown": "element.children is not iterable"
+   },
+   "extract": {
+    "thrown": "value.content.map is not a function"
+   }
+  },
+  {
+   "name": "content-object",
+   "value": "{\"version\":\"0.1.0\",\"content\":{}}",
+   "renderer": {
+    "thrown": "this.value.content is not iterable"
+   },
+   "extract": {
+    "thrown": "value.content.map is not a function"
+   }
+  },
+  {
+   "name": "no-content",
+   "value": "{\"version\":\"0.1.0\"}",
+   "renderer": {
+    "thrown": "this.value.content is not iterable"
+   },
+   "extract": {
+    "thrown": "Cannot read properties of undefined (reading 'map')"
+   }
+  },
+  {
+   "name": "two-paragraphs-mixed",
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":1},{\"text\":\"ב\"}]},{\"children\":[{\"text\":null}]}]}",
+   "renderer": {
+    "textValue": "1ב"
+   },
+   "extract": {
+    "text": "1ב "
+   }
+  }
+ ],
+ "editor": [
+  {
+   "name": "initial-default",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "initial-question-field",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Your question box\",\"element\":\"P2\"}]}]}",
+   "ops": [],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Your question box\",\"element\":\"P2\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Your question box",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"P2\" style=\"\">Your question box</span></p>"
+   },
+   "extractText": "Your question box"
+  },
+  {
+   "name": "clear-value",
+   "initial": null,
+   "ops": [],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\"><br></span></p>"
+   },
+   "extractText": ""
+  },
+  {
+   "name": "empty-string",
+   "initial": "",
+   "ops": [],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\"><br></span></p>"
+   },
+   "extractText": ""
+  },
+  {
+   "name": "control-font-single",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "font-single",
+     "key": "font",
+     "value": "\"Roboto Slab - Regular\""
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"font\":\"\\\"Roboto Slab - Regular\\\"\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"font\":\"\\\"Roboto Slab - Regular\\\"\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"font-family: &quot;Roboto Slab - Regular&quot;;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-font-pair",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "font-pair",
+     "key": "font",
+     "value": "\"Shesek FM Regular\", \"Architects Daughter - Regular\""
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"font\":\"\\\"Shesek FM Regular\\\", \\\"Architects Daughter - Regular\\\"\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"font\":\"\\\"Shesek FM Regular\\\", \\\"Architects Daughter - Regular\\\"\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"font-family: &quot;Shesek FM Regular&quot;, &quot;Architects Daughter - Regular&quot;;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-element-h1",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "element-h1",
+     "key": "element",
+     "value": "H1"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [
+    "Should not be handled on this level"
+   ],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-element-h2",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "element-h2",
+     "key": "element",
+     "value": "H2"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H2\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H2\"}]}]}"
+   ],
+   "thrown": [
+    "Should not be handled on this level"
+   ],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H2\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-element-p1",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "element-p1",
+     "key": "element",
+     "value": "P1"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P1\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P1\"}]}]}"
+   ],
+   "thrown": [
+    "Should not be handled on this level"
+   ],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"P1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-element-p2",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "element-p2",
+     "key": "element",
+     "value": "P2"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\"}]}]}"
+   ],
+   "thrown": [
+    "Should not be handled on this level"
+   ],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"P2\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-weight-200",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "weight-200",
+     "key": "weight",
+     "value": 200
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"weight\":200}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"weight\":200}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"font-weight: 200;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-weight-400",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "weight-400",
+     "key": "weight",
+     "value": 400
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-weight-700",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "weight-700",
+     "key": "weight",
+     "value": 700
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"weight\":700}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"weight\":700}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"font-weight: 700;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-weight-900",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "weight-900",
+     "key": "weight",
+     "value": 900
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"weight\":900}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"weight\":900}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"font-weight: 900;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-align-left",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "align-left",
+     "key": "align",
+     "value": "Left"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-align-center",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "align-center",
+     "key": "align",
+     "value": "Center"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}],\"align\":\"Center\"}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}],\"align\":\"Center\"}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"text-align: center;\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-align-right",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "align-right",
+     "key": "align",
+     "value": "Right"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}],\"align\":\"Right\"}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}],\"align\":\"Right\"}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"text-align: right;\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-font-size-24",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "font-size-24",
+     "key": "fontSize",
+     "value": 24
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"fontSize\":24}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"fontSize\":24}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"font-size: 24rem;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-font-size-120",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "font-size-120",
+     "key": "fontSize",
+     "value": 120
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-color",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "color",
+     "key": "color",
+     "value": "#FF0000FF"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"color\":\"#FF0000FF\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"color\":\"#FF0000FF\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"color: rgb(255, 0, 0);\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-color-none",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "color-none",
+     "key": "color",
+     "value": {
+      "$undefined": true
+     }
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-highlight-color",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "highlight-color",
+     "key": "highlightColor",
+     "value": "#FFFF00FF"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"highlightColor\":\"#FFFF00FF\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"highlightColor\":\"#FFFF00FF\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"background-color: rgb(255, 255, 0);\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-highlight-color-none",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "highlight-color-none",
+     "key": "highlightColor",
+     "value": {
+      "$undefined": true
+     }
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-box-color",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "box-color",
+     "key": "boxColor",
+     "value": "#AFCBF4FF"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}],\"boxColor\":\"#AFCBF4FF\"}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}],\"boxColor\":\"#AFCBF4FF\"}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<style>\n            :host {\n                background-color: #AFCBF4FF;\n            }\n        </style><p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-box-color-none",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "box-color-none",
+     "key": "boxColor",
+     "value": {
+      "$undefined": true
+     }
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-italic-true",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "italic-true",
+     "key": "italic",
+     "value": true
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"italic\":true}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"italic\":true}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"font-style: italic;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-italic-false",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "italic-false",
+     "key": "italic",
+     "value": false
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-underline-true",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "underline-true",
+     "key": "underline",
+     "value": true
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"underline\":true}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"underline\":true}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"text-decoration: underline;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "control-underline-false",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "underline-false",
+     "key": "underline",
+     "value": false
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "toggle-italic-off",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "italic-true",
+     "key": "italic",
+     "value": true
+    },
+    {
+     "control": "italic-false",
+     "key": "italic",
+     "value": false
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"italic\":true}]}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "toggle-weight-off",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "weight-700",
+     "key": "weight",
+     "value": 700
+    },
+    {
+     "control": "weight-400",
+     "key": "weight",
+     "value": 400
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"weight\":700}]}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "color-then-none",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "color",
+     "key": "color",
+     "value": "#FF0000FF"
+    },
+    {
+     "control": "color-none",
+     "key": "color",
+     "value": {
+      "$undefined": true
+     }
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"color\":\"#FF0000FF\"}]}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "box-color-then-none",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "box-color",
+     "key": "boxColor",
+     "value": "#AFCBF4FF"
+    },
+    {
+     "control": "box-color-none",
+     "key": "boxColor",
+     "value": {
+      "$undefined": true
+     }
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}],\"boxColor\":\"#AFCBF4FF\"}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "element-resets-leaf-marks",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "italic-true",
+     "key": "italic",
+     "value": true
+    },
+    {
+     "control": "color",
+     "key": "color",
+     "value": "#FF0000FF"
+    },
+    {
+     "control": "element-p1",
+     "key": "element",
+     "value": "P1"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P1\",\"italic\":true}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"italic\":true}]}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\",\"italic\":true,\"color\":\"#FF0000FF\"}]}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P1\",\"italic\":true}]}]}"
+   ],
+   "thrown": [
+    "Should not be handled on this level"
+   ],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"P1\" style=\"font-style: italic;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "all-controls",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "element-p2",
+     "key": "element",
+     "value": "P2"
+    },
+    {
+     "control": "align-right",
+     "key": "align",
+     "value": "Right"
+    },
+    {
+     "control": "weight-700",
+     "key": "weight",
+     "value": 700
+    },
+    {
+     "control": "italic-true",
+     "key": "italic",
+     "value": true
+    },
+    {
+     "control": "underline-true",
+     "key": "underline",
+     "value": true
+    },
+    {
+     "control": "color",
+     "key": "color",
+     "value": "#FF0000FF"
+    },
+    {
+     "control": "highlight-color",
+     "key": "highlightColor",
+     "value": "#FFFF00FF"
+    },
+    {
+     "control": "font-size-24",
+     "key": "fontSize",
+     "value": 24
+    },
+    {
+     "control": "font-pair",
+     "key": "font",
+     "value": "\"Shesek FM Regular\", \"Architects Daughter - Regular\""
+    },
+    {
+     "control": "box-color",
+     "key": "boxColor",
+     "value": "#AFCBF4FF"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700,\"italic\":true,\"underline\":true,\"color\":\"#FF0000FF\",\"highlightColor\":\"#FFFF00FF\",\"fontSize\":24,\"font\":\"\\\"Shesek FM Regular\\\", \\\"Architects Daughter - Regular\\\"\"}],\"align\":\"Right\"}],\"boxColor\":\"#AFCBF4FF\"}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\"}]}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\"}],\"align\":\"Right\"}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700}],\"align\":\"Right\"}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700,\"italic\":true}],\"align\":\"Right\"}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700,\"italic\":true,\"underline\":true}],\"align\":\"Right\"}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700,\"italic\":true,\"underline\":true,\"color\":\"#FF0000FF\"}],\"align\":\"Right\"}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700,\"italic\":true,\"underline\":true,\"color\":\"#FF0000FF\",\"highlightColor\":\"#FFFF00FF\"}],\"align\":\"Right\"}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700,\"italic\":true,\"underline\":true,\"color\":\"#FF0000FF\",\"highlightColor\":\"#FFFF00FF\",\"fontSize\":24}],\"align\":\"Right\"}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700,\"italic\":true,\"underline\":true,\"color\":\"#FF0000FF\",\"highlightColor\":\"#FFFF00FF\",\"fontSize\":24,\"font\":\"\\\"Shesek FM Regular\\\", \\\"Architects Daughter - Regular\\\"\"}],\"align\":\"Right\"}]}",
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"P2\",\"weight\":700,\"italic\":true,\"underline\":true,\"color\":\"#FF0000FF\",\"highlightColor\":\"#FFFF00FF\",\"fontSize\":24,\"font\":\"\\\"Shesek FM Regular\\\", \\\"Architects Daughter - Regular\\\"\"}],\"align\":\"Right\"}],\"boxColor\":\"#AFCBF4FF\"}"
+   ],
+   "thrown": [
+    "Should not be handled on this level"
+   ],
+   "renderer": {
+    "textValue": "Shalom שָׁלוֹם",
+    "html": "<style>\n            :host {\n                background-color: #AFCBF4FF;\n            }\n        </style><p dir=\"auto\" style=\"text-align: right;\"><span type=\"P2\" style=\"text-decoration: underline; font-style: italic; font-size: 24rem; color: rgb(255, 0, 0); background-color: rgb(255, 255, 0); font-family: &quot;Shesek FM Regular&quot;, &quot;Architects Daughter - Regular&quot;; font-weight: 700;\">Shalom שָׁלוֹם</span></p>"
+   },
+   "extractText": "Shalom שָׁלוֹם"
+  },
+  {
+   "name": "rtl-align-right",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"שָׁלוֹם עֲלֵיכֶם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "control": "align-right",
+     "key": "align",
+     "value": "Right"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"שָׁלוֹם עֲלֵיכֶם\",\"element\":\"H1\"}],\"align\":\"Right\"}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"שָׁלוֹם עֲלֵיכֶם\",\"element\":\"H1\"}],\"align\":\"Right\"}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "שָׁלוֹם עֲלֵיכֶם",
+    "html": "<p dir=\"auto\" style=\"text-align: right;\"><span type=\"H1\" style=\"\">שָׁלוֹם עֲלֵיכֶם</span></p>"
+   },
+   "extractText": "שָׁלוֹם עֲלֵיכֶם"
+  },
+  {
+   "name": "two-paragraphs-align-center",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom\",\"element\":\"H1\"}]},{\"children\":[{\"text\":\"עולם\",\"element\":\"P1\"}]}]}",
+   "ops": [
+    {
+     "control": "align-center",
+     "key": "align",
+     "value": "Center"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom\",\"element\":\"H1\"}],\"align\":\"Center\"},{\"children\":[{\"text\":\"עולם\",\"element\":\"P1\"}],\"align\":\"Center\"}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom\",\"element\":\"H1\"}],\"align\":\"Center\"},{\"children\":[{\"text\":\"עולם\",\"element\":\"P1\"}],\"align\":\"Center\"}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Shalomעולם",
+    "html": "<p dir=\"auto\" style=\"text-align: center;\"><span type=\"H1\" style=\"\">Shalom</span></p><p dir=\"auto\" style=\"text-align: center;\"><span type=\"P1\" style=\"\">עולם</span></p>"
+   },
+   "extractText": "Shalom עולם"
+  },
+  {
+   "name": "two-paragraphs-element-h2",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom\",\"element\":\"H1\"}]},{\"children\":[{\"text\":\"עולם\",\"element\":\"P1\"}]}]}",
+   "ops": [
+    {
+     "control": "element-h2",
+     "key": "element",
+     "value": "H2"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom\",\"element\":\"H2\"}]},{\"children\":[{\"text\":\"עולם\",\"element\":\"H2\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom\",\"element\":\"H2\"}]},{\"children\":[{\"text\":\"עולם\",\"element\":\"H2\"}]}]}"
+   ],
+   "thrown": [
+    "Should not be handled on this level"
+   ],
+   "renderer": {
+    "textValue": "Shalomעולם",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H2\" style=\"\">Shalom</span></p><p dir=\"auto\" style=\"\"><span type=\"H2\" style=\"\">עולם</span></p>"
+   },
+   "extractText": "Shalom עולם"
+  },
+  {
+   "name": "type-replaces-selection",
+   "initial": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}",
+   "ops": [
+    {
+     "type": "Hello"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Hello\",\"element\":\"H1\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Hello\",\"element\":\"H1\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "Hello",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">Hello</span></p>"
+   },
+   "extractText": "Hello"
+  },
+  {
+   "name": "type-into-empty",
+   "initial": null,
+   "ops": [
+    {
+     "type": "שלום"
+    }
+   ],
+   "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"שלום\",\"element\":\"H1\"}]}]}",
+   "changes": [
+    "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"שלום\",\"element\":\"H1\"}]}]}"
+   ],
+   "thrown": [],
+   "renderer": {
+    "textValue": "שלום",
+    "html": "<p dir=\"auto\" style=\"\"><span type=\"H1\" style=\"\">שלום</span></p>"
+   },
+   "extractText": "שלום"
+  }
+ ]
+}

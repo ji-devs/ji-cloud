@@ -1,0 +1,24 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "direction": "ltr",
+    "glyphs": [
+      {
+        "case": null,
+        "guide": {
+          "Image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "kind": "gif",
+            "lib": "User"
+          }
+        },
+        "label": "bird",
+        "lane_width": 200.0
+      }
+    ],
+    "has_case": false,
+    "name": "Zoo",
+    "source": "Pictures"
+  }
+}

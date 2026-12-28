@@ -1,0 +1,37 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    display: grid;
+    gap: 6px;
+    padding: 8px 16px;
+    font-family: Poppins, sans-serif;
+  }
+}
+:where(.host) button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d3ddea;
+  border-radius: 12px;
+  background-color: #fff;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #192150;
+  cursor: pointer;
+  text-align: left;
+}
+:where(.host) button.on {
+  border-color: #5590fc;
+  background-color: #e7f0fe;
+}
+.host[data-collapsed] span.text {
+  display: none;
+}
+.count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6b7590;
+}

@@ -1,0 +1,19 @@
+@layer host, slotted;
+@layer host {
+  .vars {
+    --ai-blue: #5590fc;
+    --ai-yellow: #fed657;
+    --ai-red: #fd6b71;
+    --ai-navy: #192150;
+    --ai-page: #6ca1fc;
+    --ai-fill: #e7f0fe;
+    --ai-fill-2: #f3f8fe;
+    --ai-border: #d3ddea;
+    --ai-border-2: #afcbf4;
+    --ai-link: #2565d5;
+    --ai-green: #46ba6f;
+    --ai-chip-text: #2040a3;
+    font-family: Poppins, sans-serif;
+    color: var(--ai-navy);
+  }
+}

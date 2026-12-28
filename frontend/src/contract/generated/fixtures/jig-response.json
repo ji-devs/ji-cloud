@@ -1,0 +1,67 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "adminData": {
+      "blocked": false,
+      "curated": true,
+      "premium": false,
+      "rating": "three",
+      "requiresSignature": false
+    },
+    "authorId": "00000000-0000-4000-8000-00000000000e",
+    "authorName": "Teacher",
+    "creatorId": "00000000-0000-4000-8000-00000000000e",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "isLiked": false,
+    "jigData": {
+      "additionalResources": [],
+      "affiliations": [],
+      "ageRanges": [
+        "00000000-0000-4000-8000-000000000071"
+      ],
+      "audioBackground": null,
+      "audioEffects": {
+        "feedbackNegative": [],
+        "feedbackPositive": [
+          "ting"
+        ]
+      },
+      "categories": [],
+      "createdAt": "2024-05-01T12:30:00Z",
+      "defaultPlayerSettings": {
+        "direction": "ltr",
+        "dragAssist": false,
+        "scoring": true
+      },
+      "description": "Letters",
+      "displayName": "Aleph Bet",
+      "draftOrLive": "live",
+      "language": "he",
+      "lastEdited": null,
+      "locked": false,
+      "modules": [
+        {
+          "id": "00000000-0000-4000-8000-00000000002a",
+          "is_complete": true,
+          "kind": "Memory",
+          "stable_id": "00000000-0000-4000-8000-00000000005a"
+        }
+      ],
+      "otherKeywords": "",
+      "privacyLevel": "public",
+      "theme": "Chalkboard",
+      "translatedDescription": {
+        "he": "שלום"
+      },
+      "translatedKeywords": ""
+    },
+    "likes": 4294967303,
+    "liveUpToDate": true,
+    "maxScore": 10,
+    "plays": 4294967304,
+    "publishedAt": "2024-05-01T12:30:00Z",
+    "shareUrl": "https://jigzi.org/jig/play/x",
+    "studentShareUrl": ""
+  }
+}

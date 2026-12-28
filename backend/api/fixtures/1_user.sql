@@ -1,7 +1,7 @@
-insert into "user" (id, created_at)
-values ('1f241e1b-b537-493f-a230-075cb16315be', '2020-08-09T00:11:21Z'::timestamptz), -- user 0: complete admin, used for general API testing
-       ('7b96a41c-e406-11eb-8176-efd86dd7f444', '2020-08-08T00:11:21Z'::timestamptz), -- user 1: incomplete user, needs profile to complete registration
-       ('a641fd6e-e41b-11eb-8176-57df101c2201', '2020-08-07T00:11:21Z'::timestamptz); -- user 2: registering user, needs email verification
+insert into "user" (id, created_at, flagged)
+values ('1f241e1b-b537-493f-a230-075cb16315be', '2020-08-09T00:11:21Z'::timestamptz, false), -- user 0: complete admin, used for general API testing
+       ('7b96a41c-e406-11eb-8176-efd86dd7f444', '2020-08-08T00:11:21Z'::timestamptz, false), -- user 1: incomplete user, needs profile to complete registration
+       ('a641fd6e-e41b-11eb-8176-57df101c2201', '2020-08-07T00:11:21Z'::timestamptz, false); -- user 2: registering user, needs email verification
 
 insert into user_email (user_id, email, created_at)
 values ('1f241e1b-b537-493f-a230-075cb16315be', 'test@test.test', '2020-08-09T00:11:21Z'::timestamptz),

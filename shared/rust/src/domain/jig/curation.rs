@@ -10,6 +10,7 @@ use super::{report::JigReport, JigId};
 
 wrap_uuid! {
     /// Wrapper type around [`Uuid`](Uuid), represents the ID of a curation comment.
+    #[cfg_attr(feature = "ts", ts(rename = "JigCurationCommentId"))]
     pub struct CommentId
 }
 
@@ -17,6 +18,7 @@ make_path_parts!(JigCurationPath => "/v1/jig/{}/curation" => JigId);
 
 /// Curation data for JIGS
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCurationData {
     /// Jig ID for curation
@@ -40,6 +42,7 @@ pub struct JigCurationData {
 /// Authorization:
 /// Admin
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCurationFieldsDone {
     /// Display name of JIG
@@ -80,6 +83,7 @@ impl Default for JigCurationFieldsDone {
 
 /// Status of Curation
 #[derive(Serialize, Deserialize, Copy, Clone, Eq, PartialEq, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -107,51 +111,61 @@ make_path_parts!(JigCurationUpdatePath => "/v1/jig/{}/curation" => JigId);
 
 /// Curation data for JIGS
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCurationUpdateRequest {
     /// Display name of JIG
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub display_name: Option<bool>,
 
     /// Language of JIG
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub language: Option<bool>,
 
     /// Goals of JIG
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub goals: Option<bool>,
 
     /// Categories of JIG
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub categories: Option<bool>,
 
     /// Descriptions of JIG
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<bool>,
 
     /// Age ranges of JIG
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub age_ranges: Option<bool>,
 
     /// Affiliations of JIG
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub affiliations: Option<bool>,
 
     /// Addtional resources of JIG
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub additional_resources: Option<bool>,
 
     /// Curation status of Jig
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub curation_status: Option<JigCurationStatus>,
 }
 
@@ -159,6 +173,7 @@ make_path_parts!(JigCurationCommentCreatePath => "/v1/jig/{}/curation/comment" =
 
 /// Curation data for JIGS
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCurationComment {
     /// Comment ID
@@ -179,6 +194,7 @@ pub struct JigCurationComment {
 
 /// Request to comment on Jig
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCurationCommentRequest {
     /// Display name of JIG
@@ -189,6 +205,7 @@ make_path_parts!(JigCurationCommentGetPath => "/v1/jig/{}/curation/comment/{}" =
 
 /// Curation data for JIGS
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCurationCommentResponse {
     /// ID of comment

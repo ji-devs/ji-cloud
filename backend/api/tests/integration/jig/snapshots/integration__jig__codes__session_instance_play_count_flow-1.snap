@@ -9,5 +9,6 @@ expression: body
     "scoring": true,
     "dragAssist": true
   },
-  "token": "[instance_token]"
+  "token": "[instance_token]",
+  "shareUrl": "[link]"
 }

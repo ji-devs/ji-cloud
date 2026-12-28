@@ -1,0 +1,58 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "activity": {
+      "talk_type": {
+        "items": [
+          {
+            "answer_kind": "audio",
+            "hotspot": {
+              "shape": {
+                "Rect": [
+                  0.5,
+                  0.25
+                ]
+              }
+            },
+            "input_language": "he"
+          }
+        ],
+        "show_hints": true
+      }
+    },
+    "design": {
+      "bgs": [
+        "bg.png"
+      ],
+      "stickers": [
+        {
+          "filename": "s.png",
+          "hide": false,
+          "kind": {
+            "text": null
+          },
+          "transform_matrix": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "image_full": "full.jpg"
+  }
+}

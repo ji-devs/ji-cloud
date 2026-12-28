@@ -1,0 +1,17 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    width: 480rem;
+    height: 270rem;
+    background-color: black;
+  }
+}
+
+/* YouTube puts its own iframe in place of the container, so there is no element of ours to carry a class. */
+.host > iframe {
+  position: var(--yt-iframe-position);
+  height: 100%;
+  width: 100%;
+}

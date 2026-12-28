@@ -1,0 +1,42 @@
+// Every type of activity, by the name that apps use.
+import { bodyToBodyByKind, type Body, type ModuleKind } from "../../../../frontend/src/contract/index";
+import { ToolError } from "../errors";
+import { answerThis, listenAndLearn } from "./areas";
+import { flashcards, matching, memory, quizGame } from "./cards";
+import { customActivity } from "./custom";
+import { dragAndDrop } from "./drag-drop";
+import { embed, video } from "./embeds";
+import type { ActivityType } from "./kind";
+import { cover, poster } from "./poster";
+import { tracing } from "./tracing";
+import { wordPuzzle } from "./word-puzzles";
+
+export const ACTIVITY_TYPES = {
+  cover,
+  poster,
+  video,
+  embed,
+  "listen-and-learn": listenAndLearn,
+  "answer-this": answerThis,
+  "drag-and-drop": dragAndDrop,
+  tracing,
+  "word-puzzle": wordPuzzle,
+  memory,
+  matching,
+  flashcards,
+  "quiz-game": quizGame,
+  "custom-activity": customActivity,
+} as const satisfies Record<string, ActivityType>;
+
+export type ActivityTypeName = keyof typeof ACTIVITY_TYPES;
+export const ACTIVITY_TYPE_NAMES = Object.keys(ACTIVITY_TYPES) as ActivityTypeName[];
+
+/** Undefined for the kinds that nobody can add any more. */
+export const typeOfKind = (kind: ModuleKind): ActivityTypeName | undefined => ACTIVITY_TYPE_NAMES.find((name) => ACTIVITY_TYPES[name].kind === kind);
+
+/** The type of a saved activity, for reading or changing it. */
+export function activityTypeOf(body: Body): ActivityType {
+  const name = typeOfKind(bodyToBodyByKind(body).kind);
+  if (name === undefined) throw new ToolError("This is an old kind of activity, which can't be read or changed here. It can be moved or removed.");
+  return ACTIVITY_TYPES[name];
+}

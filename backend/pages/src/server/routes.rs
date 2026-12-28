@@ -25,6 +25,7 @@ pub fn configure(config: &mut ServiceConfig) {
             .finish()
     }
     config
+        .route("/kids/family", web::get().to(spa::family_template))
         .route("/kids/{path:.*}", web::get().to(spa::kids_template))
         .route("/kids", web::get().to(spa::kids_template))
         .route(
@@ -38,6 +39,14 @@ pub fn configure(config: &mut ServiceConfig) {
             web::get().to(spa::community_template),
         )
         .route("/user", web::get().to(spa::user_template))
+        .route(
+            "/user/connect-app",
+            web::get().to(spa::connect_app_template),
+        )
+        .route(
+            "/user/connect-app/",
+            web::get().to(spa::connect_app_template),
+        )
         .route("/user/{path:.*}", web::get().to(spa::user_template))
         .route("/admin/{path:.*}", web::get().to(spa::admin_template))
         .route("/admin", web::get().to(spa::admin_template))
@@ -56,7 +65,6 @@ pub fn configure(config: &mut ServiceConfig) {
             "/module/{kind}/{page_kind}/{path:.*}",
             web::get().to(spa::module_template),
         )
-        .route("/dev/{path:.*}", web::get().to(spa::dev_template))
         .route("/", web::get().to(spa::home_template))
         .route("/home", web::get().to(spa::home_template))
         .route("/home/{path:.*}", web::get().to(spa::home_template))

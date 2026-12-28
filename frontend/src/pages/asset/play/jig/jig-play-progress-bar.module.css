@@ -1,0 +1,18 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    box-sizing: border-box;
+    border: solid 2px #fff;
+    background-color: var(--dark-blue-8);
+    border-radius: 28px;
+    padding: 4px;
+  }
+}
+.bar {
+  background-color: var(--main-yellow);
+  border-radius: 10px;
+  height: 6px;
+  transition: width 0.3s;
+}

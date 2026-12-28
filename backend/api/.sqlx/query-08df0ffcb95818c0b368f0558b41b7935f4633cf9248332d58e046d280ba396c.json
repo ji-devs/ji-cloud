@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect id as \"id: ImageAiVariationId\", n, is_source,\n       parent_variation_id as \"parent_variation_id: ImageAiVariationId\",\n       width, height, has_alpha, storage_key,\n       created_by_run_id as \"created_by_run_id: ImageAiRunId\",\n       saved_as_image_id as \"saved_as_image_id: ImageId\"\nfrom image_ai_variation\nwhere session_id = $1 and removed_at is null\norder by n\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ImageAiVariationId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "n",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "n"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "is_source",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "is_source"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "parent_variation_id: ImageAiVariationId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "parent_variation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "width",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "width"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "height",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "height"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "has_alpha",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "has_alpha"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "storage_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "storage_key"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_by_run_id: ImageAiRunId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "created_by_run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "saved_as_image_id: ImageId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_ai_variation",
+            "name": "saved_as_image_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "08df0ffcb95818c0b368f0558b41b7935f4633cf9248332d58e046d280ba396c"
+}

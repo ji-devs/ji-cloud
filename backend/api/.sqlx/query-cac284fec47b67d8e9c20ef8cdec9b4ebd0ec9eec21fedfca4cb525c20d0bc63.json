@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into connected_app (user_id, name, site, client_hash, redirect_uri, code_challenge, code_hash)\nvalues ($1, $2, $3, $4, $5, $6, $7)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Bytea",
+        "Text",
+        "Text",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cac284fec47b67d8e9c20ef8cdec9b4ebd0ec9eec21fedfca4cb525c20d0bc63"
+}

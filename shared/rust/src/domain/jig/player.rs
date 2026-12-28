@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 /// Settings for the player session.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigPlayerSettings {
     /// Text direction, left-to-right or right-to-left
@@ -31,6 +32,7 @@ impl Default for JigPlayerSettings {
 
 /// Sets text direction for the jig.
 #[derive(Serialize, Deserialize, Copy, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum TextDirection {
@@ -62,6 +64,7 @@ impl TextDirection {
 }
 
 #[derive(Clone, Default, Serialize, Deserialize, Debug, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Module config passed to the JIG player when a module starts
 pub struct ModuleConfig {
     /// How player navigation should be handled
@@ -71,6 +74,7 @@ pub struct ModuleConfig {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// How JIG player navigation should be handled
 pub enum PlayerNavigationHandler {
     /// The JIG player handles the navigation
@@ -86,6 +90,7 @@ impl Default for PlayerNavigationHandler {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Newtype for timer seconds
 pub struct Seconds(pub u32);
 

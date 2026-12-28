@@ -1,0 +1,255 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    display: block;
+    padding: 32px 40px;
+    background-color: var(--ai-page);
+    /* the edit page is fixed to the window, so each view scrolls itself */
+    height: 100dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+}
+.card {
+  background-color: #fff;
+  border-radius: 20px;
+  box-shadow: 0 6px 24px rgba(25, 33, 80, 0.15);
+  padding: 28px 32px;
+  display: grid;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+:where(.host) header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+.kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #6b7590;
+}
+:where(.host) h1 {
+  margin: 4px 0;
+  font-size: 24px;
+}
+.sub {
+  font-size: 14px;
+  color: #4a5374;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+/* by class: the voiceover recorder has buttons of its own */
+.pill,
+.icon,
+.small,
+.link {
+  font-family: inherit;
+  cursor: pointer;
+}
+.pill {
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--ai-border-2);
+  background-color: #fff;
+  color: var(--ai-chip-text);
+}
+.pill.red {
+  background-color: var(--ai-red);
+  border-color: var(--ai-red);
+  color: #fff;
+}
+.pill.navy {
+  background-color: var(--ai-navy);
+  border-color: var(--ai-navy);
+  color: #fff;
+}
+.pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.notice {
+  background-color: #fff8db;
+  border: 1px solid var(--ai-yellow);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.notice .buttons {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.message {
+  font-size: 14px;
+  color: #6b7590;
+}
+.proposals {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+:where(.host) table {
+  width: 100%;
+  border-collapse: collapse;
+}
+:where(.host) th {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #6b7590;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ai-border);
+}
+:where(.host) td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #eef2f8;
+  vertical-align: top;
+  font-size: 14px;
+}
+:where(.host) tr.proposal td {
+  background-color: #fffbe8;
+}
+.num {
+  color: #8a93ad;
+  width: 28px;
+}
+.from {
+  font-size: 11px;
+  color: #8a93ad;
+  margin-top: 2px;
+}
+.tooLong {
+  font-size: 12px;
+  font-weight: 600;
+  color: #c23a43;
+  margin-top: 2px;
+}
+.answer {
+  color: var(--ai-green);
+  font-weight: 600;
+}
+.old {
+  text-decoration: line-through;
+  color: #a0a7bb;
+  font-size: 12px;
+}
+.chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.chip {
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 2px 6px;
+  background-color: var(--ai-fill);
+  color: var(--ai-chip-text);
+}
+.chip.no {
+  background-color: #ffe5e7;
+  color: #c23a43;
+}
+.rowActions {
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.icon {
+  border: none;
+  background: none;
+  font-size: 16px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--ai-link);
+}
+.icon.on {
+  background-color: var(--ai-fill);
+}
+.icon.recorded {
+  color: var(--ai-green);
+}
+.voiceover td {
+  background-color: var(--ai-fill-2);
+}
+.voiceoverTitle {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.slotVoiceover {
+  display: block;
+  max-width: 420px;
+}
+.icon:hover {
+  background-color: var(--ai-fill);
+}
+.edit input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 32px;
+  border: 1px solid var(--ai-border-2);
+  border-radius: 8px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 14px;
+}
+.editActions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.small {
+  border-radius: 999px;
+  border: none;
+  padding: 4px 12px;
+  font-size: 12px;
+  background-color: var(--ai-navy);
+  color: #fff;
+}
+.small.light {
+  background-color: #e3e6ee;
+  color: var(--ai-navy);
+}
+.small.danger {
+  background-color: #ffe5e7;
+  color: #c23a43;
+}
+:where(.host) footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #6b7590;
+  /* always in view: this is the next step */
+  position: sticky;
+  /* down to the window's edge, over the page's padding */
+  bottom: -32px;
+  background-color: #fff;
+  padding: 12px 0;
+  border-top: 1px solid var(--ai-border);
+}
+:where(.host) footer .actions {
+  align-items: center;
+}
+.link {
+  background: none;
+  border: none;
+  color: var(--ai-link);
+  text-decoration: underline;
+  padding: 0;
+  font-size: 13px;
+}

@@ -1,0 +1,41 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    grid-template-rows: 1fr auto;
+  }
+  @media (min-width: 1024px) {
+    .host {
+      grid-template-rows: 1fr 164px;
+    }
+  }
+}
+.topSection {
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+}
+.image {
+  height: 60px;
+  object-fit: contain;
+  justify-self: center;
+}
+@media (min-width: 1024px) {
+  .image {
+    height: 100%;
+    min-height: 0;
+  }
+}
+.actions {
+  padding: 16px 0;
+}
+.heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--light-orange-6);
+}
+@media (min-width: 1024px) {
+  .heading {
+    font-size: 56px;
+  }
+}

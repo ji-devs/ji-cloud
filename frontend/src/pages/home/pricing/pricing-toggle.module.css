@@ -1,0 +1,57 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+  }
+}
+
+.toggle {
+  display: grid;
+  align-items: center;
+  cursor: pointer;
+}
+.track {
+  grid-column: 1;
+  grid-row: 1;
+  width: 40px;
+  height: 12px;
+  border-radius: 6px;
+  background-color: var(--light-gray-2);
+}
+.dot {
+  grid-column: 1;
+  grid-row: 1;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background-color: var(--main-blue);
+  transition: translate 0.3s;
+}
+.host[data-value="monthly"] .dot {
+  translate: 0%;
+}
+.host[data-value="annually"] .dot {
+  translate: 100%;
+}
+.label {
+  font-size: 14px;
+  color: var(--dark-gray-6);
+  background-color: #52525210;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.host[data-value="monthly"] .monthly,
+.host[data-value="annually"] .annually {
+  background-color: var(--yellow-4);
+}
+.annualTag {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 8px;
+  border-radius: 4px;
+}

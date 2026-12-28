@@ -10,6 +10,7 @@ expression: body
     "translated_description": {},
     "is_premium": true,
     "size": "Canvas",
+    "kind": "png",
     "publish_at": null,
     "styles": [],
     "tags": [],

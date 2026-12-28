@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect message, assistant_text, error, status as \"status: ImageAiRunStatus\", service_calls\nfrom image_ai_run\nwhere session_id = $1 and id <> $2\norder by created_at desc, id desc\nlimit $3\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "assistant_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "assistant_text"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status: ImageAiRunStatus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "service_calls",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "service_calls"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "67cccb890573df3682137d0c1920a863278b5bd898058573762e7fed3dd1f046"
+}

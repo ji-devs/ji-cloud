@@ -1,0 +1,84 @@
+.find {
+  margin: calc(8 * var(--u)) 0 0;
+  font-size: calc(16 * var(--u));
+}
+
+.word {
+  margin: 0;
+  color: var(--wheel-navy);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(64 * var(--u));
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.english {
+  margin: 0;
+  color: var(--wheel-pink);
+  font-size: calc(17 * var(--u));
+  font-weight: 700;
+}
+
+.slots {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  margin-top: calc(12 * var(--u));
+}
+
+.dot {
+  width: calc(14 * var(--u));
+  color: #b9a4ee;
+  font-family: var(--wheel-hebrew);
+  font-size: calc(44 * var(--u));
+  font-weight: 700;
+  text-align: center;
+}
+
+.slot {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(84 * var(--u));
+  height: calc(96 * var(--u));
+  border: calc(4 * var(--u)) dashed #b9a4ee;
+  border-radius: calc(20 * var(--u));
+  background: #f7f2ff;
+}
+
+.slot[data-state="next"] {
+  border-color: var(--wheel-purple);
+  border-style: solid;
+  box-shadow: 0 0 0 calc(6 * var(--u)) rgb(91 43 194 / 15%);
+}
+
+.slot[data-state="full"] {
+  border-color: var(--wheel-pink);
+  border-style: solid;
+  background: #fff0f5;
+}
+
+/* From the badge at the top of the wheel, 628 px left of the middle place and 260 px above it. */
+.letter {
+  position: relative;
+  z-index: 1;
+  color: var(--wheel-pink);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(62 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+  animation: fly 0.7s cubic-bezier(0.4, 0.1, 0.3, 1);
+}
+
+@keyframes fly {
+  from {
+    transform: translate(calc((-738 + 110 * var(--place)) * var(--u)), calc(-260 * var(--u)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter {
+    animation: none;
+  }
+}

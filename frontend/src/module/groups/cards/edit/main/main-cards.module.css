@@ -1,0 +1,21 @@
+@layer host, slotted;
+
+.host {
+  display: flex;
+  justify-content: center;
+  overflow-x: hidden;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  /* the cards are over the background */
+  z-index: 1;
+}
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 242px);
+  justify-content: center;
+  width: 100%;
+  margin: 48px 16px;
+  column-gap: 28px;
+  row-gap: 38px;
+}

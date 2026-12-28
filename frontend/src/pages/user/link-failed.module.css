@@ -1,0 +1,13 @@
+.title {
+    font-size: 30px;
+    font-weight: 900;
+    color: #5662a3;
+}
+
+.message {
+    font-size: 18px;
+    font-weight: 300;
+    color: #4a4a4a;
+    max-width: min(90vw, 500px);
+    margin-bottom: 30px;
+}

@@ -1,0 +1,40 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: absolute;
+    box-shadow: 1px 1px 1px 0 rgba(0, 0, 0, 0.16);
+    border: solid 1px var(--main-blue);
+  }
+  .host[data-linehidden] {
+    border: none;
+  }
+}
+
+@layer slotted {
+  .host > [data-slot="click-area"] {
+    display: block;
+    cursor: pointer;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .host > [data-slot="top-right"] {
+    display: block;
+    position: absolute;
+    top: -16px;
+    right: -16px;
+  }
+  .host > [data-slot="top-left"] {
+    display: block;
+    position: absolute;
+    top: -16px;
+    left: -16px;
+  }
+  .host[data-top-right-hover-only]:not([data-hover]) > [data-slot="top-right"],
+  .host[data-top-left-hover-only]:not([data-hover]) > [data-slot="top-left"] {
+    display: none;
+  }
+}

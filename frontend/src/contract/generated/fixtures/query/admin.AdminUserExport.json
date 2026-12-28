@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "admin.AdminUserExport",
+  "query": "date_filter_type=onlynew&from_date=2024-05-01T12%3A30%3A00Z&blocked=false",
+  "type": "AdminUserExportRequest",
+  "value": {
+    "blocked": false,
+    "date_filter_type": "onlynew",
+    "from_date": "2024-05-01T12:30:00Z",
+    "to_date": null
+  }
+}

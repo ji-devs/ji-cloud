@@ -1,0 +1,19 @@
+@layer host, slotted;
+@layer slotted {
+  .items > .label {
+    display: flex;
+    column-gap: 18px;
+  }
+}
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--dark-blue-4);
+  line-height: 1em;
+  margin-bottom: 20px;
+}
+.items {
+  display: grid;
+  row-gap: 24px;
+}

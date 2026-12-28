@@ -1,0 +1,35 @@
+@layer host, slotted;
+
+@layer slotted {
+  .middle > [data-slot="middle"] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+    min-width: 848px;
+  }
+}
+
+.mainWrapper {
+  padding: 40px;
+}
+.wrapper {
+  display: flex;
+  padding-top: 40px;
+  border-bottom: solid 1px #e5e7ef;
+}
+.middle {
+  padding-left: 40px;
+  margin-right: 24px;
+}
+.titleWrapper {
+  display: flex;
+  align-items: center;
+}
+.title {
+  margin-right: 20px;
+}
+.subWrapper {
+  display: flex;
+  justify-content: space-between;
+}

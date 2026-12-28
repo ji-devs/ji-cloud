@@ -1,0 +1,49 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+    position: relative;
+  }
+}
+
+/* Invisible, but the keyboard can still reach it. */
+.input {
+  position: absolute;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.input:focus-visible + .label {
+  outline: solid 2px var(--dark-blue-3);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.label {
+  display: inline-grid;
+  width: 40px;
+  height: 20px;
+  align-items: center;
+  cursor: pointer;
+}
+.track {
+  grid-row: 1;
+  grid-column: 1;
+  height: 12px;
+  width: 100%;
+  background-color: var(--light-gray-2);
+  border-radius: 6px;
+}
+.circle {
+  grid-row: 1;
+  grid-column: 1;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background-color: var(--light-gray-4);
+  transition: transform 0.3s, background-color 0.3s;
+}
+.input:checked + .label .circle {
+  transform: translateX(20px);
+  background-color: var(--main-blue);
+}

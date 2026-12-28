@@ -1,0 +1,56 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    flex: 0 0 auto;
+    cursor: pointer;
+  }
+}
+
+.tile {
+  width: 116px;
+  border: solid 2px transparent;
+  border-radius: 10px;
+  padding: 4px;
+  background-color: #f7f8fa;
+}
+.tile.current {
+  border-color: var(--main-blue);
+  background-color: #edf2ff;
+}
+.thumb {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background-color: #fff;
+  background-image: linear-gradient(45deg, #e5e7ef 25%, transparent 25%), linear-gradient(-45deg, #e5e7ef 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e5e7ef 75%), linear-gradient(-45deg, transparent 75%, #e5e7ef 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+  overflow: hidden;
+}
+.picture {
+  max-width: 100%;
+  max-height: 80px;
+  display: block;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  min-height: 24px;
+  font-size: 14px;
+}
+.label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.saved {
+  font-size: 11px;
+  color: #1d5b31;
+}

@@ -1,0 +1,60 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+  }
+}
+
+.card {
+  display: grid;
+  gap: 14px;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.number {
+  background-color: var(--ai-navy);
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-weight: 700;
+}
+.activities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.activity {
+  display: grid;
+  justify-items: center;
+  font-size: 12px;
+  gap: 2px;
+}
+.icon {
+  width: 36px;
+  height: 36px;
+}
+.perPlay {
+  color: #6b7590;
+}
+.note {
+  font-size: 13px;
+  color: var(--ai-link);
+}
+.look {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.picture {
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+}

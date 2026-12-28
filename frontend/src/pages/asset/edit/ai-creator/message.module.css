@@ -1,0 +1,71 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .host[data-sender="user"] {
+    justify-content: flex-end;
+  }
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background-color: var(--ai-yellow);
+  display: grid;
+  place-items: center;
+}
+.body {
+  display: grid;
+  gap: 12px;
+  max-width: 85%;
+  min-width: 0;
+}
+.bubble {
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.host[data-sender="ai"] .bubble {
+  background-color: #fffde6;
+  border: 1px solid #ffe1a7;
+  border-top-left-radius: 4px;
+}
+.host[data-sender="user"] .bubble {
+  background-color: var(--ai-link);
+  color: #fff;
+  border-top-right-radius: 4px;
+}
+.typing .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px;
+  border-radius: 4px;
+  background-color: #c9a227;
+  animation: blink 1.2s infinite;
+}
+.typing .second {
+  animation-delay: 0.2s;
+}
+.typing .third {
+  animation-delay: 0.4s;
+}
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}

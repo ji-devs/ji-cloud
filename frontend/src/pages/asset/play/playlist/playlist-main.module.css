@@ -1,0 +1,126 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    align-content: start;
+    column-gap: 48px;
+    background-color: var(--light-blue-1);
+    min-height: 100dvh;
+    box-sizing: border-box;
+  }
+  @media (min-width: 1024px) {
+    .host {
+      padding: 24px 48px;
+      grid-template-columns: 4fr 6fr;
+    }
+  }
+}
+
+@layer slotted {
+  .infoSide > [data-slot="thumbnail"] {
+    max-height: 50vh;
+    aspect-ratio: 16 / 9;
+  }
+  .additionalResources > a[data-slot="additional-resources"] {
+    color: var(--main-blue);
+    font-weight: 500;
+    text-decoration: none;
+    font-size: 12px;
+    display: flex;
+    column-gap: 5px;
+  }
+  .itemsHeader > [data-slot="play"] {
+    height: 50px;
+    width: 50px;
+    border-radius: 50%;
+    background-color: #fff;
+    color: var(--dark-blue-8);
+    display: grid;
+    place-content: center;
+    font-size: 50px;
+  }
+  .itemsHeader > [data-slot="share"] {
+    color: var(--main-blue);
+    font-size: 18px;
+    font-weight: 500;
+    display: flex;
+    column-gap: 8px;
+  }
+}
+
+.infoSide {
+  display: grid;
+  align-content: start;
+  row-gap: 12px;
+  justify-content: center;
+  text-align: center;
+  padding: 8px;
+}
+@media (min-width: 1024px) {
+  .infoSide {
+    justify-content: auto;
+    text-align: left;
+    padding: 0;
+  }
+}
+.name {
+  font-size: 28px;
+  font-weight: 900;
+  margin: 0;
+  color: var(--dark-blue-4);
+}
+.countLangAuthor {
+  display: grid;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  color: var(--dark-gray-6);
+  font-size: 14px;
+  justify-content: center;
+}
+@media (min-width: 1024px) {
+  .countLangAuthor {
+    justify-content: start;
+    grid-template-columns: repeat(4, auto);
+  }
+}
+.countIcon {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .countIcon {
+    display: inline-block;
+    height: 20px;
+  }
+}
+.itemsCount {
+  font-size: 16px;
+  font-weight: 600;
+}
+.description {
+  color: var(--dark-gray-6);
+  margin: 0;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+.host:not([data-hasadditionalresources]) .additionalResources {
+  display: none;
+}
+.resourcesTitle {
+  background-color: var(--light-blue-1);
+}
+@media (min-width: 1024px) {
+  .items {
+    border-radius: 12px;
+    overflow: hidden;
+  }
+}
+.itemsHeader {
+  background-color: var(--light-blue-3);
+  padding: 20px 16px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: space-between;
+}

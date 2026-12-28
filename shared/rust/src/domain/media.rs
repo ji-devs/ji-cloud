@@ -13,6 +13,7 @@ make_path_parts!(MediaCreatePath => "/v1/media/image/url");
 
 /// Response for adding a URL to the Web Media Library
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct UrlCreatedResponse {
     /// The ID of the media.
     pub id: Uuid,
@@ -23,6 +24,7 @@ pub struct UrlCreatedResponse {
 
 /// Request for adding a URL to the Web Media Library
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct WebMediaUrlCreateRequest {
     /// The url.
     pub url: Url,
@@ -34,6 +36,7 @@ make_path_parts!(MediaIdGetPath => "/v1/media/id/{}" => Uuid);
 
 /// Response for getting metadata for media from the web media library.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct WebMediaMetadataResponse {
     /// The ID of the media
     pub id: Uuid,

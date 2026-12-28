@@ -1,0 +1,10 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+  }
+}
+.host[data-kind="back"] .image {
+  transform: rotate(180deg);
+}

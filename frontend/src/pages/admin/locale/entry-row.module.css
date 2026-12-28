@@ -1,0 +1,39 @@
+.cell {
+  margin: 0;
+  padding: 0;
+  display: inline-block;
+  border: solid white 2px;
+  background-color: var(--row-background-color);
+}
+.cell > input:not([type="checkbox"]),
+.cell > textarea,
+.cell > select {
+  background-color: transparent;
+  border: 0;
+  height: 100%;
+  padding: 0 10px;
+  min-width: 100px;
+  width: calc(100% - 20px);
+}
+.link {
+  display: none;
+  position: absolute;
+  background-color: white;
+  line-height: 2em;
+  margin-top: -1.5em;
+  padding: 0 10px;
+}
+.hoverLink:hover .link {
+  display: block;
+}
+.linkInput {
+  background-color: transparent;
+  border: 0;
+  height: 100%;
+  padding: 0 10px;
+}
+.actions {
+  display: flex;
+  column-gap: 4px;
+  padding: 4px;
+}

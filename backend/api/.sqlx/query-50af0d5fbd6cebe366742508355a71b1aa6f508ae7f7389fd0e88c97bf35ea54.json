@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect exists(\n    select from jig_data_module where id = $1 and kind <> $2\n    union all\n    select from playlist_data_module where id = $1 and kind <> $2\n    union all\n    select from resource_data_module where id = $1 and kind <> $2\n    union all\n    select from course_data_module where id = $1 and kind <> $2\n) as \"is_other!\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_other!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "50af0d5fbd6cebe366742508355a71b1aa6f508ae7f7389fd0e88c97bf35ea54"
+}

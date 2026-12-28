@@ -1,0 +1,40 @@
+@layer host, slotted;
+
+/* What the cards in the chat share (elements/src/entry/asset/ai-creator/widgets.ts:11-50, cardStyles). */
+.card {
+  background-color: #fff;
+  border: 1px solid var(--ai-border);
+  border-radius: 16px;
+  padding: 16px;
+}
+.kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #6b7590;
+  text-transform: uppercase;
+}
+.pill {
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 2px solid var(--ai-red);
+  background-color: #fff;
+  color: var(--ai-red);
+}
+.pill.red {
+  background-color: var(--ai-red);
+  color: #fff;
+}
+.pill.navy {
+  border-color: var(--ai-navy);
+  background-color: var(--ai-navy);
+  color: #fff;
+}
+.pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

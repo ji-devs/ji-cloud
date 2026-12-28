@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "account_id": "00000000-0000-4000-8000-000000000001",
+    "created_at": "2024-05-01T12:30:00Z",
+    "email": "text",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "internal_school_name": null,
+    "school_name": "text",
+    "verified": true
+  }
+}

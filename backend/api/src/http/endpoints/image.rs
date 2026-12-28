@@ -22,6 +22,8 @@ use crate::{
     service::{s3, upload as upload_service, ServiceData},
 };
 
+pub mod ai_edit;
+mod generate;
 pub mod recent;
 pub mod tag;
 pub mod user;
@@ -120,7 +122,7 @@ async fn get_one(
 async fn search(
     db: Data<PgPool>,
     algolia: ServiceData<crate::algolia::Client>,
-    _claims: TokenUser,
+    claims: TokenUser,
     query: Option<Query<<endpoints::image::Search as ApiEndpoint>::Req>>,
 ) -> Result<Json<<endpoints::image::Search as ApiEndpoint>::Res>, ServiceError> {
     let query = query.map_or_else(Default::default, Query::into_inner);
@@ -128,6 +130,14 @@ async fn search(
     let page_limit = page_limit(query.page_limit)
         .await
         .map_err(|e| ServiceError::InternalServerError(e.into()))?;
+
+    let is_english = db::search_language::is_english(
+        &db,
+        &query.q,
+        Some(claims.user_id()),
+        db::search_language::Searched::Pictures,
+    )
+    .await;
 
     let (ids, pages, total_hits) = algolia
         .search_image(
@@ -143,6 +153,7 @@ async fn search(
             &query.tags,
             &query.tags_priority,
             page_limit,
+            is_english,
         )
         .await?
         .ok_or_else(|| ServiceError::DisabledService(ServiceKindError::Algolia))?;
@@ -316,6 +327,9 @@ async fn page_limit(page_limit: Option<u32>) -> anyhow::Result<u32> {
 
 pub fn configure(cfg: &mut ServiceConfig) {
     use endpoints::image;
+    // before the `/v1/image/{id}` routes; no pattern overlaps, but keep the specific paths first
+    self::ai_edit::configure(cfg);
+    self::generate::configure(cfg);
     cfg.route(
         <image::Create as ApiEndpoint>::Path::PATH,
         image::Create::METHOD.route().to(create),
@@ -359,6 +373,10 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <image::user::Delete as ApiEndpoint>::Path::PATH,
         image::user::Delete::METHOD.route().to(self::user::delete),
+    )
+    .route(
+        <image::user::Uses as ApiEndpoint>::Path::PATH,
+        image::user::Uses::METHOD.route().to(self::user::uses),
     )
     .route(
         <image::user::Get as ApiEndpoint>::Path::PATH,

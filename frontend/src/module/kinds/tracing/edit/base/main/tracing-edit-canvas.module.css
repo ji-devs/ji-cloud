@@ -1,0 +1,49 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    justify-items: center;
+    padding: 24rem;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+}
+
+@layer slotted {
+  .host > * > [data-slot] {
+    pointer-events: auto;
+  }
+}
+
+.strip {
+  position: absolute;
+  top: 24rem;
+  left: 24rem;
+  z-index: 1;
+}
+
+.board {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.side {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: start;
+  margin-left: 32rem;
+}
+
+.bottom {
+  grid-column: 1 / span 3;
+  grid-row: 2;
+  display: flex;
+  gap: 24rem;
+  align-items: center;
+}

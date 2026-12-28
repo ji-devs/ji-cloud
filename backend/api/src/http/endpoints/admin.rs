@@ -1,5 +1,5 @@
 use actix_web::{
-    http::header::ContentType,
+    http::header::ContentDisposition,
     web::{Data, Json, Path, Query, ServiceConfig},
     HttpResponse,
 };
@@ -13,15 +13,18 @@ use rand::{
     distributions::{Alphanumeric, DistString},
     thread_rng,
 };
+use rust_xlsxwriter::{Format, Workbook};
 use sendgrid::v3::Email;
 use serde::{Deserialize, Serialize};
 use shared::api::endpoints::admin::{
     AdminSendPasswordReset, AdminSwitchToBasicAuth, CreateSchoolName, DeleteUserAccount,
-    GetSchoolNames, GetSearchSettings, ImportSchoolNames, InviteUsers, RemoveUserFromSchool,
-    SearchSchools, SetInternalSchoolName, UpdateSchoolName, UpdateSearchSettings, VerifySchool,
+    GetImageGenerationSettings, GetSchoolNames, GetSearchSettings, ImportSchoolNames, InviteUsers,
+    RemoveUserFromSchool, SearchSchools, SetInternalSchoolName, UpdateImageGenerationSettings,
+    UpdateSchoolName, UpdateSearchSettings, VerifySchool,
 };
 use shared::domain::admin::{
     InviteFailedReason, InviteSchoolUserFailure, InviteSchoolUsersResponse, SearchSchoolsResponse,
+    MAX_IMAGE_GENERATION_LIMIT,
 };
 use shared::domain::billing::{
     SchoolId, SchoolNameId, SchoolNameValue, SubscriptionStatus, UpdateSubscriptionPlansRequest,
@@ -105,7 +108,7 @@ async fn export_user_data(
     )
     .await?;
 
-    create_csv_response(data)
+    create_excel_response("users", data)
 }
 
 async fn export_jig_data(
@@ -114,7 +117,7 @@ async fn export_jig_data(
 ) -> actix_web::Result<HttpResponse, error::Server> {
     let data = db::jig::jigs_export(&db).await?;
 
-    create_csv_response(data)
+    create_excel_response("jigs", data)
 }
 
 async fn export_playlist_data(
@@ -123,28 +126,70 @@ async fn export_playlist_data(
 ) -> actix_web::Result<HttpResponse, error::Server> {
     let data = db::playlist::playlists_export(&db).await?;
 
-    create_csv_response(data)
+    create_excel_response("playlists", data)
 }
 
-fn create_csv_response(
+/// An Excel file rather than CSV: there a cell says itself that it is text, so a spreadsheet never calculates what
+/// people wrote in their names and descriptions.
+fn create_excel_response(
+    name: &str,
     data: Vec<impl Serialize>,
 ) -> actix_web::Result<HttpResponse, error::Server> {
-    let mut writer = csv::WriterBuilder::new()
-        .delimiter(b'\t')
-        .quote_style(csv::QuoteStyle::Necessary)
-        .from_writer(vec![]);
+    Ok(HttpResponse::Ok()
+        .content_type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        .insert_header(ContentDisposition::attachment(format!("{}.xlsx", name)))
+        .body(to_excel(&data)?))
+}
 
-    for profile in data.iter() {
-        writer.serialize(&profile)?;
+/// The most that Excel takes in one cell, in UTF-16 units.
+const MAX_CELL_LENGTH: usize = 32_767;
+
+/// What fits into one cell. One text that is too long would fail the whole export.
+fn cell_text(text: &str) -> &str {
+    let mut length = 0;
+    for (at, c) in text.char_indices() {
+        length += c.len_utf16();
+        if length > MAX_CELL_LENGTH {
+            return &text[..at];
+        }
+    }
+    text
+}
+
+/// One row for each record, below the names of its fields.
+fn to_excel(data: &[impl Serialize]) -> anyhow::Result<Vec<u8>> {
+    let mut workbook = Workbook::new();
+    let bold = Format::new().set_bold();
+    let sheet = workbook.add_worksheet().set_freeze_panes(1, 0)?;
+
+    for (row, record) in (1..).zip(data) {
+        let serde_json::Value::Object(fields) = serde_json::to_value(record)? else {
+            return Err(anyhow!("a record of an export must have named fields"));
+        };
+        // In the order of the struct, by the feature "preserve_order" of serde_json.
+        for (column, (name, value)) in (0..).zip(&fields) {
+            if row == 1 {
+                sheet.write_string_with_format(0, column, name, &bold)?;
+            }
+            match value {
+                serde_json::Value::Null => {}
+                serde_json::Value::Bool(value) => {
+                    sheet.write_boolean(row, column, *value)?;
+                }
+                serde_json::Value::Number(value) => {
+                    sheet.write_number(row, column, value.as_f64().unwrap_or_default())?;
+                }
+                serde_json::Value::String(text) => {
+                    sheet.write_string(row, column, cell_text(text))?;
+                }
+                value => {
+                    sheet.write_string(row, column, cell_text(&value.to_string()))?;
+                }
+            }
+        }
     }
 
-    writer.flush()?;
-
-    let data = String::from_utf8(writer.into_inner()?)?;
-
-    Ok(HttpResponse::Ok()
-        .content_type(ContentType(mime::TEXT_CSV_UTF_8))
-        .body(data))
+    Ok(workbook.save_to_buffer()?)
 }
 
 async fn create_or_update_subscription_plans(
@@ -583,8 +628,42 @@ async fn update_search_settings(
     Ok(Json(settings))
 }
 
+/// Settings of "Generate with AI" in the image picker, and its recent use. Admin only.
+async fn get_image_generation_settings(
+    _auth: TokenUserWithScope<ScopeAdmin>,
+    db: Data<PgPool>,
+) -> Result<Json<<GetImageGenerationSettings as ApiEndpoint>::Res>, error::Server> {
+    Ok(Json(db::image::generation::settings(&db).await?))
+}
+
+/// Update the settings of "Generate with AI". Admin only.
+async fn update_image_generation_settings(
+    _auth: TokenUserWithScope<ScopeAdmin>,
+    db: Data<PgPool>,
+    req: Json<<UpdateImageGenerationSettings as ApiEndpoint>::Req>,
+) -> Result<Json<<UpdateImageGenerationSettings as ApiEndpoint>::Res>, error::NotFound> {
+    if req.max_per_day.flatten().max(req.max_total_dollars) > Some(MAX_IMAGE_GENERATION_LIMIT) {
+        return Err(error::NotFound::BadRequest);
+    }
+    db::image::generation::update_settings(&db, &req).await?;
+
+    Ok(Json(db::image::generation::settings(&db).await?))
+}
+
 pub fn configure(cfg: &mut ServiceConfig) {
     cfg.route(
+        <GetImageGenerationSettings as ApiEndpoint>::Path::PATH,
+        GetImageGenerationSettings::METHOD
+            .route()
+            .to(get_image_generation_settings),
+    )
+    .route(
+        <UpdateImageGenerationSettings as ApiEndpoint>::Path::PATH,
+        UpdateImageGenerationSettings::METHOD
+            .route()
+            .to(update_image_generation_settings),
+    )
+    .route(
         <GetSearchSettings as ApiEndpoint>::Path::PATH,
         GetSearchSettings::METHOD.route().to(get_search_settings),
     )
@@ -674,4 +753,54 @@ pub fn configure(cfg: &mut ServiceConfig) {
             .route()
             .to(admin_send_password_reset),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn excel_takes_any_text() -> anyhow::Result<()> {
+        #[derive(Serialize)]
+        struct Record {
+            name: String,
+            city: Option<String>,
+            plays: i64,
+            blocked: bool,
+        }
+        let names = [
+            "=1+1".to_owned(),
+            "a,=1+1;=1+1".to_owned(),
+            "\t=1+1".to_owned(),
+            "-Dana".to_owned(),
+            "דנה \u{0}\u{1f}<b>&".to_owned(),
+            "x".repeat(MAX_CELL_LENGTH + 1),
+            "🎈".repeat(MAX_CELL_LENGTH),
+        ];
+        let records: Vec<Record> = names
+            .into_iter()
+            .map(|name| Record {
+                name,
+                city: None,
+                plays: 3,
+                blocked: false,
+            })
+            .collect();
+
+        assert!(to_excel(&records)?.starts_with(b"PK"));
+        assert!(to_excel(&Vec::<Record>::new())?.starts_with(b"PK"));
+
+        let fields = serde_json::to_value(&records[0])?;
+        let names: Vec<&String> = fields.as_object().unwrap().keys().collect();
+        assert_eq!(names, ["name", "city", "plays", "blocked"]);
+        Ok(())
+    }
+
+    #[test]
+    fn cell_text_is_cut_between_letters() {
+        assert_eq!(cell_text("דנה"), "דנה");
+        assert_eq!(cell_text(&"x".repeat(40_000)).len(), MAX_CELL_LENGTH);
+        let balloons = "🎈".repeat(MAX_CELL_LENGTH);
+        assert_eq!(cell_text(&balloons).chars().count(), MAX_CELL_LENGTH / 2);
+    }
 }

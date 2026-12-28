@@ -1,0 +1,66 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "content": {
+      "base": {
+        "background": {
+          "Color": {
+            "a": 255,
+            "b": 30,
+            "g": 20,
+            "r": 10
+          }
+        },
+        "editor_state": {
+          "step": "One",
+          "steps_completed": [
+            "One"
+          ]
+        },
+        "feedback": {
+          "audio": null,
+          "text": null
+        },
+        "instructions": {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "text": "Find the pairs"
+        },
+        "mode": "Riddles",
+        "pairs": [
+          [
+            {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "card_content": {
+                "Text": "shalom"
+              }
+            },
+            {
+              "audio": null,
+              "card_content": {
+                "Image": {
+                  "id": "00000000-0000-4000-8000-00000000001a",
+                  "kind": "gif",
+                  "lib": "Global"
+                }
+              }
+            }
+          ]
+        ],
+        "theme": "Chalkboard"
+      },
+      "player_settings": {
+        "n_choices": 3,
+        "n_rounds": 3,
+        "swap": false,
+        "time_limit": null
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: relative;
+    display: grid;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  /* The part "wrapper": a caller's wrapperClass wins. */
+  .wrapper {
+    height: 100%;
+    width: 100%;
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+  }
+}
+
+/* Not shown, but the keyboard gets to it. */
+.input {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.wrapper:has(.input:focus-visible) {
+  outline: 2px solid var(--dark-blue-1);
+  outline-offset: 2px;
+}

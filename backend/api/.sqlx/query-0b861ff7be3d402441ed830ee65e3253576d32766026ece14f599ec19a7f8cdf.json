@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select service_calls from image_ai_run where session_id = $1 order by created_at desc",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "service_calls",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "image_ai_run",
+            "name": "service_calls"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0b861ff7be3d402441ed830ee65e3253576d32766026ece14f599ec19a7f8cdf"
+}

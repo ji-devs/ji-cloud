@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from student_jig where jig_id = $1 and student_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b78f286ae4983f449efab4cc97340f33379d7e0042b21377303b1b0aa05ecdf4"
+}

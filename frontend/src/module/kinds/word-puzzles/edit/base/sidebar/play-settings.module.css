@@ -1,0 +1,25 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-block: 8px 24px;
+}
+
+.note {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--light-blue-2);
+  color: var(--dark-gray-6);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.noteTitle {
+  display: block;
+  color: var(--dark-blue-4);
+}
+
+.tryIt {
+  display: flex;
+  justify-content: center;
+}

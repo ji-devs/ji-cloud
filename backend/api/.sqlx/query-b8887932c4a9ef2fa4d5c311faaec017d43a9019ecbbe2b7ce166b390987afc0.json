@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update ai_creator_job set state = $2, running_until = null where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b8887932c4a9ef2fa4d5c311faaec017d43a9019ecbbe2b7ce166b390987afc0"
+}

@@ -1,0 +1,22 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+  }
+  .overlay {
+    position: fixed;
+    z-index: 2;
+    overflow: auto;
+    box-sizing: border-box;
+    display: none;
+  }
+  .host[data-styled] > .overlay {
+    border-radius: 16px;
+    box-shadow: rgb(0 0 0 / 25%) 0px 3px 16px 0px;
+    background-color: #ffffff;
+  }
+  .host[data-open] > .overlay {
+    display: block;
+  }
+}

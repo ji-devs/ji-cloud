@@ -1,0 +1,39 @@
+{
+  "//": "Historical stored contents (jig_data_module.contents) in the shapes past serde definitions wrote. Hand-assembled data for T-060; served.json is what the backend sends for each, requests.json what the new client sends back. See corpus.test.ts.",
+  "kind": "Legacy",
+  "cases": [
+    {
+      "name": "legacy-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-legacy.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "game_id": "web-stories-1",
+        "slide_id": "0"
+      }
+    },
+    {
+      "name": "legacy-empty-object",
+      "expect": "rejected",
+      "since": "migration 20210609215604",
+      "source": "shared/rust/src/domain/module/body/legacy.rs:15-18 (game_id, slide_id required)",
+      "shape": "{} (no content wrapper in Legacy)",
+      "stored": {}
+    },
+    {
+      "name": "legacy-extra-keys",
+      "expect": "served",
+      "since": "any",
+      "source": "shared/rust/src/domain/module/body/legacy.rs:15-18 (unknown keys ignored)",
+      "shape": "unknown keys beside game_id and slide_id",
+      "stored": {
+        "slide_id": "3",
+        "game_id": "web-stories-9",
+        "extra": {
+          "a": 1
+        }
+      }
+    }
+  ]
+}

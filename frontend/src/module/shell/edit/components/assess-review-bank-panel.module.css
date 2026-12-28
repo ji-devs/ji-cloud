@@ -1,0 +1,83 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    font-family: Poppins, sans-serif;
+    margin: 12px 0;
+  }
+}
+
+.panel {
+  border: 2px dashed #afcbf4;
+  border-radius: 16px;
+  background-color: #f3f8fe;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  color: #192150;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.title .lock {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.text {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.preview {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.question {
+  font-size: 13px;
+  background-color: #fff;
+  border: 1px solid #d3ddea;
+  border-radius: 8px;
+  padding: 4px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  font-size: 12px;
+  color: #6b7590;
+}
+
+.button {
+  justify-self: start;
+  background-color: #192150;
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.note {
+  font-size: 12px;
+  color: #46ba6f;
+}
+.note.unscored {
+  color: #6b7590;
+}

@@ -1,0 +1,44 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    height: 100%;
+    width: 1474rem;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.grid {
+  display: grid;
+  width: 100%;
+  justify-content: center;
+  gap: 26rem;
+}
+
+.cols3 {
+  grid-template-columns: repeat(3, auto);
+}
+
+.cols4 {
+  grid-template-columns: repeat(4, auto);
+}
+
+.cols5 {
+  grid-template-columns: repeat(5, auto);
+}
+
+.cols6 {
+  grid-template-columns: repeat(6, auto);
+}
+
+.cols7 {
+  grid-template-columns: repeat(7, auto);
+}
+
+@layer slotted {
+  .slotParent > .secondColumn {
+    grid-column: 2;
+  }
+}

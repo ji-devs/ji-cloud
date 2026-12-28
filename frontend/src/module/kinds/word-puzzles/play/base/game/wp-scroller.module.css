@@ -1,0 +1,46 @@
+.scroller {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  /* Room for the badges on the corners of the tiles, which the scroller would cut off. */
+  padding: 11rem 11rem 0;
+  margin-inline: -11rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroller {
+    scroll-behavior: auto;
+  }
+}
+
+.buttons {
+  flex: none;
+  display: flex;
+  gap: 16rem;
+  padding-top: 16rem;
+}
+
+.button {
+  flex: 1;
+  height: 56rem;
+  border: 0;
+  border-radius: 28rem;
+  background: #e7f0fe;
+  color: #2565d5;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button .icon {
+  width: 32rem;
+  height: 32rem;
+}

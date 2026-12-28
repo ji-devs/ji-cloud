@@ -1,0 +1,176 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "content": {
+      "backgrounds": {
+        "layer_1": null,
+        "layer_2": null
+      },
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "feedback": {
+        "audio": null,
+        "text": null
+      },
+      "instructions": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Drag the words"
+      },
+      "items": [
+        {
+          "kind": "Static",
+          "sticker": {
+            "Text": {
+              "hidden": null,
+              "hover_animation": null,
+              "transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+            }
+          }
+        },
+        {
+          "kind": {
+            "Interactive": {
+              "audio": {
+                "id": "00000000-0000-4000-8000-0000000000a1",
+                "lib": "User"
+              },
+              "target_transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          "sticker": {
+            "Text": {
+              "hidden": {
+                "OnClick": "FadeInTop"
+              },
+              "hover_animation": "Grow",
+              "transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+            }
+          }
+        }
+      ],
+      "mode": "SettingTable",
+      "play_settings": {
+        "hint": "None",
+        "time_limit": null
+      },
+      "target_areas": [
+        {
+          "trace": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "kind": "Correct",
+            "shape": {
+              "Rect": [
+                0.25,
+                0.5
+              ]
+            },
+            "text": "door",
+            "transform": {
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      ],
+      "theme": "Chalkboard"
+    }
+  }
+}

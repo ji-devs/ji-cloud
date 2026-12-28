@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "user.public_user.BrowsePublicUser",
+  "query": "page=1&pageLimit=10&circles=00000000-0000-4000-8000-0000000000c0&orderBy=assetCount&badge=masterTeacher%2CjiTeam",
+  "type": "PublicUserUserBrowseQuery",
+  "value": {
+    "badge": "masterTeacher,jiTeam",
+    "circles": "00000000-0000-4000-8000-0000000000c0",
+    "orderBy": "assetCount",
+    "page": 1,
+    "pageLimit": 10
+  }
+}

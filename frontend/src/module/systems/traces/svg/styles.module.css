@@ -1,0 +1,110 @@
+.svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* The shade the holes are cut in. */
+.bgFill {
+  fill: black;
+  fill-opacity: 0.5;
+}
+/* White keeps the shade, black cuts a hole. */
+.bgMask {
+  fill: white;
+}
+.interactive {
+  cursor: pointer;
+}
+.mask {
+  fill: black;
+}
+.emptyFill {
+  fill-opacity: 0;
+}
+
+.editDrawGeneral {
+  stroke: #005aff;
+  stroke-width: 8;
+  stroke-dasharray: 16, 6;
+}
+.editDrawCorrect {
+  stroke: #46ba6f;
+  stroke-width: 8;
+  stroke-dasharray: 16, 6;
+}
+.editDrawIncorrect {
+  stroke: #fd7c44;
+  stroke-width: 8;
+  stroke-dasharray: 16, 6;
+}
+
+.editSelectedGeneral {
+  stroke: #005aff;
+  stroke-width: 8;
+}
+.editSelectedCorrect {
+  stroke: #46ba6f;
+  stroke-width: 9;
+}
+.editSelectedIncorrect {
+  stroke: #fd7c44;
+  stroke-width: 5;
+}
+
+.editDeselectedGeneral {
+  stroke: #2343a0;
+  stroke-width: 8;
+}
+.editDeselectedCorrect {
+  stroke: #518973;
+  stroke-width: 9;
+}
+.editDeselectedIncorrect {
+  stroke: #af6c27;
+  stroke-width: 5;
+}
+
+.editWithoutCutoutGeneral {
+  stroke: #afcbf4;
+  stroke-width: 8;
+}
+.editWithoutCutoutCorrect {
+  stroke: #9cddb2;
+  stroke-width: 8;
+}
+.editWithoutCutoutIncorrect {
+  stroke: #fea559;
+  stroke-width: 8;
+}
+
+.playSelectedGeneral {
+  stroke: #005aff;
+  stroke-width: 4;
+}
+.playSelectedCorrect {
+  stroke: #46ba6f;
+  stroke-width: 9;
+}
+.playSelectedIncorrect {
+  stroke: #fd7c44;
+  stroke-width: 5;
+}
+
+.playDeselectedGeneral {
+  stroke: #2343a0;
+  stroke-width: 8;
+}
+.playDeselectedCorrect {
+  stroke: #518973;
+  stroke-width: 9;
+}
+.playDeselectedIncorrect {
+  stroke: #af6c27;
+  stroke-width: 5;
+}
+
+.playHint {
+  stroke: #afcbf4;
+  stroke-width: 8;
+}

@@ -1,0 +1,19 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+  }
+}
+.textarea {
+  outline: none;
+  border: none;
+  font-size: 14px;
+  text-align: center;
+  resize: none;
+  background-color: transparent;
+  height: 32px;
+}
+.host[data-placeholder] .textarea {
+  color: var(--light-gray-4);
+}

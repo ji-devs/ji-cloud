@@ -1,0 +1,44 @@
+.updatedSince {
+  box-sizing: border-box;
+  background-color: #ff000040;
+  border: solid 1px var(--main-red);
+  border-radius: 10px;
+  display: inline-grid;
+  place-content: center;
+  height: 20px;
+  line-height: 20px;
+  font-size: 10px;
+  padding-inline: 10px;
+  grid-template-columns: auto auto;
+  gap: 6px;
+  cursor: help;
+  white-space: nowrap;
+}
+.updatedIcon {
+  font-size: 14px;
+  color: var(--main-red);
+}
+.roundTitle {
+  white-space: nowrap;
+}
+.roundItems {
+  display: flex;
+  gap: 10px;
+  justify-content: space-evenly;
+}
+.roundItem {
+  display: grid;
+  grid-template-rows: 36px auto;
+  align-items: center;
+}
+.item {
+  padding-block: 18px;
+}
+.image {
+  max-height: 36px;
+  max-width: 36px;
+}
+.text {
+  font-size: 12px;
+  white-space: nowrap;
+}

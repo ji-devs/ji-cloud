@@ -1,0 +1,134 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    row-gap: 16px;
+    align-content: start;
+    padding-block-end: 16px;
+    color: var(--dark-gray-6);
+    font-size: 14px;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  column-gap: 4px;
+}
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.badge {
+  margin-inline-start: auto;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background-color: var(--light-blue-3);
+  color: var(--dark-blue-5);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.part {
+  display: contents;
+}
+.part.hidden {
+  display: none;
+}
+.section {
+  display: grid;
+  row-gap: 8px;
+}
+.heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dark-gray-5);
+}
+.styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 12px;
+  border: solid 1px var(--light-blue-3);
+  border-radius: 12px;
+  background-color: var(--white);
+}
+.rowText {
+  flex: 1;
+  display: grid;
+  row-gap: 2px;
+}
+.screen {
+  box-sizing: border-box;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border: solid 2px var(--dark-blue-1);
+  border-radius: 4px;
+}
+.summary {
+  align-items: start;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.checked {
+  text-align: center;
+}
+
+@layer slotted {
+  .header > [data-slot="back"] {
+    margin-inline-start: -12px;
+  }
+  .section > [data-slot="prompt"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 88px;
+    padding: 10px 12px;
+    border: solid 1.5px var(--dark-blue-1);
+    border-radius: 12px;
+    background-color: var(--white);
+    color: var(--dark-gray-6);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  .actions > [data-slot="main-action"] {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .host > [data-slot="error"] {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background-color: var(--light-red-alert);
+    color: var(--red-alert);
+    font-weight: 500;
+  }
+}

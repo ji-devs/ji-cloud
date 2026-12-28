@@ -1,0 +1,4 @@
+/* The places the items have on the scene, under the copies that are dragged. */
+.ghosts {
+  opacity: 50%;
+}

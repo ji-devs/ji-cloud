@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate playlist_admin_data\nset\n    rating = case when $7 then $2 else rating end,\n    blocked = coalesce($3, blocked),\n    curated = coalesce($4, curated),\n    is_premium = coalesce($5, is_premium),\n    requires_signature = coalesce($6, requires_signature)\nwhere playlist_id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aa79d32e2354eec418493731f30af32ca5a23204f5e19c8e42c0a1d3e2370420"
+}

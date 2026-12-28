@@ -1,0 +1,16 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "class": {
+      "name": "Kita Alef",
+      "students": [
+        {
+          "character": 2,
+          "id": "00000000-0000-4000-8000-00000000005d",
+          "name": "Noa B"
+        }
+      ]
+    }
+  }
+}

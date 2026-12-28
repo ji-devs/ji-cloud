@@ -1,0 +1,113 @@
+@layer host, slotted;
+.section {
+  display: flex;
+  cursor: pointer;
+  box-sizing: border-box;
+  border: solid 1px transparent;
+  border-left: solid 4px transparent;
+  border-bottom: solid 2px transparent;
+  width: 324px;
+  height: 136px;
+  transition-property: height, width;
+  transition-duration: var(--collapsing-phase-duration);
+  transition-timing-function: linear;
+}
+.host[data-selected] .section {
+  border-color: #e7f0fd;
+  background-color: #f8f9fd;
+  border-left-color: var(--main-blue);
+}
+.host[data-collapsed] .section {
+  height: 106px;
+  width: 58px;
+  transition-delay: var(--fading-phase-duration);
+  border-bottom-color: #e7f0fd;
+}
+.gridContainer {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 98px auto auto;
+}
+.left {
+  padding-left: 14px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  width: 0;
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: var(--collapsing-phase-duration);
+  transition-timing-function: linear;
+}
+.host[data-collapsed] .left {
+  width: 50px;
+  padding-left: 0;
+  transition-delay: var(--fading-phase-duration);
+  opacity: 1;
+}
+.middle {
+  width: 168px;
+}
+.right {
+  margin-left: 5px;
+  display: flex;
+  z-index: 1;
+}
+.sideTitle {
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1.5;
+  color: var(--main-blue);
+}
+.icon {
+  margin-top: 8px;
+}
+.iconImg {
+  width: 28px;
+}
+.window {
+  position: relative;
+  z-index: 1;
+  width: 130px;
+  height: 100px;
+  border-radius: 62px;
+  border: solid 2px var(--light-blue-3);
+  background-color: var(--light-blue-2);
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+}
+.windowIcon {
+  height: 32px;
+  width: 32px;
+}
+.windowTitle {
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--main-blue);
+}
+.host[data-published] .windowTitle {
+  color: #42cc7a;
+}
+.decorations {
+  position: relative;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  scale: 75%;
+  translate: -18px;
+}
+.feetSpring,
+.feetRollers {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.feetSpring {
+  transform: translate(92px, 90px);
+}
+.feetRollers {
+  transform: translate(49px, 162px);
+}

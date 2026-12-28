@@ -1,0 +1,199 @@
+@layer host, slotted;
+
+@layer slotted {
+  .tableWrapper > [data-slot="school-head"] {
+    display: grid;
+    gap: 30px;
+    grid-template-columns: auto;
+    padding: 22px;
+    justify-items: center;
+  }
+  @media (min-width: 1024px) {
+    .tableWrapper > [data-slot="school-head"] {
+      grid-template-columns: auto auto;
+      padding: 0;
+      align-items: end;
+      justify-content: space-around;
+    }
+  }
+  .priceRow [data-slot="pricing-message"],
+  .priceRow [data-slot="basic-action"],
+  .priceRow [data-slot="pro-action"] {
+    align-self: end;
+    grid-row: 6;
+    justify-self: center;
+  }
+}
+
+.tableWrapper {
+  display: grid;
+  place-content: center;
+}
+/* Legacy behavior: elements/src/entry/home/pricing/table.ts:34 also set "font-weight: 400px", which no browser takes (PB-Q-home-33). */
+.table {
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.4;
+  display: grid;
+}
+.host[data-kind="individuals"] .table {
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (min-width: 1024px) {
+  .table {
+    margin: 0 32px;
+  }
+  .host[data-kind="individuals"] .table {
+    grid-template-columns: minmax(286px, 316px) repeat(3, minmax(224px, 250px));
+  }
+  .host[data-kind="schools"] .table {
+    grid-template-columns: minmax(365px, 365px) minmax(595px, 595px);
+  }
+}
+.row {
+  display: contents;
+}
+.cell {
+  text-align: center;
+  border-left: solid 1px var(--light-gray-1);
+  padding: 8px 16px;
+  vertical-align: top;
+}
+.row[data-color="blue"] .cell {
+  background-color: var(--light-blue-1);
+}
+.row[data-begin] .cell {
+  padding-top: 16px;
+}
+.row[data-end] .cell {
+  padding-bottom: 16px;
+}
+.cellValue {
+  display: inline-grid;
+  place-content: center;
+}
+.cell.cellEmpty {
+  display: none;
+}
+.cellFirst {
+  text-align: left;
+}
+.rowLast .cell {
+  border-bottom: solid 1px var(--light-gray-1);
+}
+.cellHeader {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .row[data-begin] .cell {
+    border-top: solid 1px var(--light-gray-1);
+  }
+  .cell.cellEmpty {
+    display: inline;
+  }
+  .cellLast {
+    border-right: solid 1px var(--light-gray-1);
+  }
+  .cellHeader {
+    grid-column: 1;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+}
+.groupTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--dark-blue-4);
+  margin: 0;
+}
+.priceRow .cell {
+  color: var(--dark-gray-6);
+  padding-inline: 6px;
+}
+.priceRow .cell.cellMessage {
+  padding-bottom: 0;
+  display: none;
+}
+.priceCell {
+  align-content: space-between;
+  grid-template-rows: 30px 16px 38px 16px 16px 40px;
+  height: 212px;
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: stretch;
+}
+.planPriceOriginal {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1em;
+  font-weight: 600;
+  color: var(--dark-gray-3);
+  text-decoration: line-through;
+  grid-row: 2;
+}
+.planNameLine {
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: end;
+}
+.planName {
+  margin: 0;
+  line-height: 1em;
+  font-weight: 700;
+  grid-column: 2;
+  font-size: 14px;
+}
+.discountPercentage {
+  border-radius: 4px;
+  background-color: var(--dark-green-1);
+  font-weight: bold;
+  color: #ffffff;
+  display: inline-grid;
+  place-content: center;
+  font-size: 12px;
+  width: 40px;
+  height: 20px;
+}
+.planPrice {
+  margin: 0;
+  line-height: 1em;
+  font-weight: 700;
+  grid-row: 3;
+  font-size: 24px;
+}
+.frequency {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  grid-row: 4;
+}
+.monthlyPrice {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  grid-row: 5;
+}
+@media (min-width: 1024px) {
+  .priceRow .cell.cellMessage {
+    display: block;
+  }
+  .planName {
+    font-size: 16px;
+  }
+  .discountPercentage {
+    font-size: 16px;
+    width: 60px;
+    height: 30px;
+  }
+  .planPrice {
+    font-size: 38px;
+  }
+}
+.customSubscription {
+  max-width: 1100px;
+  margin: 24px 32px 0;
+}

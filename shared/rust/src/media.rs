@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 /// Media Kinds
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "media_kind")]
 #[serde(rename_all = "camelCase")]
 pub enum MediaGroupKind {
@@ -50,6 +51,7 @@ pub enum PngImageFile {
 
 /// Media Libraries
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[repr(i16)]
 pub enum MediaLibrary {
@@ -90,6 +92,7 @@ impl std::str::FromStr for MediaLibrary {
 
 /// Kinds of media used with the web media library
 #[derive(Serialize, Deserialize, Debug, Copy, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum MediaKind {
     /// media is an Animation
     Animation(AnimationKind),
@@ -167,6 +170,7 @@ impl std::str::FromStr for FileKind {
 ///
 /// Contains the information necessary to find the media from the GCS project.
 #[derive(Deserialize, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[allow(dead_code)]
 pub struct MediaKey {
     /// Media library the

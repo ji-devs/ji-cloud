@@ -6,21 +6,28 @@ expression: body
   "images": [
     {
       "metadata": {
-        "id": "89125d88-ffaa-11eb-86a5-9fd50ab8d8df",
-        "size": "Sticker"
+        "id": "8a2469b4-ffaa-11eb-86a5-330f321d2a3f",
+        "size": "Sticker",
+        "kind": "png",
+        "name": ""
       }
     },
     {
       "metadata": {
         "id": "89fa4c10-ffaa-11eb-86a5-870d6a01dc37",
-        "size": "Sticker"
+        "size": "Sticker",
+        "kind": "png",
+        "name": ""
       }
     },
     {
       "metadata": {
-        "id": "8a2469b4-ffaa-11eb-86a5-330f321d2a3f",
-        "size": "Sticker"
+        "id": "89125d88-ffaa-11eb-86a5-9fd50ab8d8df",
+        "size": "Sticker",
+        "kind": "png",
+        "name": ""
       }
     }
-  ]
+  ],
+  "has_more": false
 }

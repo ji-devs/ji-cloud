@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select created_by as \"created_by: UserId\", hidden from tracing_alphabet where id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "created_by: UserId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "hidden",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tracing_alphabet",
+            "name": "hidden"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ef47632f1b6f09631f8fd1ca6310b330bde3dbe2baac4b397c57c25c844e8f28"
+}

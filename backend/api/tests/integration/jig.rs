@@ -6,10 +6,11 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 use crate::{
     fixture::Fixture,
-    helpers::{setup_service, LoginExt},
+    helpers::{initialize_server_and_get_db, setup_service, LoginExt},
 };
 
 mod additional_resource;
+mod assess_review;
 mod codes;
 mod cover;
 mod module;
@@ -106,7 +107,12 @@ async fn create_default(port: u16) -> anyhow::Result<()> {
 
 #[test_service(
     setup = "setup_service",
-    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")
+    fixtures(
+        "Fixture::MetaKinds",
+        "Fixture::User",
+        "Fixture::Jig",
+        "Fixture::ProPlan"
+    )
 )]
 async fn create_with_params(port: u16) -> anyhow::Result<()> {
     let name = "create_with_params";
@@ -135,7 +141,12 @@ async fn create_with_params(port: u16) -> anyhow::Result<()> {
 
 #[test_service(
     setup = "setup_service",
-    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Jig")
+    fixtures(
+        "Fixture::MetaKinds",
+        "Fixture::User",
+        "Fixture::Jig",
+        "Fixture::ProPlan"
+    )
 )]
 async fn clone(port: u16) -> anyhow::Result<()> {
     let name = "clone";
@@ -286,6 +297,136 @@ async fn browse_simple(port: u16) -> anyhow::Result<()> {
             ".**.feedbackNegative" => "[audio]"
         }
     );
+
+    Ok(())
+}
+
+/// `builtWithAiCreator` chooses by the builds of the user who asks, never by those of others.
+#[sqlx::test]
+async fn browse_built_with_ai_creator(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(
+        &[Fixture::MetaKinds, Fixture::User, Fixture::Jig],
+        &[],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+
+    let browse = |filter: &'static str, signed_in: bool| {
+        let request = client.get(format!(
+            "http://0.0.0.0:{port}/v1/jig/browse?draftOrLive=draft{filter}"
+        ));
+        let request = if signed_in { request.login() } else { request };
+        async move {
+            let body: serde_json::Value = request.send().await?.error_for_status()?.json().await?;
+            let ids: Vec<String> = body["jigs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|jig| jig["id"].as_str().unwrap().to_owned())
+                .collect();
+            anyhow::Ok((ids, body["totalJigCount"].as_u64().unwrap()))
+        }
+    };
+
+    let (all, total) = browse("", true).await?;
+    assert!(all.len() > 1);
+    assert_eq!(browse("&builtWithAiCreator=true", true).await?, (vec![], 0));
+
+    let mine = "1f241e1b-b537-493f-a230-075cb16315be";
+    let other: uuid::Uuid = sqlx::query_scalar(r#"select id from "user" where id <> $1 limit 1"#)
+        .bind(uuid::Uuid::parse_str(mine)?)
+        .fetch_one(&db)
+        .await?;
+    // Two builds of one JIG still show it once.
+    for (user, jig) in [
+        (uuid::Uuid::parse_str(mine)?, &all[0]),
+        (uuid::Uuid::parse_str(mine)?, &all[0]),
+        (other, &all[1]),
+    ] {
+        sqlx::query(
+            "insert into ai_creator_job (user_id, jig_id, brief, source_ids, state) values ($1, $2, '{}', '{}', '{\"done\": true}')",
+        )
+        .bind(user)
+        .bind(uuid::Uuid::parse_str(jig)?)
+        .execute(&db)
+        .await?;
+    }
+
+    assert_eq!(
+        browse("&builtWithAiCreator=true", true).await?,
+        (vec![all[0].clone()], 1)
+    );
+    let (rest, rest_total) = browse("&builtWithAiCreator=false", true).await?;
+    assert!(!rest.contains(&all[0]) && rest.contains(&all[1]));
+    assert_eq!(rest_total, total - 1);
+    assert_eq!(browse("", true).await?.1, total);
+    // A visitor has built nothing.
+    assert_eq!(
+        browse("&builtWithAiCreator=true", false).await?,
+        (vec![], 0)
+    );
+
+    Ok(())
+}
+
+/// `isPublished` chooses between the drafts of published and of unpublished JIGs.
+#[sqlx::test]
+async fn browse_is_published(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (app, db) = initialize_server_and_get_db(
+        &[Fixture::MetaKinds, Fixture::User, Fixture::Jig],
+        &[],
+        pool_opts,
+        conn_opts,
+    )
+    .await;
+    let port = app.port();
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+
+    // The JIGs of the fixture are all published.
+    sqlx::query("update jig set published_at = null where id = $1")
+        .bind(uuid::Uuid::parse_str(
+            "0cc084bc-7c83-11eb-9f77-e3218dffb008",
+        )?)
+        .execute(&db)
+        .await?;
+
+    let mut totals = Vec::new();
+
+    for filter in ["", "&isPublished=true", "&isPublished=false"] {
+        let body: serde_json::Value = client
+            .get(&format!(
+                "http://0.0.0.0:{}/v1/jig/browse?draftOrLive=draft{}",
+                port, filter
+            ))
+            .login()
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        let jigs = body["jigs"].as_array().unwrap();
+        if !filter.is_empty() {
+            let is_published = filter.ends_with("true");
+            assert!(jigs
+                .iter()
+                .all(|jig| jig["publishedAt"].is_null() != is_published));
+        }
+        totals.push(body["totalJigCount"].as_u64().unwrap());
+    }
+
+    assert!(totals[1] > 0);
+    assert_eq!(totals, [totals[1] + 1, totals[1], 1]);
 
     Ok(())
 }

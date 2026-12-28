@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select archived_at from class where id = $1 and teacher_id = $2 for update",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "archived_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "class",
+            "name": "archived_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "289d90f1114ec738f62df98a5585e24179192d8b82e4d723bab8a8e1b90c93ca"
+}

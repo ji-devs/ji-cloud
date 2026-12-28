@@ -1,9 +1,0 @@
-mod google_doc;
-mod google_form;
-mod google_sheet;
-mod google_slide;
-mod quizlet;
-mod sutori;
-mod thinglink;
-mod vimeo;
-mod youtube;

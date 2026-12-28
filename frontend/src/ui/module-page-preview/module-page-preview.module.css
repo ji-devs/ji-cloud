@@ -1,0 +1,33 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    width: 100vw;
+    height: 100dvh;
+    display: block;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+.content {
+  height: 100%;
+  width: 100%;
+  display: grid;
+  row-gap: 10px;
+  grid-template-rows: auto 1fr;
+}
+
+.main {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: block;
+  z-index: 1000;
+}

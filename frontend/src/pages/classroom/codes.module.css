@@ -1,0 +1,19 @@
+.title {
+  height: 86px;
+  background-color: var(--light-blue-6);
+  margin: 0;
+  display: grid;
+  align-items: center;
+  justify-content: start;
+  padding-inline: 40px;
+  font-size: 29px;
+  font-weight: 900;
+}
+.titleLink {
+  color: var(--main-yellow);
+  text-decoration: none;
+}
+.widthHolder {
+  max-width: 1400px;
+  margin: auto;
+}

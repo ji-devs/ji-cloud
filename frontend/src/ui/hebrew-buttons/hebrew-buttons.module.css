@@ -1,0 +1,21 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-flex;
+    grid-gap: 12px;
+    align-items: center;
+  }
+}
+
+.fullOnly {
+  display: contents;
+}
+.host:not([data-full]):not(:hover) > .fullOnly {
+  display: none;
+}
+.divider {
+  width: 1px;
+  height: 16px;
+  background-color: var(--main-blue);
+}

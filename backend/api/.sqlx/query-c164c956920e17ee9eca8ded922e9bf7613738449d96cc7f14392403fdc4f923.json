@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate connected_app\nset old_refresh_hash = $1, refresh_hash = $3,\n    refreshed_at = case when refresh_hash = $1 then now() else refreshed_at end,\n    last_used_at = now()\nwhere client_hash = $2\n  and last_used_at > now() - make_interval(days => $4)\n  and (refresh_hash = $1\n       or old_refresh_hash = $1 and refreshed_at > now() - make_interval(secs => $5))\nreturning id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "connected_app",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Int4",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c164c956920e17ee9eca8ded922e9bf7613738449d96cc7f14392403fdc4f923"
+}

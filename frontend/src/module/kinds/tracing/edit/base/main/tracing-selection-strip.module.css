@@ -1,0 +1,99 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    gap: 10rem;
+    padding: 14rem 18rem;
+    border-radius: 20rem;
+    background: #ffffff;
+    box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+    font-family: Poppins, sans-serif;
+    color: var(--dark-blue-8, #192150);
+    max-width: 560rem;
+  }
+}
+
+.title {
+  font-size: 20rem;
+  font-weight: 700;
+}
+
+.modes {
+  display: flex;
+  gap: 6rem;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.mode {
+  font-size: 18rem;
+  padding: 6rem 14rem;
+  border-radius: 16rem;
+  border: solid 1px var(--light-blue-6, #6ca1fc);
+  cursor: pointer;
+}
+
+.modeInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.mode.on {
+  background: var(--main-blue, #5590fc);
+  border-color: var(--main-blue, #5590fc);
+  color: #ffffff;
+}
+
+.modeInput:focus-visible + span {
+  outline: 2px solid var(--dark-blue-4, #5662a3);
+  outline-offset: 4px;
+}
+
+.range {
+  display: flex;
+  gap: 10rem;
+  align-items: center;
+  font-size: 18rem;
+}
+
+.select {
+  font-size: 18rem;
+  padding: 4rem 8rem;
+  border-radius: 8rem;
+  border: solid 1px var(--light-blue-6, #6ca1fc);
+  font-family: inherit;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rem;
+}
+
+.chip {
+  min-width: 44rem;
+  padding: 4rem 12rem;
+  border-radius: 18rem;
+  border: solid 1px var(--light-blue-6, #6ca1fc);
+  background: #d8e7fe;
+  font-family: inherit;
+  font-size: 20rem;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+
+.chip.current {
+  background: var(--main-blue, #5590fc);
+  border-color: var(--main-blue, #5590fc);
+  color: #ffffff;
+}
+
+.chip.drop {
+  outline: 2px dashed var(--dark-blue-4, #5662a3);
+}

@@ -1,0 +1,49 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    width: 100vw;
+    height: 100dvh;
+    display: block;
+  }
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: block;
+  z-index: 1000;
+}
+
+.grid {
+  display: grid;
+  grid-template-areas:
+    "sidebar header"
+    "sidebar main"
+    "sidebar footer";
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  width: 100%;
+}
+
+.aside {
+  grid-area: sidebar;
+}
+
+.header {
+  grid-area: header;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  grid-area: main;
+  overflow: auto;
+}
+
+.footer {
+  grid-area: footer;
+}

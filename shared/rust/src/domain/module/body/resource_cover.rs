@@ -7,6 +7,8 @@ use std::collections::HashSet;
 
 /// The body for [`Cover`](crate::domain::module::ModuleKind::Cover) modules.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "ResourceCoverModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -34,9 +36,11 @@ impl BodyExt<(), Step> for ModuleData {
         ModuleKind::ResourceCover
     }
 
-    fn new_with_mode_and_theme(_mode: (), _theme_id: ThemeId) -> Self {
+    fn new_with_mode_and_theme(_mode: (), theme_id: ThemeId) -> Self {
+        let mut content = Content::default();
+        content.base.theme = theme_id;
         ModuleData {
-            content: Some(Content::default()),
+            content: Some(content),
         }
     }
 
@@ -90,13 +94,14 @@ impl TryFrom<Body> for ModuleData {
     fn try_from(body: Body) -> Result<Self, Self::Error> {
         match body {
             Body::ResourceCover(data) => Ok(data),
-            _ => Err("cannot convert body to cover!"),
+            _ => Err("cannot convert body to resource cover!"),
         }
     }
 }
 
 /// The body for [`Cover`](crate::domain::module::ModuleKind::Cover) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ResourceCoverContent"))]
 pub struct Content {
     /// The editor state
     pub editor_state: EditorState,
@@ -107,6 +112,8 @@ pub struct Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "ResourceCoverEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -117,6 +124,7 @@ pub struct EditorState {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ResourceCoverStep"))]
 pub enum Step {
     /// Step 1
     One,

@@ -1,0 +1,12 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "id": "00000000-0000-4000-8000-00000000003e",
+    "index": 4,
+    "kind": "AgeRange",
+    "media_group_kind": {
+      "media_kind": "image"
+    }
+  }
+}

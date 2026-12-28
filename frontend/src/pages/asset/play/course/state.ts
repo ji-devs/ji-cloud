@@ -1,0 +1,126 @@
+// The state of one course player and what changes it (frontend/apps/crates/entry/asset/play/src/course: state.rs,
+// actions.rs, player_main and player_popup).
+//
+// Owns: the course, the open unit, the page of the unit buttons and the units that were played. Consumers:
+// course-player, course-landing, unit-popup. Cases: state.test.ts, course-player.test.tsx.
+import type { CoursePlayerOptions, CourseId, CourseResponse, CourseUnit, CourseUnitId } from "../../../../contract/index";
+import { createAsyncLoader } from "../../../../lib/async-loader";
+import { index } from "../../../../lib/crash";
+import { postToPlayerPopup } from "../../../../lib/iframe";
+import { createMutable, type Mutable } from "../../../../lib/mutable";
+import { canPlayCourse } from "../../../../lib/paywall";
+import { dialogPlay } from "../../../../ui/paywall-dialog/paywall-dialog";
+import { isInFrame } from "../jig/in-frame";
+
+export const UNITS_PER_PAGE = 10;
+const MAX_DESCRIPTION_LETTERS = 100;
+
+const STR_PREMIUM = `
+                                Looking to view a premium course?
+                                Upgrade now for UNLIMITED JIGs and resources.
+                            `;
+
+export interface CoursePlayerState {
+  readonly courseId: CourseId;
+  /** The unit of the URL. */
+  readonly startUnitId: CourseUnitId | null;
+  readonly options: CoursePlayerOptions;
+  /** null until it has loaded, and for good when the person may not play it. */
+  readonly course: Mutable<CourseResponse | null>;
+  /** The course could not be had: it is not there, or there is no connection. */
+  readonly loadFailed: Mutable<boolean>;
+  /** The index of the unit in the popup. */
+  readonly activeUnit: Mutable<number | null>;
+  readonly playedUnits: Mutable<ReadonlySet<number>>;
+  /** The page of unit buttons in the popup; null counts as the first. */
+  readonly currentPage: Mutable<number | null>;
+}
+
+export function createCoursePlayerState(courseId: CourseId, startUnitId: CourseUnitId | null, options: CoursePlayerOptions): CoursePlayerState {
+  return {
+    courseId,
+    startUnitId,
+    options,
+    course: createMutable<CourseResponse | null>(null),
+    loadFailed: createMutable(false),
+    activeUnit: createMutable<number | null>(null),
+    playedUnits: createMutable<ReadonlySet<number>>(new Set()),
+    currentPage: createMutable<number | null>(null),
+  };
+}
+
+export function loadData(state: CoursePlayerState): void {
+  // Not cancelled on removal: the task holds the state (actions.rs:19).
+  createAsyncLoader().load(async (run, client) => {
+    const path = { course_id: state.courseId };
+    const answer = await run(state.options.draft_or_live === "Live" ? client.noAuth("course.GetLive", path) : client.noAuth("course.GetDraft", path));
+    if (!answer.ok) {
+      state.loadFailed.set(true);
+      return;
+    }
+    const course = answer.value;
+    if (!canPlayCourse(course.adminData.premium)) {
+      dialogPlay(STR_PREMIUM);
+      return;
+    }
+    const start = course.courseData.units.findIndex(({ id }) => id === state.startUnitId);
+    if (start !== -1) playUnit(state, start);
+    state.course.set(course);
+  });
+}
+
+function markPlayed(state: CoursePlayerState, unit: number): void {
+  state.playedUnits.update((played) => new Set([...played, unit]));
+}
+
+export function playUnit(state: CoursePlayerState, unit: number): void {
+  state.currentPage.set(Math.floor(unit / UNITS_PER_PAGE));
+  state.activeUnit.set(unit);
+  markPlayed(state, unit);
+  if (isInFrame()) postToPlayerPopup({ CloseButtonShown: false });
+}
+
+/** A unit button of the popup. The page stays. */
+export function openUnit(state: CoursePlayerState, unit: number): void {
+  markPlayed(state, unit);
+  state.activeUnit.set(unit);
+}
+
+/** The index of the last unit. */
+export function lastUnit(course: CourseResponse): number {
+  return course.courseData.units.length - 1;
+}
+
+export function previousUnit(state: CoursePlayerState): void {
+  const unit = state.activeUnit.get() ?? 0;
+  const page = state.currentPage.get() ?? 0;
+  if (unit === 0) return;
+  openUnit(state, unit - 1);
+  if (unit % UNITS_PER_PAGE === 0 && page > 0) state.currentPage.set(page - 1);
+}
+
+export function nextUnit(state: CoursePlayerState, course: CourseResponse): void {
+  const unit = state.activeUnit.get() ?? 0;
+  const page = state.currentPage.get() ?? 0;
+  if (unit >= lastUnit(course)) return;
+  const pages = Math.ceil(course.courseData.units.length / UNITS_PER_PAGE);
+  openUnit(state, unit + 1);
+  if ((unit + 1) % UNITS_PER_PAGE === 0 && page < pages - 1) state.currentPage.set(page + 1);
+}
+
+export function closeUnit(state: CoursePlayerState): void {
+  if (isInFrame()) postToPlayerPopup({ CloseButtonShown: true });
+  state.activeUnit.set(null);
+  state.currentPage.set(null);
+}
+
+export function unitAt(course: CourseResponse, unit: number): CourseUnit {
+  return index(course.courseData.units, unit);
+}
+
+/** The description as the popup shows it, and whether it is cut. */
+export function shortDescription(text: string): { readonly text: string; readonly isCut: boolean } {
+  const letters = [...text];
+  if (letters.length <= MAX_DESCRIPTION_LETTERS) return { text, isCut: false };
+  return { text: letters.slice(0, MAX_DESCRIPTION_LETTERS).join(""), isCut: true };
+}

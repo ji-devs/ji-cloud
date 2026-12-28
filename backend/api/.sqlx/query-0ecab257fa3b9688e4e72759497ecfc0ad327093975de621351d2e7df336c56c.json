@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into image_ai_run (id, session_id, created_by, message, base_variation_id, status, status_text)\nvalues ($1, $2, $3, $4, $5, $6, $7)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0ecab257fa3b9688e4e72759497ecfc0ad327093975de621351d2e7df336c56c"
+}

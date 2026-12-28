@@ -1,0 +1,25 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: end;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background-color: #fff;
+    border: 1px solid var(--ai-border-2);
+    font-size: 14px;
+  }
+  .host[data-refused] {
+    background-color: #ffeef0;
+    border-color: var(--ai-red);
+  }
+}
+
+.reason {
+  color: var(--ai-red);
+  font-weight: 600;
+  font-size: 12px;
+}

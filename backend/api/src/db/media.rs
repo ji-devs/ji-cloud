@@ -139,6 +139,7 @@ async fn download_media_file(url_string: &str) -> anyhow::Result<Vec<u8>> {
 
     // Download media file
     let client: reqwest::Client = reqwest::ClientBuilder::new()
+        .user_agent(crate::image_search::USER_AGENT)
         .connect_timeout(std::time::Duration::from_secs(5))
         .timeout(std::time::Duration::from_secs(10))
         .build()?;

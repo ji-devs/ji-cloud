@@ -1,0 +1,85 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12rem;
+    font-family: Poppins, sans-serif;
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 12rem;
+  padding: 14rem;
+  border-radius: 24rem;
+  background: #ffffff;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+}
+
+.cursor {
+  position: relative;
+  width: 84rem;
+  height: 84rem;
+  padding: 6rem;
+  border: 3rem solid transparent;
+  border-radius: 18rem;
+  background: #f3f8fe;
+  cursor: pointer;
+}
+
+.cursor[aria-checked="true"] {
+  border-color: var(--main-blue, #5590fc);
+  background: #e2edff;
+}
+
+.cursor[aria-disabled="true"] {
+  cursor: default;
+}
+
+.cursor:focus-visible {
+  outline: 3rem solid var(--dark-blue-4, #5662a3);
+  outline-offset: 2rem;
+}
+
+.art {
+  width: 100%;
+  height: 100%;
+}
+
+.cursor[aria-disabled="true"] .art {
+  opacity: 0.4;
+}
+
+.lock {
+  position: absolute;
+  right: -8rem;
+  bottom: -8rem;
+  display: flex;
+  width: 30rem;
+  height: 30rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--dark-blue-8, #192150);
+}
+
+.lockIcon {
+  width: 16rem;
+  height: 16rem;
+}
+
+.hint {
+  max-width: 150rem;
+  padding: 6rem 12rem;
+  border-radius: 14rem;
+  background: #ffffff;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  font-size: 16rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--dark-blue-8, #192150);
+}

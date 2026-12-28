@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "jig.codes.JigCodeList",
+  "query": "jigId=00000000-0000-4000-8000-000000000001",
+  "type": "JigCodeListRequest",
+  "value": {
+    "jigId": "00000000-0000-4000-8000-000000000001"
+  }
+}

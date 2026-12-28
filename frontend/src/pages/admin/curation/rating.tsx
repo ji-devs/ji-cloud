@@ -1,0 +1,23 @@
+// The stars of an asset (frontend/apps/crates/entry/admin/src/jig_curation/{table,details}/dom.rs).
+// Consumers: pages/admin/*-curation. Cases: curation.test.tsx.
+import type { JSX } from "@solidjs/web";
+import type { JigRating } from "../../../contract/index";
+import type { EditableAsset } from "../../../lib/editable-asset";
+import { StarRating } from "../../../ui/star-rating/star-rating";
+
+/** JigRating and its three twins, from 1. */
+const RATINGS: readonly JigRating[] = ["one", "two", "three"];
+
+export interface RatingProps {
+  asset: EditableAsset;
+  /** Null: the rating is taken away. */
+  onRate: (rating: JigRating | null) => void;
+}
+
+export function Rating(props: RatingProps): JSX.Element {
+  const rating = (): number => {
+    const value = props.asset.rating.signal();
+    return value === null ? 0 : RATINGS.indexOf(value) + 1;
+  };
+  return <StarRating rating={rating()} onNumber={({ number }) => props.onRate(RATINGS[number - 1] ?? null)} />;
+}

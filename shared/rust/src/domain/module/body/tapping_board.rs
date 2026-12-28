@@ -13,6 +13,8 @@ pub use play_settings::*;
 
 /// The body for [`TappingBoard`](crate::domain::module::ModuleKind::TappingBoard) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "TappingBoardModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -101,6 +103,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`TappingBoard`](crate::domain::module::ModuleKind::TappingBoard) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TappingBoardContent"))]
 pub struct Content {
     /// The base content for all design modules
     pub base: BaseContent,
@@ -115,11 +118,14 @@ pub struct Content {
     pub traces: Vec<Trace>,
 
     /// play settings
+    #[serde(default)]
     pub play_settings: PlaySettings,
 }
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "TappingBoardEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -129,6 +135,7 @@ pub struct EditorState {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TappingBoardMode"))]
 /// The mode
 pub enum Mode {
     /// Words mode
@@ -213,6 +220,7 @@ impl ModeExt for Mode {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TappingBoardStep"))]
 pub enum Step {
     /// Step 1
     One,

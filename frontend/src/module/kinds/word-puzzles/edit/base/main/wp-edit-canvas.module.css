@@ -1,0 +1,63 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 21rem;
+    box-sizing: border-box;
+  }
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rem;
+  min-height: 50rem;
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 8rem;
+  align-items: flex-start;
+}
+
+.caption {
+  margin: 0;
+  font-size: 17rem;
+  color: #606060;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 8rem;
+  padding: 2rem 8rem;
+}
+
+.note {
+  font-size: 17rem;
+  font-weight: 600;
+  color: #2040a3;
+  background: #fffde6;
+  border: 1px solid #ffe13c;
+  border-radius: 12rem;
+  padding: 6rem 14rem;
+}
+
+.empty {
+  font-size: 28rem;
+  color: #5662a3;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 16rem;
+  padding: 20rem 32rem;
+  text-align: center;
+  max-width: 900rem;
+}

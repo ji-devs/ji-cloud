@@ -1,0 +1,67 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background-color: #ececec;
+  }
+}
+
+@layer slotted {
+  .iframeWrapper > [data-slot="iframe"] {
+    height: 100%;
+    width: 100%;
+    border: 4px red solid;
+  }
+  .iframeWrapper > [data-slot="close"] {
+    border-radius: 50%;
+    color: #ffffff;
+    height: 30px;
+    width: 30px;
+    cursor: pointer;
+    font-size: 23px;
+    line-height: 1em;
+    font-family: "OpenSans-light";
+    z-index: 1;
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0;
+    display: inline-grid;
+    place-content: center;
+    background-color: var(--dark-blue-8);
+    margin: 5px 2px;
+  }
+  @media (min-width: 1024px) {
+    .iframeWrapper > [data-slot="close"] {
+      margin: 16px;
+    }
+  }
+}
+
+.iframeWrapper {
+  background-color: #ffffff;
+  border: 0;
+  box-shadow: 0 3px 16px 0 rgba(0, 0, 0, 0.16);
+  position: relative;
+  margin: 0 auto;
+  height: 100%;
+}
+.host[data-size="full-screen"] .iframeWrapper {
+  height: 100dvh;
+  width: 100vw;
+}
+.host .preview {
+  position: absolute;
+  left: 50%;
+  display: inline;
+  transform: translateX(-50%);
+  padding: 2px 29px 4px;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  border: solid 1px var(--dark-blue-3);
+  background-color: var(--dark-blue-3);
+  border-radius: 0 0 16px 16px;
+  color: var(--white);
+}

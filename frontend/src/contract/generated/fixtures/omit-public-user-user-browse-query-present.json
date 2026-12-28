@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "badge": "masterTeacher",
+    "circles": "00000000-0000-4000-8000-000000000001",
+    "orderBy": "assetCount",
+    "page": 2,
+    "pageLimit": 2
+  }
+}

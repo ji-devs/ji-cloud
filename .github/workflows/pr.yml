@@ -1,0 +1,180 @@
+name: PR
+
+# Runs the checks for the parts a pull request changes. A pull request into
+# master, which goes to the live site, also has to pass the unit tests; one into
+# sandbox doesn't wait for them, so that trying something there stays quick.
+# The branch rules of sandbox and master require the last job, `CI`, which
+# always runs and passes only if none of the checks failed. Don't add a path
+# filter here: a required check that never runs blocks the pull request.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push replaces the run for the previous one.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Find changes
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      api: ${{ steps.filter.outputs.api }}
+      pages: ${{ steps.filter.outputs.pages }}
+      mcp: ${{ steps.filter.outputs.mcp }}
+      docs: ${{ steps.filter.outputs.docs }}
+      contract: ${{ steps.filter.outputs.contract }}
+    steps:
+      # The merge of the pull request into its base, and that merge's parents.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: filter
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          filter() {
+            if grep -qE "^($2)" <<< "$files"; then
+              echo "$1=true"
+            else
+              echo "$1=false"
+            fi
+          }
+          {
+            # `task tasks:check` compares the task setup with the ports in ji_core.
+            filter frontend 'shared/|frontend/|backend/ji_core/src/config\.rs|build-utils/task-checks/|\.env\.sample|taskfiles/|Taskfile\.yml|\.github/workflows/(pr|frontend|frontend-pr)\.yml'
+            # The generator compares its endpoint registry with the routes in backend/api/src/http.
+            filter contract 'shared/|backend/api/src/http(\.rs|/endpoints/)|frontend/src/contract/|frontend/package(-lock)?\.json|taskfiles/(contract|config|frontend)\.yml|Taskfile\.yml|rust-toolchain\.toml|\.github/workflows/(pr|contract-pr)\.yml'
+            filter api 'shared/|backend/ji_core/|backend/api/|rust-toolchain\.toml|\.github/workflows/(pr|backend-api-pr)\.yml'
+            filter pages 'shared/|backend/ji_core/|backend/pages/|rust-toolchain\.toml|\.github/workflows/(pr|backend-pages-pr)\.yml'
+            # The MCP server uses the frontend's code, and compares its addresses with the shared config.
+            filter mcp 'backend/mcp/|frontend/src/|frontend/config/|shared/rust/src/config\.rs|taskfiles/(mcp|config)\.yml|Taskfile\.yml|\.github/workflows/(pr|backend-mcp)\.yml'
+            # The book includes parts of the test of the Solid idioms, and the TypeScript reference is made from the contract.
+            filter docs 'documentation/|frontend/tsconfig\.json|frontend/src/contract/|frontend/src/lib/iframe\.ts|frontend/src/ui/solid-idioms\.test\.tsx|\.github/workflows/(pr|documentation)\.yml'
+          } | tee -a "$GITHUB_OUTPUT"
+
+  frontend:
+    name: Frontend
+    needs: [changes]
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/frontend-pr.yml
+
+  api:
+    name: API
+    needs: [changes]
+    if: needs.changes.outputs.api == 'true'
+    uses: ./.github/workflows/backend-api-pr.yml
+
+  pages:
+    name: Pages
+    needs: [changes]
+    if: needs.changes.outputs.pages == 'true'
+    uses: ./.github/workflows/backend-pages-pr.yml
+
+  contract:
+    name: API contract
+    needs: [changes]
+    if: needs.changes.outputs.contract == 'true'
+    uses: ./.github/workflows/contract-pr.yml
+
+  # Whatever the pull request changes: this is the last check before the live site.
+  unit-tests:
+    name: Unit tests
+    if: github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: task frontend:install
+      - run: task test
+
+  mcp:
+    name: MCP server
+    needs: [changes]
+    if: needs.changes.outputs.mcp == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/mcp/package-lock.json
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: task mcp:install
+      - run: task mcp:check
+      - run: task mcp:test
+
+  docs:
+    name: Docs
+    needs: [changes]
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: documentation/uv.lock
+
+      - name: Build the book
+        working-directory: documentation
+        run: uv run --locked zensical build --clean --strict
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: documentation/typescript/package-lock.json
+
+      - name: Build the TypeScript reference
+        working-directory: documentation/typescript
+        run: |
+          npm ci --no-audit --no-fund
+          npx typedoc
+
+  ci:
+    name: CI
+    needs: [changes, frontend, api, pages, contract, unit-tests, mcp, docs]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      # Skipped checks are fine, as long as finding the changes worked.
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          if [ "$CHANGES" != success ]; then
+            echo "::error::Couldn't find out what changed"
+            exit 1
+          fi
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::A check didn't pass ($result)"; exit 1 ;;
+            esac
+          done

@@ -1,0 +1,41 @@
+@layer host, slotted;
+
+.link {
+  display: grid;
+  row-gap: 6px;
+  text-decoration: none;
+  justify-items: center;
+}
+
+@layer slotted {
+  .link > :not([data-slot]):not(.label) {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .link > [data-component="FaIcon"] {
+    border: solid 2px #ffffff;
+    background-color: #fee0e2;
+    color: #f2777f;
+    display: inline-grid;
+    place-content: center;
+    font-size: 22px;
+    box-sizing: border-box;
+  }
+  [data-active] > .link > :not([data-slot]):not(.label) {
+    box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  }
+  [data-active] > .link > [data-component="FaIcon"] {
+    background-color: #ffffff;
+  }
+}
+
+.label {
+  font-size: 13px;
+  color: #383838;
+}
+[data-active] > .link > .label {
+  font-weight: 600;
+  color: #ffffff;
+}

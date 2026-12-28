@@ -1,0 +1,26 @@
+@layer host, slotted;
+
+/* The edit page is fixed to the window, so the panel fits it or scrolls itself. */
+@layer host {
+  .host {
+    box-sizing: border-box;
+    display: grid;
+    /* The brief, when there is one, makes the second column; without it the chat has the whole width. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(260px, 340px);
+    grid-auto-flow: column;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 24px;
+    height: 100dvh;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+    overflow-y: auto;
+  }
+  .host[data-single] {
+    grid-template-columns: minmax(0, 760px);
+    grid-template-rows: auto;
+    justify-content: center;
+    align-content: center;
+  }
+}

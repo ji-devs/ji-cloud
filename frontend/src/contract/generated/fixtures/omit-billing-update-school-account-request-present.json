@@ -1,0 +1,15 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "description": "text",
+    "email": "text",
+    "location": {
+      "k": 1
+    },
+    "organization_type": "text",
+    "profile_image": "00000000-0000-4000-8000-000000000001",
+    "school_name": "text",
+    "website": "text"
+  }
+}

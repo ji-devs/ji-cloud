@@ -1,0 +1,30 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    width: 180px;
+    height: 24px;
+    display: grid;
+    grid-template-columns: 50% 50%;
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+.button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  column-gap: 6px;
+  cursor: pointer;
+  background-color: #e7edf0;
+  color: var(--dark-gray-3);
+  border: none;
+}
+.host:not([data-is-public]) .private,
+.host[data-is-public] .public {
+  color: #fff;
+  background-color: #5590fc;
+}

@@ -1,0 +1,13 @@
+/* The inline styles of likes/dom.rs:27-38. */
+.title {
+  height: 86px;
+  background-color: var(--light-blue-6);
+  margin: 0 0 20px;
+  display: grid;
+  align-items: center;
+  justify-content: start;
+  padding-inline: 40px;
+  font-size: 29px;
+  font-weight: 900;
+  color: var(--main-yellow);
+}

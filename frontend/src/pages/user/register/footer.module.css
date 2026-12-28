@@ -1,0 +1,6 @@
+@layer host, slotted;
+
+/* elements/src/entry/user/register/footer.ts */
+.footer {
+    font-size: 14px;
+}

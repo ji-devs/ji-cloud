@@ -1,0 +1,27 @@
+@layer host, slotted;
+
+@layer host {
+  .host[data-locked] {
+    pointer-events: none;
+  }
+}
+.item {
+  max-width: 259px;
+  height: 56px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  border-left: solid 8px #83aef7;
+  justify-content: space-between;
+  padding-right: 20px;
+}
+.host[data-selected] > .item,
+.item:hover {
+  background-color: #6698ed;
+  border-left: solid 8px #2b54b8;
+}
+.label {
+  font-size: 18px;
+  font-weight: 500;
+  margin-left: 40px;
+}

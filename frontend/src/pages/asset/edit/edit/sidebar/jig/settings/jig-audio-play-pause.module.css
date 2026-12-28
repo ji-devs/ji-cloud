@@ -1,0 +1,13 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    cursor: pointer;
+  }
+}
+.img {
+  display: none;
+}
+.host[data-mode="play"] .play,
+.host[data-mode="pause"] .pause {
+  display: inline-block;
+}

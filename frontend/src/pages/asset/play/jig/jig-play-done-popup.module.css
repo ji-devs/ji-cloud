@@ -1,0 +1,100 @@
+@layer host, slotted;
+
+.finishImage {
+  height: 60px;
+}
+.cup {
+  height: 100%;
+}
+@media (min-width: 1024px) {
+  .finishImage {
+    height: 350px;
+  }
+}
+.scoreLabel {
+  margin: 0;
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--light-orange-6);
+}
+@media (min-width: 1024px) {
+  .scoreLabel {
+    font-size: 22px;
+  }
+}
+.score {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  font-style: italic;
+  color: #ffffff;
+}
+@media (min-width: 1024px) {
+  .score {
+    font-size: 64px;
+  }
+}
+/* With a review list the cup is smaller, so the actions keep their room. */
+@media (min-width: 1024px) {
+  .host[data-reviewing] .finishImage {
+    height: 150px;
+  }
+  .host[data-reviewing] .topSection {
+    row-gap: 12px;
+    padding-top: 16px;
+  }
+}
+.review {
+  margin: 0 24px 16px;
+  text-align: start;
+  color: #ffffff;
+}
+.reviewHeading {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--light-orange-6);
+}
+.reviewList {
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  max-height: 140px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.08);
+  display: grid;
+  gap: 8px;
+}
+.reviewItem {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+}
+.answer {
+  font-weight: 600;
+  color: #9fe3a6;
+}
+@media (min-width: 1024px) {
+  .review {
+    margin: 0 60px 24px;
+    min-width: 560px;
+  }
+  .reviewList {
+    max-height: 180px;
+  }
+  .reviewItem {
+    font-size: 16px;
+  }
+}
+.percentage {
+  font-size: 22px;
+  font-weight: 600;
+  font-style: italic;
+  color: var(--light-orange-6);
+}
+@media (min-width: 1024px) {
+  .percentage {
+    font-size: 40px;
+  }
+}

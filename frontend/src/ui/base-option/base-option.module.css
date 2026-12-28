@@ -1,0 +1,8 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    cursor: pointer;
+  }
+}

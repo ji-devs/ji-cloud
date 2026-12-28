@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update html_package set status = $3, tries = 0 where id = $1 and status = any($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2Array",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3c056ec77a823f9cb3ef63dd46e2cf8b8cc9eba5ebbbd06916f9c05d8393bf07"
+}

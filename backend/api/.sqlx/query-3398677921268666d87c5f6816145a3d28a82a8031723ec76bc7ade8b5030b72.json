@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect jig_data.id                       as \"jig_data_id!\",\n       jig_data.assess_review            as \"settings: Json<AssessReviewSettings>\",\n       jig_question_bank.bank            as \"bank?: Json<QuestionBank>\"\nfrom jig\ninner join jig_data on jig_data.id = case when $2 = 0 then jig.draft_id else jig.live_id end\nleft join jig_question_bank on jig_question_bank.jig_data_id = jig_data.id\nwhere jig.id = $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jig_data_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "settings: Json<AssessReviewSettings>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "assess_review"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "bank?: Json<QuestionBank>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_question_bank",
+            "name": "bank"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "3398677921268666d87c5f6816145a3d28a82a8031723ec76bc7ade8b5030b72"
+}

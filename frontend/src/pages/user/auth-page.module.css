@@ -1,0 +1,74 @@
+@layer host, slotted;
+
+/* elements/src/entry/user/_common/auth-page.ts */
+
+@layer host {
+    .host {
+        display: grid;
+        height: 100dvh;
+    }
+
+    @media (min-width: 1024px) {
+        .host {
+            grid-template-columns: 360px 1fr;
+        }
+    }
+}
+
+.aside {
+    height: 100%;
+    background-color: #def4ff;
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .aside {
+        display: block;
+        grid-column: 1;
+        grid-row: 1;
+    }
+}
+
+.sideImage {
+    width: 100%;
+    height: 100%;
+    max-height: 100dvh;
+    object-fit: cover;
+    display: block;
+}
+
+.logo {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 30px;
+    align-self: start;
+    justify-self: center;
+}
+
+@media (min-width: 1024px) {
+    .logo {
+        justify-self: start;
+        display: block;
+    }
+}
+
+.mainWrapper {
+    height: 100%;
+    overflow: auto;
+    display: grid;
+    justify-content: center;
+}
+
+.main {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+}
+
+@media (min-width: 1024px) {
+    .main {
+        padding: 45px;
+    }
+}

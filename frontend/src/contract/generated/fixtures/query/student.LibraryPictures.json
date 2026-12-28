@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "student.LibraryPictures",
+  "query": "q=%D7%9B%D7%9C%D7%91+%26+cat&page=2",
+  "type": "StudentPictureQuery",
+  "value": {
+    "page": 2,
+    "q": "כלב & cat"
+  }
+}

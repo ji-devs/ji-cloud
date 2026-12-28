@@ -1,0 +1,21 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    cursor: pointer;
+    /* the root must not cover anything on the page */
+    height: 0;
+  }
+}
+
+@layer slotted {
+  .section > * {
+    user-select: none;
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .host[data-disable-child-pointer] > .section > * {
+    pointer-events: none;
+  }
+}

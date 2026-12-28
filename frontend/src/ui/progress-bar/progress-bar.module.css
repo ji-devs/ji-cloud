@@ -1,0 +1,51 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    --height: 24px;
+    --border-radius: calc(var(--height) / 2);
+    display: block;
+    height: var(--height);
+  }
+  .host[data-color="blue"] {
+    --color: var(--main-blue);
+    --background-color: #c4dbfe;
+  }
+  .host[data-color="green"] {
+    --color: #7fd29c;
+    --background-color: #d0ebda;
+  }
+}
+
+@layer slotted {
+  .host > [data-slot="progress-label"] {
+    margin-top: 8px;
+  }
+}
+
+.wrapper {
+  height: 100%;
+  border-radius: var(--border-radius);
+  background-color: var(--background-color);
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  background-color: var(--color);
+}
+.host[data-progress="infinite"] .bar {
+  width: 25%;
+  animation-name: slide;
+  animation-duration: 1s;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(500%);
+  }
+}

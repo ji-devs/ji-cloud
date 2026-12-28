@@ -10,7 +10,7 @@ pub mod report;
 pub use report::{ReportId, ResourceReport};
 
 use crate::api::endpoints::PathPart;
-use crate::domain::UpdateNonNullable;
+use crate::domain::{UpdateNonNullable, UpdateNullable};
 
 use super::{
     additional_resource::AdditionalResource,
@@ -31,6 +31,7 @@ make_path_parts!(ResourceCreatePath => "/v1/resource");
 /// The response returned when a request for `GET`ing a resource is successful.
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceResponse {
     /// The ID of the Resource.
@@ -69,6 +70,7 @@ pub struct ResourceResponse {
 
 /// The over-the-wire representation of a Resource's data. This can either be the live copy or the draft copy.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceData {
     /// Whether the Resource data is the live copy or the draft.
@@ -129,6 +131,7 @@ pub struct ResourceData {
 ///
 /// This creates the draft and live [ResourceData](ResourceData) copies with the requested info.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceCreateRequest {
     /// The Resource's name.
@@ -171,11 +174,13 @@ make_path_parts!(ResourceUpdateDraftDataPath => "/v1/resource/{}" => ResourceId)
 
 /// Request for updating a Resource's draft data.
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceUpdateDraftDataRequest {
     /// The Resource's name.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub display_name: Option<String>,
 
     /// The language the Resource uses.
@@ -183,41 +188,49 @@ pub struct ResourceUpdateDraftDataRequest {
     /// NOTE: in the format `en`, `eng`, `en-US`, `eng-US` or `eng-USA`. To be replaced with a struct that enforces this.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub language: Option<String>,
 
     /// The Resource's categories.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub categories: Option<Vec<CategoryId>>,
 
     /// The Resource's age ranges.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub age_ranges: Option<Vec<AgeRangeId>>,
 
     /// The Resource's affiliations.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub affiliations: Option<Vec<AffiliationId>>,
 
     /// The current author
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserId>,
 
     /// Description of the Resource.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<String>,
 
     /// Privacy level for the Resource.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub privacy_level: Option<PrivacyLevel>,
 
     /// Additional keywords for searches
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub other_keywords: Option<String>,
 }
 
@@ -227,42 +240,51 @@ make_path_parts!(ResourceBrowsePath => "/v1/resource/browse");
 
 /// Query for [`Browse`](crate::api::endpoints::Resource::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceBrowseQuery {
     /// Optionally filter by `is_published`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_published: Option<bool>,
 
     /// Optionally filter by author id.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserOrMe>,
 
     /// The page number of the Resources to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// Optionally browse by draft or live.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub draft_or_live: Option<DraftOrLive>,
 
     /// Optionally filter Resource by their privacy level
     #[serde(default)]
+    #[serde(serialize_with = "super::privacy_levels_to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub privacy_level: Vec<PrivacyLevel>,
 
     /// Optionally filter Resource by blocked status
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub blocked: Option<bool>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 
     /// Optionally filter by `additional resources`
@@ -270,16 +292,19 @@ pub struct ResourceBrowseQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub resource_types: Vec<ResourceTypeId>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub order_by: Option<OrderBy>,
 }
 
 /// Response for [`Browse`](crate::api::endpoints::Resource::Browse).
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceBrowseResponse {
     /// the Resources returned.
@@ -302,6 +327,7 @@ pub struct DeleteUserResources {
 
 /// Search for Resources via the given query string.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceSearchQuery {
     /// The query string.
@@ -312,11 +338,13 @@ pub struct ResourceSearchQuery {
     /// The page number of the Resources to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// Optionally filter by `language`
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub language: Option<String>,
 
     /// Optionally filter by `age_ranges`
@@ -326,6 +354,7 @@ pub struct ResourceSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub age_ranges: Vec<AgeRangeId>,
 
     /// Optionally filter by `affiliations`
@@ -335,6 +364,7 @@ pub struct ResourceSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub affiliations: Vec<AffiliationId>,
 
     /// Optionally filter by `additional resources`
@@ -342,6 +372,7 @@ pub struct ResourceSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub resource_types: Vec<ResourceTypeId>,
 
     /// Optionally filter by `categories`
@@ -349,57 +380,69 @@ pub struct ResourceSearchQuery {
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub categories: Vec<CategoryId>,
 
     /// Optionally filter by `is_published`. This means that the Resource's `publish_at < now()`.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_published: Option<bool>,
 
     /// Optionally filter by author's id
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_id: Option<UserOrMe>,
 
     /// Optionally filter by the author's name
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub author_name: Option<String>,
 
     /// Optionally search for Resources using keywords
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub other_keywords: Option<String>,
 
     /// Optionally search for Resources using translated keyword
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub translated_keywords: Option<String>,
 
     /// Optionally search for Resources by privacy level
     #[serde(default)]
+    #[serde(serialize_with = "super::privacy_levels_to_csv")]
     #[serde(deserialize_with = "super::from_csv")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub privacy_level: Vec<PrivacyLevel>,
 
     /// Optionally search for blocked or non-blocked Resources
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub blocked: Option<bool>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 
     /// Optionally filter resources based off of existence of rating
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub is_rated: Option<bool>,
 }
 
 /// Response for successful search.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceSearchResponse {
     /// the resources returned.
@@ -414,6 +457,7 @@ pub struct ResourceSearchResponse {
 
 /// Response for successfully finding the draft of a resource.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceIdResponse {
     /// The ID of the resource
@@ -424,14 +468,11 @@ make_path_parts!(ResourceClonePath => "/v1/resource/{}/clone" => ResourceId);
 
 make_path_parts!(ResourceDeletePath => "/v1/resource/{}" => ResourceId);
 
-make_path_parts!(ResourceDeleteAllPath => "/v1/resource");
-
-make_path_parts!(ResourceCoverPath => "/v1/resource/{}/cover" => ResourceId);
-
 make_path_parts!(ResourceCountPath => "/v1/resource/count");
 
 /// Response for total count of public and published resource.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceCountResponse {
     /// Total number of public and published resources.
@@ -440,6 +481,7 @@ pub struct ResourceCountResponse {
 
 /// Response for whether a user has liked a Resource.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ResourceLikedResponse {
     /// Whether the authenticated user has liked the current Resource
     pub is_liked: bool,
@@ -447,6 +489,7 @@ pub struct ResourceLikedResponse {
 
 /// These fields can be edited by admin and can be viewed by everyone
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceAdminData {
     /// Rating for resource, weighted for resource search
@@ -465,11 +508,12 @@ pub struct ResourceAdminData {
 
 /// These fields can be edited by admin and can be viewed by everyone
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceUpdateAdminDataRequest {
     /// Rating for resource, weighted for resource search
-    #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]
-    pub rating: UpdateNonNullable<ResourceRating>,
+    #[serde(default, skip_serializing_if = "UpdateNullable::is_keep")]
+    pub rating: UpdateNullable<ResourceRating>,
 
     /// if true does not appear in search
     #[serde(default, skip_serializing_if = "UpdateNonNullable::is_keep")]
@@ -486,6 +530,7 @@ pub struct ResourceUpdateAdminDataRequest {
 
 /// Admin rating for Resource
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[serde(rename_all = "camelCase")]
 #[repr(i16)]
@@ -521,20 +566,26 @@ make_path_parts!(ListLikedPath => "/v1/resource/likes");
 
 /// Response for request for list of liked resources.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "ResourceListLikedRequest"))]
 #[serde(rename_all = "camelCase")]
 pub struct ListLikedRequest {
     /// The page number of the resources to get.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<u32>,
 
     /// The hits per page to be returned
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub page_limit: Option<u32>,
 }
 /// Response for request for list of liked resources.
 #[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "ResourceListLikedResponse"))]
 #[serde(rename_all = "camelCase")]
 pub struct ListLikedResponse {
     /// the resources returned.

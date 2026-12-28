@@ -1,0 +1,54 @@
+.verb {
+  color: var(--wheel-navy);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(var(--verb-size, 46) * var(--u));
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.word {
+  white-space: nowrap;
+}
+
+.word [data-role="root"] {
+  color: var(--wheel-pink);
+}
+
+.word [data-role="person"] {
+  color: #0e7c72;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--u)) calc(14 * var(--u));
+  margin: 0;
+  padding: calc(8 * var(--u)) calc(16 * var(--u));
+  border-radius: calc(16 * var(--u));
+  background: rgb(255 255 255 / 92%);
+  color: var(--wheel-navy);
+  font-size: calc(14 * var(--u));
+  font-weight: 600;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+}
+
+.swatch {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: var(--wheel-navy);
+}
+
+.swatch[data-role="root"] {
+  background: var(--wheel-pink);
+}
+
+.swatch[data-role="person"] {
+  background: #0e7c72;
+}

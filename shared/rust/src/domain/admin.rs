@@ -1,6 +1,7 @@
 //! Types for admin routes.
 use crate::api::endpoints::PathPart;
 use crate::domain::billing::{Account, AccountUser, AdminSchool, SchoolNameId};
+use crate::domain::image::generate::ImageGenerationModel;
 use crate::domain::user::UserId;
 use crate::domain::{billing::SchoolId, ItemCount, Page, PageLimit};
 use chrono::Utc;
@@ -11,6 +12,7 @@ use strum_macros::{Display, EnumIter};
 make_path_parts!(AdminUserExportPath => "/v1/admin/export/users");
 /// Request to export data
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AdminUserExportRequest {
     ///
     pub date_filter_type: DateFilterType,
@@ -29,6 +31,7 @@ make_path_parts!(AdminPlaylistExportPath => "/v1/admin/export/playlists");
 
 /// Type of filter to apply for the date ranges
 #[derive(Display, EnumIter, Serialize, Deserialize, Debug, Clone, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum DateFilterType {
     /// Only filter on new records
@@ -52,12 +55,15 @@ make_path_parts!(AdminSchoolsPath => "/v1/admin/schools");
 
 /// Request to list school names
 #[derive(Default, Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SearchSchoolsParams {
     /// String to search school names by
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub q: Option<String>,
     /// If `Some` then whether to filter by verified or unverified, otherwise return all schools
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub verified: Option<bool>,
     /// Current page of results
     #[serde(default)]
@@ -69,6 +75,7 @@ pub struct SearchSchoolsParams {
 
 /// List of school names and their associated schools
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SearchSchoolsResponse {
     /// List of schools
     pub schools: Vec<AdminSchool>,
@@ -82,6 +89,7 @@ make_path_parts!(AdminSchoolAccountPath => "/v1/admin/schools/{}" => SchoolId);
 
 /// Request to create a new school account
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GetAdminSchoolAccountResponse {
     /// School name
     pub school: AdminSchool,
@@ -95,6 +103,7 @@ make_path_parts!(AdminVerifySchoolPath => "/v1/admin/schools/verify");
 
 /// Request to update verification of a `SchoolName`
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct VerifySchoolRequest {
     /// The ID of the school to update verification
     pub school_id: SchoolId,
@@ -109,6 +118,7 @@ make_path_parts!(InviteSchoolUsersPath => "/v1/admin/invite-users");
 /// Request to invite users to a school by ID. The data is a newline separated list
 /// of user emails.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct InviteSchoolUsersRequest {
     /// School ID to invite users to
     pub school_id: SchoolId,
@@ -118,6 +128,7 @@ pub struct InviteSchoolUsersRequest {
 
 /// Response holding list of failed emails and the reasons
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct InviteSchoolUsersResponse {
     /// List of failed invites
     pub failures: Vec<InviteSchoolUserFailure>,
@@ -125,6 +136,7 @@ pub struct InviteSchoolUsersResponse {
 
 /// Represents a failed invited user
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct InviteSchoolUserFailure {
     /// The users email
     pub email: String,
@@ -134,6 +146,7 @@ pub struct InviteSchoolUserFailure {
 
 /// Possible invite failure reasons
 #[derive(Display, Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum InviteFailedReason {
     /// The user already has an individual account
     #[strum(serialize = "Has individual account")]
@@ -198,6 +211,7 @@ pub fn google_language_to_jig(code: &str) -> &str {
 
 /// Search settings, as returned to admins.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SearchSettingsResponse {
     /// Whether activity text is machine-translated for search. Off by default;
@@ -219,6 +233,7 @@ pub struct SearchSettingsResponse {
 
 /// Estimate of the work left for the activity-text translation job.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ContentTranslationEstimate {
     /// Published JIGs whose activity text isn't translated for the current
@@ -234,25 +249,77 @@ pub struct ContentTranslationEstimate {
 
 /// Request to change the search settings. Fields left out are unchanged.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateSearchSettingsRequest {
     /// Switch activity-text translation on or off.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub content_translation_enabled: Option<bool>,
 
     /// Target languages (Google codes; `he` is accepted for Hebrew).
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub content_translation_languages: Option<Vec<String>>,
 
     /// Character budget.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub content_translation_char_budget: Option<i64>,
 
     /// Reset the characters used so far to zero.
     #[serde(default)]
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub reset_chars_used: bool,
+}
+
+make_path_parts!(AdminImageGenerationSettingsPath => "/v1/admin/image-generation-settings");
+
+/// Settings of "Generate with AI" in the image picker, as returned to admins.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ImageGenerationSettingsResponse {
+    /// The model that draws the pictures
+    pub model: ImageGenerationModel,
+    /// How often one user can generate in 24 hours; `None` for no limit. Admins have none.
+    pub max_per_day: Option<u32>,
+    /// What everybody's pictures together may cost in 24 hours, in dollars. Admins may go on.
+    pub max_total_dollars: u32,
+    /// What everybody's pictures of the last 24 hours cost, in micro-dollars
+    pub day_cost_micro_usd: i64,
+    /// Generations in the last 30 days (each makes a few options)
+    pub recent_count: i64,
+    /// What they cost, in micro-dollars
+    pub recent_cost_micro_usd: i64,
+}
+
+/// Highest limit a day that admins can set for "Generate with AI", of times and of dollars
+pub const MAX_IMAGE_GENERATION_LIMIT: u32 = 10_000;
+
+/// Request to change the settings of "Generate with AI". What is left out stays as it is.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateImageGenerationSettingsRequest {
+    /// The model that draws the pictures
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub model: Option<ImageGenerationModel>,
+    /// How often one user can generate in 24 hours, up to [`MAX_IMAGE_GENERATION_LIMIT`]. `null` for no limit.
+    #[serde(
+        default,
+        deserialize_with = "super::deserialize_optional_field",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub max_per_day: Option<Option<u32>>,
+    /// What everybody's pictures together may cost in 24 hours, in dollars, up to
+    /// [`MAX_IMAGE_GENERATION_LIMIT`]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub max_total_dollars: Option<u32>,
 }

@@ -1,0 +1,22 @@
+# Databases (namespace `db`).
+version: '3'
+
+tasks:
+  local:
+    desc: Start the old local Postgres container (docker-compose in {{.DB_LOCAL_DIR}}; needs its own .env there).
+    dir: '{{.ROOT_DIR}}/{{.DB_LOCAL_DIR}}'
+    env:
+      DOCKER_BUILDKIT: '1'
+    cmds:
+      - docker-compose up -d db
+
+  proxy-sandbox:
+    desc: 'REMOTE: proxy the sandbox Cloud SQL database to localhost (needs the v1 cloud_sql_proxy and a gcloud login). Deploys nothing.'
+    cmds:
+      - cloud_sql_proxy --instances=ji-cloud-developer-sandbox:europe-west1:ji-cloud-004-sandbox=tcp:6432
+
+  proxy-release:
+    desc: 'REMOTE: proxy the database of the LIVE site to localhost (needs the v1 cloud_sql_proxy and a gcloud login). Asks first.'
+    prompt: This connects your computer to the database of the live site. An API that starts on it also runs its migrations there. Go on?
+    cmds:
+      - cloud_sql_proxy --instances=ji-cloud:europe-west1:ji-cloud-003=tcp:6432

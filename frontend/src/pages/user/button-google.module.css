@@ -1,0 +1,22 @@
+@layer host, slotted;
+
+/* elements/src/entry/user/_common/buttons/google.ts */
+
+@layer host {
+    .host {
+        display: block;
+        border-radius: 14px;
+        box-shadow: 2px 2px 3px 0 rgba(0, 0, 0, 0.16);
+        border: solid 1px #f0f1f4;
+        background-color: #ffffff;
+        height: 64px;
+        align-items: center;
+        cursor: pointer;
+    }
+}
+
+.label {
+    display: flex;
+    align-items: center;
+    font-size: 22px;
+}

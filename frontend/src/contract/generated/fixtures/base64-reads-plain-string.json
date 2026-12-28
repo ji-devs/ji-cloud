@@ -1,0 +1,6 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": "aHR0cHM6Ly9leGFtcGxlLm9yZy9hLnBuZw==",
+  "direction": "input",
+  "value": "https://example.org/a.png"
+}

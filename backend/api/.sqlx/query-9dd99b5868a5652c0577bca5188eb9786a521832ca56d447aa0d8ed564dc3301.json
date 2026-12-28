@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into jig_question_bank (jig_data_id, bank)\nselect $1, bank from jig_question_bank where jig_data_id = $2\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9dd99b5868a5652c0577bca5188eb9786a521832ca56d447aa0d8ed564dc3301"
+}

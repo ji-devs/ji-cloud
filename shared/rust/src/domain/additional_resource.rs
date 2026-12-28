@@ -13,6 +13,7 @@ wrap_uuid! {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 /// Over-the-wire representation of a JIG or Playlist additional resource.
 pub struct AdditionalResource {
@@ -36,6 +37,7 @@ make_path_parts!(CreateAssetResourcePath => "/v1/additional-resource/draft");
 ///
 /// [`additional_resource::Create`](crate::api::endpoints::additional_resource::Create)
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AdditionalResourceCreateRequest {
     /// Asset Id (JIG or Playlist) for additional resource
@@ -103,8 +105,43 @@ pub struct AssetIdResource {
     pub asset_id: Option<AssetId>,
 }
 
+/// TypeScript shape of [`AdditionalResourceUpdateRequest`]: ts-rs cannot flatten an `Option`.
+#[cfg(feature = "ts")]
+#[derive(ts_rs::TS)]
+#[ts(rename_all = "camelCase")]
+#[allow(dead_code)]
+struct AdditionalResourceUpdateRequestTs {
+    #[ts(flatten)]
+    asset_id: crate::domain::FlattenOption<AssetId>,
+    #[ts(optional)]
+    display_name: Option<String>,
+    #[ts(optional)]
+    resource_type_id: Option<ResourceTypeId>,
+    #[ts(flatten)]
+    resource_content: crate::domain::FlattenOption<ResourceContent>,
+}
+
+#[cfg(feature = "ts")]
+ts_via_mirror!(
+    AdditionalResourceUpdateRequest,
+    AdditionalResourceUpdateRequestTs
+);
+
+/// TypeScript shape of [`AssetIdResource`]: ts-rs cannot flatten an `Option`.
+#[cfg(feature = "ts")]
+#[derive(ts_rs::TS)]
+#[allow(dead_code)]
+struct AssetIdResourceTs {
+    #[ts(flatten)]
+    asset_id: crate::domain::FlattenOption<AssetId>,
+}
+
+#[cfg(feature = "ts")]
+ts_via_mirror!(AssetIdResource, AssetIdResourceTs);
+
 /// Value of additional resource
 #[derive(Deserialize, Serialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum ResourceContent {
     /// Additional resource kind: image

@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect status as \"status: ImageAiSessionStatus\", source_image_id, current_variation_id\nfrom image_ai_session where id = $1 for update\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status: ImageAiSessionStatus",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "image_ai_session",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "source_image_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_ai_session",
+            "name": "source_image_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "current_variation_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_ai_session",
+            "name": "current_variation_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "287806cf33aab55c8bb1ac8954243880debb2dfbab7c27f8e9993a0e84460f3d"
+}

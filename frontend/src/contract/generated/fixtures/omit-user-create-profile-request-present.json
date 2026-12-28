@@ -1,0 +1,34 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "affiliations": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "age_ranges": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "family_name": "text",
+    "given_name": "text",
+    "language_app": "text",
+    "language_emails": "text",
+    "languages_spoken": [
+      "text"
+    ],
+    "location": {
+      "k": 1
+    },
+    "opt_into_edu_resources": true,
+    "organization": "text",
+    "over_18": true,
+    "persona": [
+      "text"
+    ],
+    "profile_image_url": "text",
+    "subjects": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "timezone": "Asia/Jerusalem",
+    "username": "text"
+  }
+}

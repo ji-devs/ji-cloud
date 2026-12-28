@@ -1,0 +1,28 @@
+@layer host, slotted;
+
+/* elements/src/entry/user/register/pages/step1.ts */
+
+@layer slotted {
+    .wide {
+        grid-column: 1 / -1;
+    }
+}
+
+.title {
+    font-size: 30px;
+    font-weight: 900;
+    color: #5662a3;
+}
+
+.insideWrapper {
+    max-width: 650px;
+    display: grid;
+    align-items: start;
+    gap: 30px;
+}
+
+@media (min-width: 1024px) {
+    .insideWrapper {
+        grid-template-columns: 1fr 1fr;
+    }
+}

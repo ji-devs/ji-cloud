@@ -71,6 +71,7 @@ struct BatchJig<'a> {
     plays: &'a i64,
     published_at: Option<DateTime<Utc>>,
     translated_name: &'a Vec<String>,
+    translated_english: Vec<&'a str>,
     translated_description: &'a Vec<String>,
     blocked: &'a bool,
 }
@@ -122,6 +123,7 @@ struct BatchImage<'a> {
     #[serde(rename = "_tags")]
     tags: Vec<&'static str>,
     translated_name: &'a Vec<String>,
+    translated_english: Vec<&'a str>,
     translated_description: &'a Vec<String>,
     usage: &'a i64,
 }
@@ -598,9 +600,11 @@ select jig.id,
               from resource_type
                         inner join jig_data_additional_resource on resource_type.id = jig_data_additional_resource.resource_type_id
              where jig_data_additional_resource.jig_data_id = jig_data.id))                                         as "resource_type_names!",
-       array((select age_range_id
-              from jig_data_age_range
-              where jig_data_id = jig_data.id))                                                                     as "age_ranges!",
+       -- without ages it is shown as "All Ages", so it is found with every age
+       array((select age_range.id
+              from age_range
+              where age_range.id in (select age_range_id from jig_data_age_range where jig_data_id = jig_data.id)
+                 or not exists (select 1 from jig_data_age_range where jig_data_id = jig_data.id)))              as "age_ranges!",
        array((select age_range.display_name
               from age_range
                        inner join jig_data_age_range on age_range.id = jig_data_age_range.age_range_id
@@ -637,6 +641,8 @@ where ((last_synced_at is null and published_at is not null)
     or (published_at < now() is true and last_synced_at < published_at)
     -- search inside JIGs: published JIGs whose activity text hasn't been extracted yet (the backfill)
     or (published_at is not null and not exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id))
+    -- those that only lack their English texts in the index
+    or (last_synced_at is not null and not has_english_index)
     -- and JIGs whose activity-text translations changed since they were last indexed
     or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
 -- regular syncs first, so the backfill can't delay newly published JIGs (they stay out of browse until synced);
@@ -648,7 +654,9 @@ order by case
         or exists (select 1 from jig_data_content_text "ct" where ct.jig_data_id = jig_data.id and ct.updated_at > jig_data.last_synced_at))
     then 0
     else 1
-end
+end,
+-- and those that a migration marked with this date to be indexed again come last
+coalesce(last_synced_at = '1970-01-01', false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -712,6 +720,10 @@ limit 100 for no key update skip locked;
                     plays: &row.plays,
                     published_at: row.published_at,
                     translated_name: &translation_name,
+                    translated_english: english_texts(
+                        &row.translated_name.0,
+                        &row.translated_description.0,
+                    ),
                     translated_description: &translation_description,
                     blocked: &row.blocked,
                 })
@@ -770,7 +782,7 @@ limit 100 for no key update skip locked;
             //language=SQL
             r#"
 update jig_data
-set last_synced_at = now()
+set last_synced_at = now(), has_english_index = true
 where jig_data.id = any (select live_id from jig where jig.id = any ($1))
 "#,
             &ids
@@ -824,9 +836,11 @@ select resource.id,
               from resource_type
                         inner join resource_data_resource on resource_type.id = resource_data_resource.resource_type_id
              where resource_data_resource.resource_data_id = resource_data.id))                                         as "resource_type_names!",
-       array((select age_range_id
-              from resource_data_age_range
-              where resource_data_id = resource_data.id))                                                                     as "age_ranges!",
+       -- without ages it is shown as "All Ages", so it is found with every age
+       array((select age_range.id
+              from age_range
+              where age_range.id in (select age_range_id from resource_data_age_range where resource_data_id = resource_data.id)
+                 or not exists (select 1 from resource_data_age_range where resource_data_id = resource_data.id)))              as "age_ranges!",
        array((select age_range.display_name
               from age_range
                        inner join resource_data_age_range on age_range.id = resource_data_age_range.age_range_id
@@ -857,6 +871,8 @@ from resource
 where ((last_synced_at is null and published_at is not null)
    or (updated_at is not null and last_synced_at < updated_at)
     or (published_at < now() is true and last_synced_at < published_at))
+-- those that a migration marked with this date to be indexed again come last
+order by coalesce(last_synced_at = '1970-01-01', false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -1027,8 +1043,11 @@ from image_metadata
          join image_upload on id = image_id
 where ((last_synced_at is null and publish_at is not null) or
        (updated_at is not null and last_synced_at < updated_at) or
-       (publish_at < now() is true and last_synced_at < publish_at))
+       (publish_at < now() is true and last_synced_at < publish_at) or
+       (last_synced_at is not null and not has_english_index))
   and processed_at is not null
+-- those that only lack their English texts in the index come last
+order by coalesce(last_synced_at >= greatest(updated_at, publish_at), false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -1060,7 +1079,8 @@ limit 100 for no key update skip locked;
                 name: &row.name,
                 description: &row.description,
                 translated_name: &translation_name,
-                translated_description: &translation_description,
+                translated_english: english_texts(&row.translated_name.0, &row.translated_description.0),
+translated_description: &translation_description,
                 styles: &row.styles,
                 style_names: &row.style_names,
                 age_ranges: &row.age_ranges,
@@ -1096,7 +1116,7 @@ limit 100 for no key update skip locked;
         log::debug!("Updated a batch of {} image(s)", ids.len());
 
         sqlx::query!(
-            "update image_metadata set last_synced_at = now() where id = any($1)",
+            "update image_metadata set last_synced_at = now(), has_english_index = true where id = any($1)",
             &ids
         )
         .execute(&mut *txn)
@@ -1149,9 +1169,11 @@ select playlist.id,
               from resource_type
                         inner join playlist_data_resource on resource_type.id = playlist_data_resource.resource_type_id
              where playlist_data_resource.playlist_data_id = playlist_data.id))                                         as "resource_type_names!",
-       array((select age_range_id
-              from playlist_data_age_range
-              where playlist_data_id = playlist_data.id))                                                                     as "age_ranges!",
+       -- without ages it is shown as "All Ages", so it is found with every age
+       array((select age_range.id
+              from age_range
+              where age_range.id in (select age_range_id from playlist_data_age_range where playlist_data_id = playlist_data.id)
+                 or not exists (select 1 from playlist_data_age_range where playlist_data_id = playlist_data.id)))              as "age_ranges!",
        array((select age_range.display_name
               from age_range
                        inner join playlist_data_age_range on age_range.id = playlist_data_age_range.age_range_id
@@ -1185,6 +1207,8 @@ from playlist
 where (last_synced_at is null and published_at is not null)
     or (updated_at is not null and last_synced_at < updated_at)
     or (published_at < now() is true and last_synced_at < published_at)
+-- those that a migration marked with this date to be indexed again come last
+order by coalesce(last_synced_at = '1970-01-01', false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -1575,6 +1599,8 @@ from course
 where (last_synced_at is null and published_at is not null)
     or (updated_at is not null and last_synced_at < updated_at)
     or (published_at < now() is true and last_synced_at < published_at)
+-- those that a migration marked with this date to be indexed again come last
+order by coalesce(last_synced_at = '1970-01-01', false)
 limit 100 for no key update skip locked;
      "#
         )
@@ -1954,6 +1980,67 @@ const JIG_HIGHLIGHT_ATTRIBUTES: [&str; 10] = [
     "translated_name",
 ];
 
+/// Everything but the translations into every language together. The text of the activities stays with its
+/// translations: it comes last in the order.
+const ENGLISH_JIG_ATTRIBUTES: [&str; 13] = [
+    "name",
+    "author_name",
+    "translated_keywords",
+    "description",
+    "category_names",
+    "resource_type_names",
+    "language",
+    "other_keywords",
+    "translated_english",
+    "content_text",
+    "translated_content_text",
+    "content_he_variants",
+    "translated_content_he_variants",
+];
+const ENGLISH_MEDIA_ATTRIBUTES: [&str; 2] = ["name", "translated_english"];
+
+/// A hit of which only the ID counts.
+#[derive(serde::Deserialize)]
+struct EnglishHit {
+    #[serde(rename = "objectID")]
+    object_id: String,
+}
+
+/// The English texts of an asset, apart from the other languages: `monster` is Swedish for `pattern`.
+fn english_texts<'a>(
+    name: &'a HashMap<String, String>,
+    description: &'a HashMap<String, String>,
+) -> Vec<&'a str> {
+    [name, description]
+        .into_iter()
+        .filter_map(|translations| translations.get("en"))
+        .map(String::as_str)
+        .collect()
+}
+
+/// The JIGs that a search puts before the others (`RankingSettings::with_filters_first`).
+#[derive(Default)]
+pub struct JigsToPutFirst {
+    /// The JIGs with exactly the name searched for.
+    pub same_name: Vec<JigId>,
+    /// The person who searches; their own JIGs come next.
+    pub searcher: Option<UserId>,
+}
+
+impl JigsToPutFirst {
+    fn optional_filters(&self) -> Vec<String> {
+        let same_name = self
+            .same_name
+            .iter()
+            .map(|id| format!("objectID:{}<score=2>", id.0));
+        let own = self
+            .searcher
+            .iter()
+            .map(|id| format!("author_id:{}<score=1>", id.0));
+        same_name.chain(own).collect()
+    }
+}
+
 /// Result of [`Client::search_jig`].
 pub struct JigSearchResults {
     pub ids: Vec<JigId>,
@@ -2080,6 +2167,21 @@ impl Client {
         }
     }
 
+    /// A search that leaves the other languages out. None without a hit or an answer: then everything is searched.
+    async fn search_english<T: serde::de::DeserializeOwned>(
+        &self,
+        index: &str,
+        params: &ext::SearchParams,
+    ) -> Option<ext::SearchResponse<T>> {
+        match self.ext.search(index, params).await {
+            Ok(found) => Some(found).filter(|it| it.hit_count > 0),
+            Err(error) => {
+                log::error!("the search in English failed: {:?}", error);
+                None
+            }
+        }
+    }
+
     // todo: return ImageId (can't because of repr issues in sqlx)
     pub async fn search_image(
         &self,
@@ -2095,6 +2197,8 @@ impl Client {
         tags: &[ImageTagIndex],
         tags_priority: &[ImageTagIndex],
         page_limit: u32,
+        // `db::search_language`
+        is_english: bool,
     ) -> anyhow::Result<Option<(Vec<Uuid>, u32, u64)>> {
         let mut filters = algolia::filter::AndFilter {
             filters: vec![Box::new(media_filter(MediaGroupKind::Image, false))],
@@ -2137,6 +2241,30 @@ impl Client {
                 .map(|it| it.0 as i64)
                 .collect::<Vec<i64>>(),
         );
+
+        if is_english {
+            let params = ext::SearchParams {
+                query: query.to_owned(),
+                page,
+                hits_per_page: Some(page_limit),
+                filters: Some(filters.to_string()),
+                optional_filters: optional_filters.iter().map(|it| it.to_string()).collect(),
+                sum_or_filters_scores: true,
+                restrict_searchable_attributes: ENGLISH_MEDIA_ATTRIBUTES.to_vec(),
+                ..Default::default()
+            };
+            if let Some(found) = self
+                .search_english::<EnglishHit>(&self.media_index, &params)
+                .await
+            {
+                let ids = found
+                    .hits
+                    .into_iter()
+                    .map(|hit| hit.object_id.parse())
+                    .collect::<Result<Vec<_>, _>>()?;
+                return Ok(Some((ids, found.page_count, found.hit_count)));
+            }
+        }
 
         let results: SearchResponse = self
             .inner
@@ -2184,6 +2312,9 @@ impl Client {
         page_limit: u32,
         blocked: Option<bool>,
         is_rated: Option<bool>,
+        first: JigsToPutFirst,
+        // `db::search_language`
+        is_english: bool,
     ) -> anyhow::Result<Option<JigSearchResults>> {
         let mut and_filters = algolia::filter::AndFilter { filters: vec![] };
 
@@ -2288,6 +2419,7 @@ impl Client {
             page,
             hits_per_page: Some(page_limit),
             filters: Some(filters).filter(|f| !f.is_empty()),
+            optional_filters: first.optional_filters(),
             get_ranking_info: false,
             query_languages,
             // Activity text is searched and snippeted, never retrieved.
@@ -2307,14 +2439,29 @@ impl Client {
             highlight_pre_tag: content::QUERY_PRE_TAG,
             highlight_post_tag: content::QUERY_POST_TAG,
             snippet_ellipsis_text: "…",
+            ..Default::default()
         };
 
-        let results: ext::SearchResponse<content::JigHit> = match self
-            .ext
-            .search(&self.jig_index, &params)
-            .instrument(tracing::info_span!("perform algolia search"))
-            .await
-        {
+        let in_english = if is_english {
+            let params = ext::SearchParams {
+                restrict_searchable_attributes: ENGLISH_JIG_ATTRIBUTES.to_vec(),
+                ..params.clone()
+            };
+            self.search_english(&self.jig_index, &params).await
+        } else {
+            None
+        };
+        let answer = match in_english {
+            Some(found) => Ok(found),
+            None => {
+                self.ext
+                    .search(&self.jig_index, &params)
+                    .instrument(tracing::info_span!("perform algolia search"))
+                    .await
+            }
+        };
+
+        let results: ext::SearchResponse<content::JigHit> = match answer {
             Ok(results) => results,
             Err(error) => {
                 // Safety net: if the extended request is rejected, search the
@@ -2703,10 +2850,10 @@ impl Client {
         username: Option<String>,
         name: Option<String>,
         user_id: Option<UserId>,
-        languages_spoken: Option<Vec<String>>,
+        languages_spoken: Vec<String>,
         organization: Option<String>,
         bio: Option<String>,
-        persona: Option<Vec<String>>,
+        persona: Vec<String>,
         page_limit: u32,
         page: Option<u32>,
     ) -> anyhow::Result<Option<(Vec<Uuid>, u32, u64)>> {
@@ -2771,21 +2918,21 @@ impl Client {
             }))
         }
 
-        if let Some(languages_spoken) = languages_spoken {
+        for language in languages_spoken {
             and_filters.filters.push(Box::new(CommonFilter {
                 filter: FacetFilter {
                     facet_name: "languages_spoken".to_owned(),
-                    value: languages_spoken.into_iter().map(|x| x).collect(),
+                    value: language,
                 },
                 invert: false,
             }))
         }
 
-        if let Some(persona) = persona {
+        for persona in persona {
             and_filters.filters.push(Box::new(CommonFilter {
                 filter: FacetFilter {
                     facet_name: "persona".to_owned(),
-                    value: persona.into_iter().map(|x| x).collect(),
+                    value: persona,
                 },
                 invert: false,
             }))
@@ -3016,5 +3163,35 @@ impl Client {
 
     pub fn search_key(&self) -> &str {
         &self.search_key
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn english_texts_leaves_the_other_languages_out() {
+        let name = HashMap::from([("sv".to_owned(), "monster".to_owned())]);
+        let description = HashMap::from([
+            ("sv".to_owned(), "monster".to_owned()),
+            ("en".to_owned(), "pattern".to_owned()),
+        ]);
+        assert_eq!(english_texts(&name, &description), ["pattern"]);
+    }
+
+    #[test]
+    fn exact_names_come_before_own_jigs() {
+        let first = JigsToPutFirst {
+            same_name: vec![JigId(Uuid::nil())],
+            searcher: Some(UserId(Uuid::nil())),
+        };
+        assert_eq!(
+            first.optional_filters(),
+            [
+                "objectID:00000000-0000-0000-0000-000000000000<score=2>",
+                "author_id:00000000-0000-0000-0000-000000000000<score=1>",
+            ]
+        );
     }
 }

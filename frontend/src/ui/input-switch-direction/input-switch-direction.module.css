@@ -1,0 +1,42 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.main,
+.label {
+  cursor: pointer;
+  display: flex;
+  column-gap: 8px;
+}
+.pointers {
+  border: solid var(--main-blue) 1px;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  width: 48px;
+  height: 24px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rightPointer,
+.leftPointer {
+  color: var(--main-blue);
+  display: inline-grid;
+  place-content: center;
+}
+.host[data-direction="ltr"] .rightPointer,
+.host[data-direction="rtl"] .leftPointer {
+  background-color: var(--main-blue);
+  color: white;
+}
+.icon {
+  font-size: 12px;
+}
+.host[data-disabled] .main {
+  cursor: default;
+  opacity: 0.5;
+  pointer-events: none;
+}

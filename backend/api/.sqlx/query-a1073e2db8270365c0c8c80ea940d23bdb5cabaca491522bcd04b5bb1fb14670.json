@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect kind as \"kind!: ModuleKind\", contents\nfrom jig_data_module\nwhere jig_data_id = $1 and id = $2\nfor update\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!: ModuleKind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "contents",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "contents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "a1073e2db8270365c0c8c80ea940d23bdb5cabaca491522bcd04b5bb1fb14670"
+}

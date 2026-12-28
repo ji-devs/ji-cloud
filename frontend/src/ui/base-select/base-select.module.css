@@ -1,0 +1,18 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+  }
+  .host:focus {
+    outline: 0;
+  }
+  /* The part "anchored-overlay": a caller's class wins. */
+  .anchoredOverlay {
+    width: 100%;
+  }
+}
+
+.anchorSlot {
+  display: contents;
+}

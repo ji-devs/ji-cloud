@@ -1,0 +1,210 @@
+{
+ "//": "Golden captured from the old build (base 63f6eb4c7); do not edit. See frontend/src/contract/wire/index.ts and documentation/docs/frontend/contract.md.",
+ "encoding": "wire-value v1 (wire-value.ts): the value postMessage delivered, after a MessageChannel structured clone",
+ "sender": "serde_wasm_bindgen 0.6.5 to_value of the Rust value (utils/src/iframe.rs:221-225 for the envelopes), exactly as the old sender built it",
+ "what": "every variant of AudioMessageToTop and AudioMessageFromTop (components/src/audio/mixer/mixer.rs)",
+ "messages": [
+  {
+   "group": "audio-to-top",
+   "name": "play",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "Play",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:376",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "Play": {
+      "url": "http://localhost:4292/audio/user/00000000-0000-4000-8000-0000000000a1.mp3",
+      "auto_play": true,
+      "is_loop": false,
+      "settle_on_error": false,
+      "handle_id": "0.25"
+     }
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "play-loop-settle",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "Play",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:376",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "Play": {
+      "url": "https://media.jigzi.org/audio/bg.mp3",
+      "auto_play": false,
+      "is_loop": true,
+      "settle_on_error": true,
+      "handle_id": "0.5"
+     }
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "init-silently",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "InitSilently",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:377",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "InitSilently"
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "pause-handle-called",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "PauseHandleCalled",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:378",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "PauseHandleCalled": "0.25"
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "play-handle-called",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "PlayHandleCalled",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:379",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "PlayHandleCalled": "0.25"
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "pause-all-empty",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "PauseAll",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:380",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "PauseAll": {
+      "except": []
+     }
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "pause-all-one",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "PauseAll",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:380",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "PauseAll": {
+      "except": [
+       "0.25"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "play-all-empty",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "PlayAll",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:383",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "PlayAll": {
+      "except": []
+     }
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "play-all-one",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "PlayAll",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:383",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "PlayAll": {
+      "except": [
+       "0.5"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "handle-dropped",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "HandleDropped",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:386",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "HandleDropped": "0.25"
+    }
+   }
+  },
+  {
+   "group": "audio-to-top",
+   "name": "broadcast-context-available",
+   "type": "IframeAction<AudioMessageToTop>",
+   "variant": "BroadcastContextAvailable",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:389",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": "BroadcastContextAvailable"
+   }
+  },
+  {
+   "group": "audio-from-top",
+   "name": "done-playing",
+   "type": "IframeAction<AudioMessageFromTop>",
+   "variant": "DonePlaying",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:404",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "DonePlaying": "0.25"
+    }
+   }
+  },
+  {
+   "group": "audio-from-top",
+   "name": "context-available-true",
+   "type": "IframeAction<AudioMessageFromTop>",
+   "variant": "ContextAvailable",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:405",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ContextAvailable": true
+    }
+   }
+  },
+  {
+   "group": "audio-from-top",
+   "name": "context-available-false",
+   "type": "IframeAction<AudioMessageFromTop>",
+   "variant": "ContextAvailable",
+   "source": "frontend/apps/crates/components/src/audio/mixer/mixer.rs:405",
+   "how": "utils::iframe IframeAction -> JsValue (serde-wasm-bindgen 0.6.5)",
+   "value": {
+    "data": {
+     "ContextAvailable": false
+    }
+   }
+  }
+ ]
+}

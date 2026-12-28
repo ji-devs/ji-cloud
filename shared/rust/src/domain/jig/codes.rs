@@ -5,13 +5,18 @@ use std::collections::{HashMap, HashSet};
 use chrono::{DateTime, Utc};
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::{api::endpoints::PathPart, domain::module::StableModuleId};
 
-use super::{JigId, JigPlayerSettings, JigResponse};
+use super::{
+    assess_review::{DealEntry, QuestionId},
+    JigId, JigPlayerSettings, JigResponse,
+};
 
 /// Four-digit code identifying a Jig player session
 #[derive(Serialize, Deserialize, Debug, Copy, Clone, PathPart, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[cfg_attr(feature = "backend", sqlx(transparent))]
 pub struct JigCode(pub i32);
@@ -26,6 +31,7 @@ make_path_parts!(JigPlayerSessionCreatePath => "/v1/jig/codes");
 
 /// Request to create a jig code.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigPlayerSessionCreateRequest {
     /// ID of the Jig that the session is for
@@ -40,6 +46,7 @@ pub struct JigPlayerSessionCreateRequest {
 
 /// Response from creating a jig code.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigPlayerSessionCreateResponse {
     /// Four-digit code identifying a Jig player session
@@ -50,9 +57,11 @@ make_path_parts!(JigCodePath => "/v1/jig/codes/{}" => JigCode);
 
 /// Request to update a jig code.
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCodeUpdateRequest {
     /// Display name
+    #[cfg_attr(feature = "ts", ts(as = "Option<String>"))]
     pub name: Option<Option<String>>,
 
     /// Settings for the session
@@ -61,6 +70,7 @@ pub struct JigCodeUpdateRequest {
 
 /// Over-the-wire representation of a jig player session
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigCodeResponse {
     /// Four-digit code identifying a Jig player session
     pub index: JigCode,
@@ -85,16 +95,19 @@ make_path_parts!(JigCodeListPath => "/v1/jig/codes");
 
 /// Request for jig code list
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct JigCodeListRequest {
     /// Jig id
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub jig_id: Option<JigId>,
 }
 
 /// Lists all jig player sessions associated with a jig
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigCodeListResponse {
     /// Vector of the jig codes
     pub codes: Vec<JigCodeResponse>,
@@ -104,6 +117,7 @@ make_path_parts!(JigsWithCodesPath => "/v1/jig/codes/jig-codes");
 
 /// Lists all jig player sessions associated with a jig
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigsWithCodesResponse {
     /// Vector of the jig that have jig codes
     pub jigs: Vec<JigWithCodes>,
@@ -111,6 +125,7 @@ pub struct JigsWithCodesResponse {
 
 /// Jig with codes
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigWithCodes {
     /// jig
     pub jig: JigResponse,
@@ -122,6 +137,7 @@ make_path_parts!(JigCodeSessionsPath => "/v1/jig/codes/{}/sessions" => JigCode);
 
 /// Lists all jig player sessions associated with a jig
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigCodeSessionsListResponse {
     /// Vector of the jig sessions
     pub sessions: Vec<JigCodeSessionResponse>,
@@ -129,6 +145,7 @@ pub struct JigCodeSessionsListResponse {
 
 /// Lists all jig player sessions associated with a jig
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigCodeSessionResponse {
     /// code
     pub code: JigCode,
@@ -144,6 +161,7 @@ pub struct JigCodeSessionResponse {
 
 /// Play session
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySession {
     /// modules
     #[serde(default)]
@@ -151,6 +169,13 @@ pub struct JigPlaySession {
     /// Modules just visited
     #[serde(default)]
     pub visited: HashSet<StableModuleId>,
+    /// Assess & Review JIGs: the seed of this play's deal
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub seed: Option<u64>,
+    /// Assess & Review JIGs: the questions each activity got in this play
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deal: Vec<DealEntry>,
 }
 
 impl JigPlaySessionModuleGetPointsEarned for JigPlaySession {
@@ -168,6 +193,7 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySession {
 
 /// modules
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum JigPlaySessionModule {
     /// Matching
     Matching(JigPlaySessionMatching),
@@ -177,6 +203,12 @@ pub enum JigPlaySessionModule {
     DragDrop(JigPlaySessionDragDrop),
     /// Answer this
     FindAnswer(JigPlaySessionFindAnswer),
+    /// Tracing
+    Tracing(JigPlaySessionTracing),
+    /// Word Puzzles
+    WordPuzzles(JigPlaySessionWordPuzzles),
+    /// A game of the Alef-Bet Wheel or the Shoresh Wheel
+    Wheel(JigPlaySessionWheel),
 }
 
 impl JigPlaySessionModule {
@@ -187,6 +219,9 @@ impl JigPlaySessionModule {
             Self::CardQuiz(module) => module.stable_module_id,
             Self::DragDrop(module) => module.stable_module_id,
             Self::FindAnswer(module) => module.stable_module_id,
+            Self::Tracing(module) => module.stable_module_id,
+            Self::WordPuzzles(module) => module.stable_module_id,
+            Self::Wheel(module) => module.stable_module_id,
         }
     }
 }
@@ -198,6 +233,9 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionModule {
             JigPlaySessionModule::CardQuiz(module) => module.get_points_earned(),
             JigPlaySessionModule::DragDrop(module) => module.get_points_earned(),
             JigPlaySessionModule::FindAnswer(module) => module.get_points_earned(),
+            JigPlaySessionModule::Tracing(module) => module.get_points_earned(),
+            JigPlaySessionModule::WordPuzzles(module) => module.get_points_earned(),
+            JigPlaySessionModule::Wheel(module) => module.get_points_earned(),
         }
     }
 }
@@ -210,6 +248,7 @@ pub trait JigPlaySessionModuleGetPointsEarned {
 
 /// Jig play session module points earned
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PointsEarned {
     /// available points to earn
     pub available: f32,
@@ -231,6 +270,7 @@ impl PointsEarned {
 
 /// matching module
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySessionMatching {
     /// related module id
     pub stable_module_id: StableModuleId,
@@ -269,13 +309,19 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionMatching {
 
 ///
 #[derive(Clone, Debug, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySessionMatchingCard {
     /// unsuccessful try count
     pub failed_tries: u16,
+    /// Assess & Review JIGs: the question-bank id of the card's pair
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub question_id: Option<QuestionId>,
 }
 
 /// CardQuiz module
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySessionCardQuiz {
     /// related module id
     pub stable_module_id: StableModuleId,
@@ -312,16 +358,23 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionCardQuiz {
 
 ///
 #[derive(Clone, Debug, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySessionCardQuizRound {
     /// index of card
     pub card_index: usize,
 
     /// unsuccessful try count
     pub failed_tries: u16,
+
+    /// Assess & Review JIGs: the question-bank id of the round's pair
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub question_id: Option<QuestionId>,
 }
 
 /// Drag and drop module
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySessionDragDrop {
     /// related module id
     pub stable_module_id: StableModuleId,
@@ -359,6 +412,7 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionDragDrop {
 
 ///
 #[derive(Clone, Debug, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySessionDragDropItem {
     /// unsuccessful try count
     pub failed_tries: u16,
@@ -366,6 +420,7 @@ pub struct JigPlaySessionDragDropItem {
 
 /// Drag and drop module
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySessionFindAnswer {
     /// related module id
     pub stable_module_id: StableModuleId,
@@ -402,9 +457,142 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionFindAnswer {
 
 ///
 #[derive(Clone, Debug, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct JigPlaySessionFindAnswerItem {
     /// unsuccessful try count
     pub failed_tries: u16,
+}
+
+/// Tracing module
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionTracing {
+    /// related module id
+    pub stable_module_id: StableModuleId,
+
+    /// one entry per item, in the same order as the module's items
+    pub items: Vec<JigPlaySessionTracingItem>,
+}
+
+impl JigPlaySessionTracing {
+    /// create new from module id and the module's item ids
+    pub fn new(stable_module_id: StableModuleId, item_ids: impl IntoIterator<Item = Uuid>) -> Self {
+        Self {
+            stable_module_id,
+            items: item_ids
+                .into_iter()
+                .map(|item_id| JigPlaySessionTracingItem {
+                    item_id,
+                    best_score: None,
+                    tries: 0,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionTracing {
+    fn get_points_earned(&self) -> PointsEarned {
+        let available = self.items.len() as f32;
+        let earned = self
+            .items
+            .iter()
+            .map(|item| item.best_score.unwrap_or(0) as f32 / 100.0)
+            .sum();
+        PointsEarned { available, earned }
+    }
+}
+
+/// One traced item
+#[derive(Clone, Debug, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionTracingItem {
+    /// the item's id ([`TraceItem::id`](crate::domain::module::body::tracing::TraceItem))
+    pub item_id: Uuid,
+    /// best score of the finished tries, 0–100; `None` if never finished
+    pub best_score: Option<u8>,
+    /// finished (scored) tries
+    pub tries: u16,
+}
+
+/// Word Puzzles module: the best attempt of one module visit, reported once.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionWordPuzzles {
+    /// related module id
+    pub stable_module_id: StableModuleId,
+    /// best score of the finished attempts, 0–100; `None` if never finished
+    pub best_score: Option<u8>,
+    /// words in the puzzle (placed crossword entries only)
+    pub words_total: u8,
+    /// words found or solved in the best attempt
+    pub best_words_found: u8,
+    /// hints used in the best attempt
+    pub hints_used_on_best: u8,
+    /// each word of the best attempt: found, and with a hint (placed words only)
+    #[serde(default)]
+    pub best_words: Vec<JigPlaySessionWordResult>,
+}
+
+/// One word of a Word Puzzles attempt.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionWordResult {
+    /// The word's id; in Assess & Review JIGs, the question-bank id
+    pub word_id: Uuid,
+    /// Found or solved
+    pub found: bool,
+    /// A hint was used on it
+    pub hinted: bool,
+}
+
+impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionWordPuzzles {
+    fn get_points_earned(&self) -> PointsEarned {
+        PointsEarned {
+            available: 1.0,
+            earned: self.best_score.unwrap_or(0) as f32 / 100.0,
+        }
+    }
+}
+
+/// Alef-Bet Wheel or Shoresh Wheel module: a finished attempt at one of its games. The JIG player
+/// keeps the best one of a play.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionWheel {
+    /// related module id
+    pub stable_module_id: StableModuleId,
+    /// what was asked, in order
+    pub items: Vec<JigPlaySessionWheelItem>,
+}
+
+/// One question, word, verb or round of a wheel game.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionWheelItem {
+    /// What was asked, for the teacher to read. The games draw their questions while they are
+    /// played, so the module's body does not have it.
+    pub label: String,
+    /// points earned
+    pub points: u16,
+    /// the most points it could give
+    pub max_points: u16,
+    /// wrong answers
+    pub mistakes: u16,
+}
+
+impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionWheel {
+    fn get_points_earned(&self) -> PointsEarned {
+        PointsEarned {
+            available: self.items.len() as f32,
+            earned: self
+                .items
+                .iter()
+                .filter(|item| item.max_points > 0)
+                .map(|item| (item.points as f32 / item.max_points as f32).min(1.0))
+                .sum(),
+        }
+    }
 }
 
 /// Types for Jig session instance endpoints
@@ -421,6 +609,7 @@ pub mod instance {
 
     /// Request to create a player (who is not the author) session for a JIG.
     #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     pub struct PlayerSessionInstanceCreateRequest {
         /// Four-digit code identifying a JIG player session
         pub code: JigCode,
@@ -428,6 +617,7 @@ pub mod instance {
 
     /// Response for successfully creating an instance of a JIG player session. contains the token
     #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     #[serde(rename_all = "camelCase")]
     pub struct PlayerSessionInstanceResponse {
         /// ID of the JIG that the session is for
@@ -447,6 +637,7 @@ pub mod instance {
 
     /// Request to complete a player session for a JIG.
     #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     #[serde(rename_all = "camelCase")]
     pub struct PlayerSessionInstanceCompleteRequest {
         /// Token that will be passed to confirm a JIG was played all the way through

@@ -7,7 +7,7 @@ use crate::{
             user::{
                 UserImageCreatePath, UserImageCreateRequest, UserImageDeletePath, UserImageGetPath,
                 UserImageListPath, UserImageListQuery, UserImageListResponse, UserImageResponse,
-                UserImageUploadPath,
+                UserImageUploadPath, UserImageUsesPath, UserImageUsesResponse,
             },
             ImageId,
         },
@@ -65,13 +65,24 @@ impl ApiEndpoint for Upload {
     const METHOD: Method = Method::Put;
 }
 
-/// Delete an image from the user library.
+/// Where an image of the user library is used.
 ///
 /// # Errors
-/// * [`NotFound`](http::StatusCode::NOT_FOUND) if the image with the requested ID is not found for the user.
-/// Note that it will still return NOT_FOUND if an user image with the ID exists but is not owner by the
-/// requesting user.
-/// * TODO other errors here...
+/// * [`NotFound`](http::StatusCode::NOT_FOUND) if the user has no such image.
+pub struct Uses;
+impl ApiEndpoint for Uses {
+    type Path = UserImageUsesPath;
+    type Req = ();
+    type Res = UserImageUsesResponse;
+    type Err = EmptyError;
+    const METHOD: Method = Method::Get;
+}
+
+/// Delete an image from the user library, with its files.
+///
+/// # Errors
+/// * [`NotFound`](http::StatusCode::NOT_FOUND) if the user has no such image.
+/// * [`Conflict`](http::StatusCode::CONFLICT) if it's used anywhere: see [`Uses`].
 pub struct Delete;
 impl ApiEndpoint for Delete {
     type Path = UserImageDeletePath;

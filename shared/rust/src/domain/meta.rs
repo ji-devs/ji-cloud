@@ -43,6 +43,7 @@ wrap_uuid! {
 
 wrap_uuid! {
     /// Wrapper type around [`Uuid`], represents [`Report::id`].
+    #[cfg_attr(feature = "ts", ts(rename = "MetaReportId"))]
     pub struct ReportId
 }
 
@@ -51,6 +52,7 @@ wrap_uuid! {
 /// This is used instead of UUIDs for image tags as they aren't created dynamically and
 /// a simple and consistent way to identify them is desired.
 #[derive(Copy, Clone, Eq, PartialEq, Serialize, Deserialize, Debug, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[cfg_attr(feature = "backend", derive(sqlx::Type))]
 #[cfg_attr(feature = "backend", sqlx(transparent))]
 pub struct ImageTagIndex(pub i16);
@@ -61,6 +63,7 @@ make_path_parts!(GetMetadataPath => "/v1/metadata");
 
 /// Represents an image style.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageStyle {
     /// The id of the image style.
     pub id: ImageStyleId,
@@ -77,6 +80,7 @@ pub struct ImageStyle {
 
 /// Represents an animation style.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AnimationStyle {
     /// The id of the animation style.
     pub id: AnimationStyleId,
@@ -93,6 +97,7 @@ pub struct AnimationStyle {
 
 /// Represents an image style.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PdfStyle {
     /// The id of the image style.
     pub id: ImageStyleId,
@@ -109,6 +114,7 @@ pub struct PdfStyle {
 
 /// Represents a age range.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AgeRange {
     /// The id of the age range.
     pub id: AgeRangeId,
@@ -128,6 +134,7 @@ pub struct AgeRange {
 
 /// Represents an affiliation.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Affiliation {
     /// The id of the affiliation.
     pub id: AffiliationId,
@@ -144,6 +151,7 @@ pub struct Affiliation {
 
 /// Represents an additional resource.
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ResourceType {
     /// The id of the additional resource.
     pub id: ResourceTypeId,
@@ -160,6 +168,7 @@ pub struct ResourceType {
 
 /// Represents a subject.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Subject {
     /// The id of the subject.
     pub id: SubjectId,
@@ -176,6 +185,7 @@ pub struct Subject {
 
 /// Represents a tag.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ImageTag {
     /// Index of the tag.
     pub index: ImageTagIndex,
@@ -192,6 +202,7 @@ pub struct ImageTag {
 
 /// Response for fetching all metadata.
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct MetadataResponse {
     /// All image styles the server has.
     pub image_styles: Vec<ImageStyle>,
@@ -220,6 +231,7 @@ pub struct MetadataResponse {
 
 /// Metadata kinds.
 #[derive(Copy, Clone, Eq, PartialEq, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum MetaKind {
     /// [`Affiliation`]
     Affiliation,
@@ -248,6 +260,7 @@ pub enum MetaKind {
 
 /// Representation of a Google autocomplete result
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GoogleLocation {
     /// Input text
     pub input: String,
@@ -257,6 +270,7 @@ pub struct GoogleLocation {
 
 /// Representation of a Google Place
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GooglePlace {
     /// List of address components
     pub address_components: Vec<GoogleAddressComponent>,
@@ -280,6 +294,7 @@ impl GooglePlace {
 
 /// Representation of a Google Address Component
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GoogleAddressComponent {
     /// Components long name
     pub long_name: String,
@@ -303,6 +318,7 @@ impl From<&GoogleAddressComponent> for String {
 
 /// Representation of common Google Address Types
 #[derive(Clone, Serialize, Eq, PartialEq, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum GoogleAddressType {
     /// Indicates an incorporated city or town political entity

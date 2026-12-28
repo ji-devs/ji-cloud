@@ -4,6 +4,7 @@ use crate::db::{
 };
 use actix_web::{
     error::{ErrorForbidden, ErrorInternalServerError},
+    http::header::{HeaderName, HeaderValue},
     web::{Data, Path},
     HttpRequest, HttpResponse,
 };
@@ -63,7 +64,6 @@ pub enum SpaPage {
     Classroom,
     Asset(ModuleAssetPageKind),
     Module(String, ModuleAssetPageKind),
-    Dev(String),
     LegacyJig,
 }
 
@@ -80,7 +80,6 @@ impl SpaPage {
             Self::Module(kind, page_kind) => {
                 Cow::Owned(format!("module/{}/{}", kind, page_kind.as_str()))
             }
-            Self::Dev(path) => Cow::Owned(format!("dev/{}", path)),
             Self::LegacyJig => Cow::Borrowed("legacy/play"),
         }
     }
@@ -92,12 +91,14 @@ struct SpaPageInfo {
     app_js: String,
     app_css: String,
     app_favicon: String,
-    app_custom_elements_js: String,
     metadata: Option<Metadata>,
     firebase: bool,
     google_maps_url: Option<String>,
     local_dev: bool,
     include_hubspot: bool,
+    /// Whether outside services may measure visits. Never on the students' pages, which show
+    /// children's names and open with a card's secret in the address.
+    tracking: bool,
     is_release: bool,
 }
 
@@ -109,24 +110,27 @@ pub struct Metadata {
     image_url: Option<String>,
 }
 
-/// Optional override for the base URL the app bundles load from, for a pages
-/// service that serves a different frontend build (e.g. from a prefix in the
-/// frontend bucket). Unset or empty means the target's own frontend URL.
-const ENV_FRONTEND_URL: &str = "PAGES_FRONTEND_URL";
-
-fn spa_bundle_url(settings: &RuntimeSettings, app: &str, path: &str) -> String {
-    match std::env::var(ENV_FRONTEND_URL) {
-        Ok(base) if !base.trim().is_empty() => {
-            format!("{}/{}/{}", base.trim().trim_end_matches('/'), app, path)
-        }
-        _ => settings.remote_target().spa_url(app, path),
-    }
-}
-
 fn spa_template(
     settings: &RuntimeSettings,
     spa: SpaPage,
     metadata: Option<Metadata>,
+) -> actix_web::Result<HttpResponse> {
+    let tracking = spa != SpaPage::Kids;
+    spa_template_with(settings, spa, metadata, tracking)
+}
+
+/// Whether a page plays a JIG that a student made. Only those are opened as a draft for a student:
+/// play codes always open the live copy.
+fn is_students_jig(req: &HttpRequest) -> bool {
+    let has = |wanted| req.query_string().split('&').any(|param| param == wanted);
+    has("is_student=true") && has("draft_or_live=draft")
+}
+
+fn spa_template_with(
+    settings: &RuntimeSettings,
+    spa: SpaPage,
+    metadata: Option<Metadata>,
+    tracking: bool,
 ) -> actix_web::Result<HttpResponse> {
     let google_maps_url = match spa {
         // todo: `Cow::borrowed` ('static)
@@ -137,19 +141,17 @@ fn spa_template(
     };
 
     let info = SpaPageInfo {
-        app_js: spa_bundle_url(settings, &spa.as_str(), "js/index.js"),
+        app_js: settings
+            .remote_target()
+            .spa_url(&*spa.as_str(), "js/index.js"),
         app_css: settings.remote_target().static_url("head.css"),
         app_favicon: settings.remote_target().static_url("favicon.ico"),
-        app_custom_elements_js: spa_bundle_url(
-            settings,
-            &spa.as_str(),
-            "elements/custom-elements.js",
-        ),
         metadata,
         firebase: matches!(spa, SpaPage::User),
         google_maps_url,
         local_dev: settings.is_local(),
         is_release: matches!(settings.remote_target(), RemoteTarget::Release),
+        tracking,
         include_hubspot: match spa {
             SpaPage::Asset(ModuleAssetPageKind::Play) => false,
             SpaPage::Module(_, _) => false,
@@ -177,6 +179,19 @@ pub async fn user_template(settings: Data<RuntimeSettings>) -> actix_web::Result
     spa_template(&settings, SpaPage::User, None)
 }
 
+/// Where a person lets an AI app into their account. No other page may show it in a frame, where
+/// they wouldn't see what they press.
+pub async fn connect_app_template(
+    settings: Data<RuntimeSettings>,
+) -> actix_web::Result<HttpResponse> {
+    let mut page = spa_template(&settings, SpaPage::User, None)?;
+    page.headers_mut().insert(
+        HeaderName::from_static("x-frame-options"),
+        HeaderValue::from_static("DENY"),
+    );
+    Ok(page)
+}
+
 pub async fn community_template(
     settings: Data<RuntimeSettings>,
 ) -> actix_web::Result<HttpResponse> {
@@ -185,6 +200,16 @@ pub async fn community_template(
 
 pub async fn kids_template(settings: Data<RuntimeSettings>) -> actix_web::Result<HttpResponse> {
     spa_template(&settings, SpaPage::Kids, None)
+}
+
+/// A student's JIG, for their family. The link's secret is after the `#`, so it isn't seen here.
+pub async fn family_template(settings: Data<RuntimeSettings>) -> actix_web::Result<HttpResponse> {
+    let mut page = spa_template(&settings, SpaPage::Kids, None)?;
+    page.headers_mut().insert(
+        HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex"),
+    );
+    Ok(page)
 }
 
 pub async fn classroom_template(
@@ -255,7 +280,12 @@ pub async fn asset_template(
         }
     }
 
-    spa_template(&settings, SpaPage::Asset(page_kind), metadata)
+    spa_template_with(
+        &settings,
+        SpaPage::Asset(page_kind),
+        metadata,
+        !is_students_jig(&req),
+    )
 }
 
 pub async fn legacy_template(
@@ -285,7 +315,12 @@ pub async fn module_template(
         ));
     }
 
-    spa_template(&settings, SpaPage::Module(module_kind, page_kind), None)
+    spa_template_with(
+        &settings,
+        SpaPage::Module(module_kind, page_kind),
+        None,
+        !is_students_jig(&req),
+    )
 }
 
 fn is_iframe(req: &HttpRequest) -> bool {
@@ -467,13 +502,6 @@ select exists(
         }
         AssetId::ResourceId(_) => Ok(false),
     }
-}
-
-pub async fn dev_template(
-    settings: Data<RuntimeSettings>,
-    path: Path<String>,
-) -> actix_web::Result<HttpResponse> {
-    spa_template(&settings, SpaPage::Dev(path.into_inner()), None)
 }
 
 async fn load_asset_spa_metadata(

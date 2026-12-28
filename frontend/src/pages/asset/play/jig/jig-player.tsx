@@ -1,0 +1,220 @@
+// The JIG player: one module at a time in a frame, with the bars, indicators, popups and sidebar around it
+// (frontend/apps/crates/entry/asset/play/src/jig/dom.rs).
+//
+// Owns: the page element, the window listeners and the parts' order. What happens is jig/actions, what shows is
+// jig/view. Consumers: pages/asset/play/router. Cases: jig-player.test.tsx.
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
+import type { JigId, JigPlayerOptions, ModuleId } from "../../../../contract/index";
+import { isRtl } from "../../../../lib/direction";
+import { isInIframe, useIframeListener } from "../../../../lib/iframe";
+import { keyEventFromDom } from "../../../../lib/keyboard";
+import { onCapture, onWindowCapture } from "../../../../lib/listen";
+import { emitted, routedEffect, routedMemo, routedOnCleanup } from "../../../../lib/routed";
+import { MainEmpty } from "../../../../ui/main-empty/main-empty";
+import {
+  disposePlayer,
+  dropAssistAudio,
+  loadData,
+  menuOfOpenModule,
+  navigateBackOrHandle,
+  navigateForwardOrHandle,
+  navigateFromKeyboardEvent,
+  offerAssist,
+  onModuleMessage,
+  playsBetween,
+  setTimerPaused,
+  skipsIndex,
+  toggleBackgroundAudio,
+  togglePaused,
+} from "./actions";
+import { browserEnv } from "./browser-env";
+import { DoneDialog } from "./done-dialog";
+import type { JigPlayerEnv } from "./env";
+import { FullScreenButton } from "./full-screen-button";
+import { JigPlayBackgroundMusic } from "./jig-play-background-music";
+import { JigPlayLanding } from "./jig-play-landing";
+import { JigPlayMoveButton } from "./jig-play-move-button";
+import { JigPlayPlayPause } from "./jig-play-play-pause";
+import { JigPlayPointsIndicator } from "./jig-play-points-indicator";
+import { JigPlayProgressBar } from "./jig-play-progress-bar";
+import { LoginDialog } from "./login-dialog";
+import { ModuleAssist } from "./module-assist";
+import { ModuleFrame } from "./module-frame";
+import { Sidebar } from "./sidebar/sidebar";
+import { createJigPlayerState, type JigPlayerState } from "./state";
+import { TimeIndicator } from "./time-indicator";
+import { TimeUpDialog } from "./time-up-dialog";
+import { isLegacyModule, isModuleValid, openModuleHasScoring, progressPercent } from "./view";
+
+const STR_EMPTY = "Oops! Looks like you have some empty content in your deck!";
+const STR_LOAD_FAILED = "We couldn’t open this JIG. Please check your connection and the link, and try again.";
+
+export interface JigPlayerProps {
+  /** Every prop is read once: the router makes a new player for another URL. */
+  jigId: JigId;
+  /** The module to open first; null for the first of the JIG. */
+  moduleId: ModuleId | null;
+  options: JigPlayerOptions;
+  /** For tests. */
+  env?: JigPlayerEnv | undefined;
+}
+
+export function JigPlayer(props: JigPlayerProps): JSX.Element {
+  const state = createJigPlayerState(props.jigId, props.moduleId, props.options, props.env ?? browserEnv);
+  loadData(state);
+  routedOnCleanup(() => disposePlayer(state));
+  followState(state);
+  listenToWindow(state);
+
+  // Both are new values whenever the JIG or the open module is set, also to the same one: the frame and the points
+  // indicator are then made again, which starts the module again.
+  const frame = routedMemo(() => ({
+    isValid: !state.loadFailed.signal() && isModuleValid(state.jig.signal(), state.activeModule.signal()),
+  }));
+  const pointsIndicator = routedMemo(() => {
+    if (!state.scoring.signal()) return undefined;
+    state.jig.signal();
+    state.activeModule.signal();
+    return {};
+  });
+  const done = routedMemo(() => (state.done.signal() ? { isDone: true } : undefined));
+  const isTimeUp = routedMemo(() => state.timer.signal()?.time.signal() === 0 && !state.done.signal());
+  const progress = routedMemo(() => {
+    state.assessReviewVersion.signal();
+    const jig = state.jig.signal();
+    if (state.done.signal()) return 100;
+    return jig === null ? 0 : progressPercent(jig.jigData.modules.length, state.activeModule.signal(), (at) => skipsIndex(state, at));
+  });
+  const showsBack = routedMemo(() => {
+    state.assessReviewVersion.signal();
+    return state.jig.signal() !== null && (menuOfOpenModule(state) !== undefined || playsBetween(state, 0, state.activeModule.signal() ?? 0));
+  });
+
+  return (
+    <JigPlayLanding
+      rtl={isRtl(state.direction.signal())}
+      paused={state.paused.signal()}
+      isLegacy={isLegacyModule(state.jig.signal(), state.activeModule.signal())}
+      inIframe={isInIframe()}
+      sidebar={
+        <Show when={!state.isStudent}>
+          <Sidebar player={state} />
+        </Show>
+      }
+      indicators={
+        <>
+          <Show when={state.scoring.signal()}>
+            <div style={{ display: "contents" }}>
+              <Show when={emitted(pointsIndicator)} keyed>
+                {(_indicator) => <JigPlayPointsIndicator hidden={!openModuleHasScoring(state)} value={state.points.signal() * 100} />}
+              </Show>
+            </div>
+          </Show>
+          <Show when={state.timer.signal()} keyed>
+            {(timer) => <TimeIndicator timer={timer} />}
+          </Show>
+        </>
+      }
+      fullScreen={
+        <Show when={document.fullscreenEnabled}>
+          <FullScreenButton state={state} />
+        </Show>
+      }
+      background={
+        <Show when={(state.jig.signal()?.jigData.audioBackground ?? null) !== null}>
+          <JigPlayBackgroundMusic playing={state.bgAudioPlaying.signal()} host={{ ref: onCapture("click", () => toggleBackgroundAudio(state)) }} />
+        </Show>
+      }
+      message={
+        <Show when={emitted(frame)?.isValid === false}>
+          <MainEmpty message={state.loadFailed.signal() ? STR_LOAD_FAILED : STR_EMPTY} host={{ "data-slot": "message" }} />
+        </Show>
+      }
+      iframe={
+        <Show when={emitted(frame)} keyed>
+          {({ isValid }) => (
+            <Show when={isValid}>
+              <ModuleFrame state={state} />
+            </Show>
+          )}
+        </Show>
+      }
+      moduleAssist={
+        <Show when={state.moduleAssist.signal()} keyed>
+          {(assist) => <ModuleAssist state={state} assist={assist} />}
+        </Show>
+      }
+      playPauseButton={
+        <JigPlayPlayPause mode={state.paused.signal() ? "play" : "pause"} host={{ ref: onCapture("click", () => togglePaused(state)) }} />
+      }
+      back={
+        <JigPlayMoveButton
+          kind="back"
+          host={{ style: { display: emitted(showsBack) === true ? undefined : "none" }, ref: onCapture("click", () => navigateBackOrHandle(state)) }}
+        />
+      }
+      progress={<JigPlayProgressBar percent={emitted(progress)} />}
+      forward={<JigPlayMoveButton kind="forward" testId="player.forward" host={{ ref: onCapture("click", () => navigateForwardOrHandle(state)) }} />}
+      dialog={
+        <>
+          <Show when={emitted(done)} keyed>
+            {(_done) => <DoneDialog state={state} />}
+          </Show>
+          <Show when={emitted(isTimeUp) === true}>
+            <TimeUpDialog state={state} />
+          </Show>
+          <Show when={state.loginPopupShown.signal()}>
+            <LoginDialog />
+          </Show>
+        </>
+      }
+    />
+  );
+}
+
+/** What follows from a change of the state without being shown. The order is the order the changes take effect in. */
+function followState(state: JigPlayerState): void {
+  routedEffect(
+    () => state.jig.signal(),
+    (jig) => {
+      if (jig === null) return;
+      // External contract: the event and property names are read in the analytics.
+      state.env.trackEvent("Jig Play", {
+        [state.isStudent ? "IsStudent" : "IsTeacher"]: "Yes",
+        "Jig ID": jig.id,
+        "Jig Name": jig.jigData.displayName,
+      });
+    },
+  );
+  routedEffect(
+    () => state.activeModule.signal(),
+    () => {
+      state.started.setNeq(false);
+      state.moduleAssist.set(null);
+      state.moduleAssistVisible.setNeq(false);
+    },
+  );
+  const started = routedMemo(() => state.started.signal());
+  routedEffect(
+    // The assist opens once the module has started, and for every new assist. A timer that starts later does not open
+    // it again.
+    () => ({ assist: state.moduleAssist.signal(), started: started() }),
+    (now) => {
+      if (now.started && now.assist !== null) offerAssist(state);
+      // It only ever opens here. Closing it here would race with the pause button.
+      else dropAssistAudio(state);
+    },
+  );
+  routedEffect(
+    () => state.done.signal(),
+    (isDone) => {
+      if (isDone) setTimerPaused(state, true);
+    },
+  );
+}
+
+function listenToWindow(state: JigPlayerState): void {
+  useIframeListener("jig-player", () => state.iframe, (message) => onModuleMessage(state, message));
+  onWindowCapture("keyup", (event) => navigateFromKeyboardEvent(state, keyEventFromDom(event)));
+}

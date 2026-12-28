@@ -7,7 +7,7 @@ use futures::try_join;
 use shared::{
     api::{endpoints::user, ApiEndpoint},
     domain::{
-        asset::DraftOrLive,
+        asset::{DraftOrLive, PrivacyLevel},
         jig::JigBrowseResponse,
         playlist::PlaylistBrowseResponse,
         user::{
@@ -133,6 +133,16 @@ pub async fn browse(
     }))
 }
 
+/// What a profile page lists: only what's public, except to the person whose profile it is.
+/// Unlisted JIGs and playlists, which the site calls "Private", open with a link.
+fn listed_privacy(owner: UserId, visitor: Option<UserId>) -> Vec<PrivacyLevel> {
+    if visitor == Some(owner) {
+        Vec::new()
+    } else {
+        vec![PrivacyLevel::Public]
+    }
+}
+
 /// Get a Public Users Jigs
 pub async fn browse_user_jigs(
     db: Data<PgPool>,
@@ -151,13 +161,14 @@ pub async fn browse_user_jigs(
         .await
         .map_err(|e| error::NotFound::InternalServerError(e))?;
 
-    let privacy_level = vec![];
+    let privacy_level = listed_privacy(user_id, claim_id);
     let resource_types = vec![];
 
     let browse_future = db::jig::browse(
         &db,
         Some(user_id),
         Some(DraftOrLive::Live),
+        None,
         privacy_level.to_owned(),
         Some(false),
         query.page.unwrap_or(0) as i32,
@@ -165,6 +176,7 @@ pub async fn browse_user_jigs(
         resource_types.to_owned(),
         None,
         claim_id,
+        None,
     );
 
     let total_count_future = db::jig::filtered_count(
@@ -173,7 +185,10 @@ pub async fn browse_user_jigs(
         Some(false),
         Some(user_id),
         Some(DraftOrLive::Live),
+        None,
         resource_types.to_owned(),
+        claim_id,
+        None,
     );
 
     let (jigs, (total_count, count)) = try_join!(browse_future, total_count_future,)?;
@@ -237,7 +252,7 @@ pub async fn browse_user_playlists(
 
     let claim_id = get_user_id(&auth);
 
-    let privacy_level = vec![];
+    let privacy_level = listed_privacy(user_id, claim_id);
     let resource_types = vec![];
 
     let page_limit = page_limit(query.page_limit)
@@ -248,10 +263,12 @@ pub async fn browse_user_playlists(
         &db,
         Some(user_id),
         Some(DraftOrLive::Live),
+        None,
         privacy_level.to_owned(),
         query.page.unwrap_or(0) as i32,
         page_limit,
         resource_types.to_owned(),
+        None,
         claim_id,
     );
 
@@ -260,6 +277,7 @@ pub async fn browse_user_playlists(
         privacy_level.to_owned(),
         Some(user_id),
         Some(DraftOrLive::Live),
+        None,
         resource_types.to_owned(),
     );
 

@@ -1,0 +1,33 @@
+@layer host, slotted;
+
+@layer slotted {
+  .form > [data-slot="select"] {
+    border: solid 2px var(--dark-blue-1);
+    width: 250px;
+    border-radius: 16px 0 0 16px;
+    font-size: 16px;
+    color: var(--dark-gray-6);
+    padding: 0 16px;
+  }
+  .form > [data-slot="select"]:focus {
+    border-color: var(--dark-blue-3);
+    outline: 0;
+  }
+  .form > [data-slot="button"] {
+    background-color: var(--dark-blue-1);
+    color: #ffffff;
+    border: 0;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 0 16px 16px 0;
+    cursor: pointer;
+    width: 100px;
+  }
+  .form > [data-slot="button"]:active {
+    background-color: var(--dark-blue-3);
+  }
+}
+.form {
+  display: flex;
+  height: 40px;
+}

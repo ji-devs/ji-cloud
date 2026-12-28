@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "user.UserLookup",
+  "query": "name=ana",
+  "type": "UserLookupQuery",
+  "value": {
+    "name": "ana"
+  }
+}

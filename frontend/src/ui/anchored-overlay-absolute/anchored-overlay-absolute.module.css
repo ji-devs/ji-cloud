@@ -1,0 +1,54 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: relative;
+    display: inline-block;
+  }
+}
+
+.overlay {
+  display: none;
+  position: absolute;
+  background-color: #ffffff;
+  z-index: 1;
+}
+.host[data-open] > .overlay {
+  display: block;
+}
+.host[data-position-y="top-out"] > .overlay {
+  bottom: 100%;
+}
+.host[data-position-y="top-in"] > .overlay {
+  top: 0;
+}
+.host[data-position-y="bottom-out"] > .overlay {
+  top: 100%;
+}
+.host[data-position-y="bottom-in"] > .overlay {
+  bottom: 0;
+}
+.host[data-position-y="center"] > .overlay {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.host[data-position-x="right-out"] > .overlay {
+  left: 100%;
+}
+.host[data-position-x="right-in"] > .overlay {
+  right: 0;
+}
+.host[data-position-x="left-out"] > .overlay {
+  right: 100%;
+}
+.host[data-position-x="left-in"] > .overlay {
+  left: 0;
+}
+.host[data-position-x="center"] > .overlay {
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* only one transform applies when both axes are centred */
+.host[data-position-y="center"][data-position-x="center"] > .overlay {
+  transform: translate(-50%, -50%);
+}

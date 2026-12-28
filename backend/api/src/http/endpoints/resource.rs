@@ -194,6 +194,7 @@ async fn browse(
         db.as_ref(),
         author_id,
         query.draft_or_live,
+        query.is_published,
         privacy_level.to_owned(),
         blocked,
         query.page.unwrap_or(0) as i32,
@@ -209,6 +210,7 @@ async fn browse(
         blocked,
         author_id,
         query.draft_or_live,
+        query.is_published,
         resource_types.to_owned(),
     );
 
@@ -528,7 +530,7 @@ async fn auth_claims(
             return Ok((author_id, Some(user_id), privacy, blocked));
         } else {
             if is_admin {
-                return Ok((None, Some(user_id), privacy_level, None));
+                return Ok((None, Some(user_id), privacy_level, blocked));
             } else {
                 return Ok((None, Some(user_id), vec![PrivacyLevel::Public], Some(false)));
             }
@@ -609,10 +611,6 @@ pub fn configure(cfg: &mut ServiceConfig) {
     .route(
         <resource::Liked as ApiEndpoint>::Path::PATH,
         resource::Liked::METHOD.route().to(liked),
-    )
-    .route(
-        <resource::Unlike as ApiEndpoint>::Path::PATH,
-        resource::Unlike::METHOD.route().to(unlike),
     )
     .route(
         <resource::ListLiked as ApiEndpoint>::Path::PATH,

@@ -8,20 +8,18 @@ The day-to-day workflow for the API (`backend/api`) and the pages server (`backe
 === "API"
 
     ```sh
-    cd backend/api
-    cargo make dev
+    task api:dev
     ```
 
-    Watches `backend/api`, `backend/ji_core` and `shared/rust`, and restarts on port 8080. `cargo make dev-proxy` does the same against the sandbox database, through the [proxy](../getting-started/database.md#sandbox-or-release-through-the-proxy).
+    From the repo root. Watches `backend/api`, `backend/ji_core` and `shared/rust`, and restarts on port 8080. `task api:dev-proxy` does the same against the sandbox database, through the [proxy](../getting-started/database.md#sandbox-or-release-through-the-proxy).
 
 === "Pages server"
 
     ```sh
-    cd backend/pages
-    cargo make dev-noquiet
+    task pages:dev
     ```
 
-    The same watching, also on port 8080, so run it when the API isn't running. Or use `cargo run -- local`, which listens on `LOCAL_PAGES_PORT`.
+    From the repo root. The same watching, also on port 8080, so run it when the API isn't running. Or use `cargo run -- local`, which listens on `LOCAL_PAGES_PORT`.
 
 The first argument to the server chooses its target: `local`, `sandbox` or `release`.
 
@@ -45,7 +43,7 @@ The first argument to the server chooses its target: `local`, `sandbox` or `rele
 
 ## Run the tests
 
-The API tests need a Postgres (`DATABASE_URL`) and use [insta](https://insta.rs) snapshots. `cargo insta review` updates the snapshots, and `backend/api/README.md` has the details.
+`task api:test` runs the API tests. They need a Postgres (`DATABASE_URL`) and use [insta](https://insta.rs) snapshots. `cargo insta review` updates the snapshots, and `backend/api/README.md` has the details.
 
 !!! note
     CI doesn't run the tests at the moment.

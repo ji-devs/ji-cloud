@@ -64,6 +64,7 @@ impl Into<actix_web::Error> for Update {
 }
 
 pub enum Register {
+    InvalidEmail,
     InternalServerError(anyhow::Error),
     Username(Username),
     VerifyEmail(VerifyEmail),
@@ -80,6 +81,11 @@ impl Into<actix_web::Error> for Register {
     fn into(self) -> actix_web::Error {
         match self {
             Self::InternalServerError(e) => ise(e),
+            Self::InvalidEmail => BasicError::with_message(
+                StatusCode::BAD_REQUEST,
+                "Invalid email address".to_owned(),
+            )
+            .into(),
             Self::Username(Username::Empty) => BasicError::with_message(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "No username was provided".to_owned(),

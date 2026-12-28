@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect jig.id, draft.display_name, jig.published_at is not null as \"is_published!\",\n       coalesce(draft.updated_at, draft.created_at) as \"last_edited!\",\n       (select count(*) from jig_data_module where jig_data_id = draft.id) as \"module_count!\"\nfrom jig join jig_data draft on draft.id = jig.draft_id\nwhere author_id = $1 and not gated and strpos(lower(draft.display_name), lower($2)) > 0\norder by coalesce(draft.updated_at, draft.created_at) desc, jig.id\nlimit $3 offset $4\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "jig_data",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "is_published!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "last_edited!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "module_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "71d2a097346277b960c3f8fe2992d1242ba2ae4a7fdb18a34a2c7bc222a1c1a6"
+}

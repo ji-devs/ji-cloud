@@ -1,0 +1,51 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    max-width: 664px;
+    margin: 0 auto;
+    padding-bottom: 24px;
+    display: block;
+  }
+}
+
+.title {
+  margin: 44px 0;
+  text-align: center;
+  color: var(--dark-blue-4);
+  font-size: 28px;
+  font-weight: 900;
+}
+.item {
+  border-bottom: var(--light-gray-2) 1px solid;
+}
+.question {
+  font-size: 18px;
+  color: var(--dark-gray-6);
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  cursor: pointer;
+}
+/* The arrow that Safari draws. */
+.question::-webkit-details-marker {
+  display: none;
+}
+.icon {
+  text-align: center;
+  rotate: 0deg;
+  transition: rotate 0.2s;
+}
+.item[open] .icon {
+  rotate: 90deg;
+}
+.answer {
+  grid-column: 2;
+  margin: 0;
+  margin-left: 64px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--dark-gray-6);
+}

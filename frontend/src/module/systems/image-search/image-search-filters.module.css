@@ -1,0 +1,46 @@
+@layer host, slotted;
+
+.button {
+  font-family: Poppins;
+  font-weight: 500;
+  font-stretch: normal;
+  font-style: normal;
+  border: 0;
+  padding: 0;
+  background-color: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  column-gap: 8px;
+  font-size: 14px;
+  min-height: 30px;
+}
+.caret {
+  transition: transform 0.2s;
+}
+.caretOpen {
+  transform: rotate(180deg);
+}
+.overlay {
+  width: 235px;
+}
+.section {
+  padding: 16px;
+  display: grid;
+  row-gap: 10px;
+}
+.styleSection {
+  padding: 16px 2px;
+}
+.styleSection .title {
+  padding: 0 14px;
+}
+.notLast {
+  border-bottom: solid 1px var(--light-gray-1);
+}
+.title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--main-blue);
+  margin: 0;
+}

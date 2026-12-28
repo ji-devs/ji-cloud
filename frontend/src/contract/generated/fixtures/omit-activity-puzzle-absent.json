@@ -1,0 +1,41 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "fly_back_to_origin": true,
+    "items": [
+      {
+        "audio_filename": "text",
+        "hotspot": {
+          "shape": {
+            "Rect": [
+              1.5,
+              1.5
+            ]
+          },
+          "transform_matrix": [
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      }
+    ],
+    "show_hints": true,
+    "show_preview": true,
+    "theme": "regular"
+  }
+}

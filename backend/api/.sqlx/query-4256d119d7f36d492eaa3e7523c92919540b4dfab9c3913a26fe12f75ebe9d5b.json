@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate connected_app set last_used_at = now()\nfrom \"user\"\nwhere connected_app.id = $1 and refresh_hash is not null\n  and \"user\".id = user_id and not \"user\".blocked\nreturning user_id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "connected_app",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4256d119d7f36d492eaa3e7523c92919540b4dfab9c3913a26fe12f75ebe9d5b"
+}

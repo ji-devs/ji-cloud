@@ -1,0 +1,77 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    min-height: 100dvh;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+  }
+}
+
+.widthHolder {
+  max-width: 1400px;
+  margin: auto;
+}
+.header {
+  background-color: #f2777f;
+}
+.headerHolder {
+  display: grid;
+  justify-content: center;
+  padding: 30px 24px;
+  row-gap: 30px;
+}
+@media (min-width: 1024px) {
+  .headerHolder {
+    row-gap: 0;
+    justify-content: space-between;
+    grid-template-columns: auto auto;
+  }
+}
+
+@layer slotted {
+  .headerHolder > [data-slot="title"] {
+    margin: 0;
+    color: #fed758;
+    font-weight: 900;
+    font-size: 32px;
+    align-self: start;
+    justify-self: start;
+    text-decoration: none;
+    text-align: center;
+  }
+  @media (min-width: 1024px) {
+    .headerHolder > [data-slot="title"] {
+      text-align: left;
+    }
+  }
+  .headerHolder > [data-slot="nav"] {
+    display: flex;
+    justify-content: center;
+    column-gap: 16px;
+  }
+}
+
+.main {
+  padding: 30px 24px;
+  background-color: #fff6d9;
+}
+.pincus {
+  display: grid;
+  justify-items: center;
+  margin-top: 60px;
+  row-gap: 24px;
+}
+.pincusTitle {
+  font-size: 16px;
+  font-weight: normal;
+  color: #383838;
+}
+.pincusLink {
+  width: min(100%, 312px);
+  min-width: 0;
+}
+.pincusLogo {
+  display: block;
+  width: 100%;
+}

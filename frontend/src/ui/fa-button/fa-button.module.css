@@ -1,0 +1,19 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    cursor: pointer;
+  }
+  .host[data-disabled] {
+    pointer-events: none;
+  }
+}
+
+.button {
+  all: unset;
+}
+.button:focus-visible {
+  outline: solid 2px var(--dark-blue-3);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

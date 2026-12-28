@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect image_upload.kind as \"kind: ImageFileKind\"\nfrom image_metadata\njoin image_upload on image_upload.image_id = image_metadata.id\nwhere image_metadata.id = $1 and image_upload.processing_result is true\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind: ImageFileKind",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "image_upload",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8904ff0d29f13d0d5b1db486547e48528fcdb8db637dd10d3954d3a98a4e7d20"
+}

@@ -24,11 +24,14 @@ pub use service::{ServiceError, ServiceKindError};
 
 /// An `extra` error type that represents "no extension"
 #[derive(Serialize, Deserialize, Debug, Default, thiserror::Error)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(type = "{ [key in string]?: unknown }"))]
 #[error("EmptyError")]
 pub struct EmptyError {}
 
 /// Metadata associated with this operation could not be found.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct MetadataNotFound {
     /// The (Optional) id of the item.
     pub id: Option<uuid::Uuid>,
@@ -107,6 +110,7 @@ where
 
 #[allow(missing_docs)]
 #[derive(Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
 pub enum ApiError<T> {
     ApiError(T),

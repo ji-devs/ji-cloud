@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate tracing_glyph set strokes = $3, lane_width = $4\nwhere alphabet_id = $1 and idx = $2\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Jsonb",
+        "Float4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5a90c3a81feb5d5227ce559f4f650d537f9d92ca29654595ab8ee7c8ba9ecdd1"
+}

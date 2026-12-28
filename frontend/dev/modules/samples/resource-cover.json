@@ -1,0 +1,105 @@
+[
+ {
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "base": {
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "theme": "Chalkboard",
+   "backgrounds": {
+    "layer_1": {
+     "Image": {
+      "id": "00000000-0000-4000-8000-0000000000d4",
+      "lib": "Global",
+      "kind": "png"
+     }
+    },
+    "layer_2": {
+     "Color": {
+      "r": 10,
+      "g": 120,
+      "b": 200,
+      "a": 128
+     }
+    }
+   },
+   "stickers": [
+    {
+     "Text": {
+      "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"My cover\",\"element\":\"H1\"}]}]}",
+      "transform": {
+       "translation": [
+        0,
+        -0.2,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "hover_animation": null,
+      "hidden": null
+     }
+    },
+    {
+     "Sprite": {
+      "image": {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "lib": "Global",
+       "kind": "png"
+      },
+      "transform": {
+       "translation": [
+        0.2,
+        0.2,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "effects": [],
+      "flip_horizontal": false,
+      "flip_vertical": false,
+      "hover_animation": null,
+      "hidden": null
+     }
+    }
+   ]
+  }
+ }
+]

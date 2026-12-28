@@ -2,7 +2,7 @@ use crate::translate::translate_text;
 use anyhow::Context;
 use serde_json::value::Value;
 use shared::domain::jig::codes::JigCode;
-use shared::domain::jig::{AdminJigExport, JigUpdateAdminDataRequest};
+use shared::domain::jig::{AdminJigExport, AssessReviewSettings, JigUpdateAdminDataRequest};
 use shared::domain::module::StableModuleId;
 use shared::domain::playlist::{PlaylistAdminData, PlaylistRating};
 use shared::domain::{
@@ -23,16 +23,20 @@ use std::collections::HashMap;
 use tracing::{instrument, Instrument};
 use uuid::Uuid;
 
+use self::access::{Access, JigPass};
 use crate::error;
 
+pub(crate) mod access;
 pub(crate) mod additional_resource;
+pub(crate) mod assess_review;
 pub(crate) mod codes;
 pub(crate) mod curation;
+mod links;
 pub(crate) mod module;
 pub(crate) mod report;
 
 /// Serialize quota checks with the write so concurrent requests cannot exceed the limit.
-async fn within_jig_limit(
+pub(super) async fn within_jig_limit(
     txn: &mut PgConnection,
     user_id: UserId,
     publishing: Option<JigId>,
@@ -221,7 +225,13 @@ pub async fn get_one(
     id: JigId,
     draft_or_live: DraftOrLive,
     user_id: Option<UserId>,
+    pass: Option<&JigPass>,
 ) -> anyhow::Result<Option<JigResponse>> {
+    let access = access::access(pool, id, draft_or_live, pass).await?;
+    if access == Access::Refused {
+        return Ok(None);
+    }
+
     let res = sqlx::query!( //language=SQL
         r#"
 with cte as (
@@ -260,6 +270,7 @@ select cte.jig_id                                          as "jig_id: JigId",
         language,
         description,
         translated_description                              as "translated_description!: Json<HashMap<String, String>>",
+        assess_review                                      as "assess_review: Json<AssessReviewSettings>",
         direction                                           as "direction: TextDirection",
         scoring,
         drag_assist,
@@ -293,6 +304,15 @@ select cte.jig_id                                          as "jig_id: JigId",
                             coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),
                             coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)
                         ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
+                    when kind = 6 then
+                        coalesce(jsonb_array_length(contents->'content'->'items'), 0) * 2
+                    when kind = 8 then
+                        coalesce(jsonb_array_length(
+                            case contents->'content'->>'mode'
+                                when 'Crossword' then contents->'content'->'crossword'->'entries'
+                                else contents->'content'->'words'
+                            end
+                        ), 0) * 2
                     when kind = 9 then
                         coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
                     when kind = 10 then
@@ -399,6 +419,7 @@ from jig_data
             other_keywords: row.other_keywords,
             translated_keywords: row.translated_keywords,
             translated_description: row.translated_description.0,
+            assess_review: row.assess_review.map(|it| it.0),
         },
         admin_data: JigAdminData {
             rating: row.rating,
@@ -414,7 +435,36 @@ from jig_data
         matched_activity: None,
     });
 
-    Ok(jig)
+    // A student's JIG has the teacher as its author, which the family isn't told
+    Ok(match access {
+        Access::Student => jig.map(|jig| JigResponse {
+            creator_id: None,
+            author_id: None,
+            author_name: None,
+            ..jig
+        }),
+        _ => jig,
+    })
+}
+
+/// The published JIGs with exactly this name, whatever its capital letters.
+#[instrument(skip_all)]
+pub async fn ids_with_name(db: &PgPool, name: &str) -> sqlx::Result<Vec<JigId>> {
+    sqlx::query_scalar!(
+        //language=SQL
+        r#"
+select jig.id as "id!: JigId"
+from jig
+         inner join jig_data on live_id = jig_data.id
+where lower(btrim(display_name)) = lower(btrim($1))
+  and published_at is not null
+order by played_count desc
+limit 20
+        "#,
+        name
+    )
+    .fetch_all(db)
+    .await
 }
 
 #[instrument(skip(db))]
@@ -455,6 +505,7 @@ from jig
          inner join unnest($1::uuid[])
     with ordinality t(id, ord) using (id)
     inner join jig_admin_data "admin" on admin.jig_id = jig.id
+    where not jig.gated
     order by ord asc
     "#,
         &ids.iter().map(|i| i.0).collect::<Vec<Uuid>>(),
@@ -479,6 +530,7 @@ select id,
        language                                                                      as "language!",
        description                                                                   as "description!",
        translated_description                                                        as "translated_description!: Json<HashMap<String,String>>",
+       assess_review                                      as "assess_review: Json<AssessReviewSettings>",
        direction                                                                     as "direction!: TextDirection",
        scoring                                                                       as "scoring!",
        drag_assist                                                                   as "drag_assist!",
@@ -500,6 +552,15 @@ select id,
                             coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),
                             coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)
                         ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
+                    when kind = 6 then
+                        coalesce(jsonb_array_length(contents->'content'->'items'), 0) * 2
+                    when kind = 8 then
+                        coalesce(jsonb_array_length(
+                            case contents->'content'->>'mode'
+                                when 'Crossword' then contents->'content'->'crossword'->'entries'
+                                else contents->'content'->'words'
+                            end
+                        ), 0) * 2
                     when kind = 9 then
                         coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
                     when kind = 10 then
@@ -627,6 +688,7 @@ order by ord asc
                 other_keywords: jig_data_row.other_keywords,
                 translated_keywords: jig_data_row.translated_keywords,
                 translated_description: jig_data_row.translated_description.0,
+                assess_review: jig_data_row.assess_review.map(|it| it.0),
             },
             admin_data: JigAdminData {
                 rating: jig_row.rating,
@@ -653,6 +715,7 @@ pub async fn browse(
     db: &sqlx::Pool<sqlx::Postgres>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     privacy_level: Vec<PrivacyLevel>,
     blocked: Option<bool>,
     page: i32,
@@ -660,6 +723,7 @@ pub async fn browse(
     resource_types: Vec<Uuid>,
     order_by: Option<OrderBy>,
     user_id: Option<UserId>,
+    built_with_ai_creator: Option<bool>,
 ) -> sqlx::Result<Vec<JigResponse>> {
     let mut txn = db.begin().await?;
 
@@ -674,11 +738,14 @@ with cte as (
           inner join jig on (draft_id = jd.id or (live_id = jd.id and jd.last_synced_at is not null and published_at is not null))
           left join jig_admin_data "admin" on admin.jig_id = jig.id
           left join jig_data_additional_resource "resource" on jd.id = resource.jig_data_id
-    where (author_id = $1 or $1 is null)
+    where not jig.gated
+        and (author_id = $1 or $1 is null)
         and (jd.draft_or_live = $2 or $2 is null)
         and (blocked = $3 or $3 is null)
+        and ((published_at is not null) = $10 or $10 is null)
         and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
         and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
+        and (exists(select 1 from ai_creator_job job where job.jig_id = jig.id and job.user_id = $9) = $11 or $11 is null)
     group by updated_at, created_at, jig.published_at, admin.jig_id
     order by case when $6 = 0 then created_at
         when $6 = 1 then published_at
@@ -711,6 +778,7 @@ select jig.id                                              as "jig_id: JigId",
    language                                                                      as "language!",
    description                                                                   as "description!",
    translated_description                                                        as "translated_description!: Json<HashMap<String,String>>",
+   assess_review                                      as "assess_review: Json<AssessReviewSettings>",
    direction                                                                     as "direction!: TextDirection",
    scoring                                                                       as "scoring!",
    drag_assist                                                                   as "drag_assist!",
@@ -733,6 +801,15 @@ select jig.id                                              as "jig_id: JigId",
                         coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),
                         coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)
                     ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
+                when kind = 6 then
+                    coalesce(jsonb_array_length(contents->'content'->'items'), 0) * 2
+                when kind = 8 then
+                    coalesce(jsonb_array_length(
+                        case contents->'content'->>'mode'
+                            when 'Crossword' then contents->'content'->'crossword'->'entries'
+                            else contents->'content'->'words'
+                        end
+                    ), 0) * 2
                 when kind = 9 then
                     coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
                 when kind = 10 then
@@ -792,8 +869,10 @@ limit $8
     order_by.map(|it| it as i32),
     page,
     page_limit as i32,
-    user_id.map(|x| x.0)
-)
+    user_id.map(|x| x.0),
+        is_published,
+        built_with_ai_creator,
+    )
     .fetch_all(&mut *txn)
     .instrument(tracing::info_span!("query jig_data"))
     .await?;
@@ -881,6 +960,7 @@ limit $8
                 other_keywords: jig_data_row.other_keywords,
                 translated_keywords: jig_data_row.translated_keywords,
                 translated_description: jig_data_row.translated_description.0,
+                assess_review: jig_data_row.assess_review.map(|it| it.0),
             },
             admin_data: JigAdminData {
                 rating: jig_data_row.rating,
@@ -1128,7 +1208,7 @@ pub async fn publish_draft_to_live(db: &PgPool, jig_id: JigId) -> Result<(), err
 
     // Lock after `within_jig_limit` (which locks the author's row) to keep the
     // user-then-JIG lock order.
-    lock_for_publish(&mut txn, jig_id.0).await?;
+    lock(&mut txn, jig_id.0).await?;
 
     let (draft_id, live_id) = get_draft_and_live_ids(&mut *txn, jig_id)
         .await
@@ -1256,7 +1336,10 @@ pub async fn filtered_count(
     blocked: Option<bool>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     resource_types: Vec<Uuid>,
+    user_id: Option<UserId>,
+    built_with_ai_creator: Option<bool>,
 ) -> sqlx::Result<(u64, u64)> {
     let privacy_level: Vec<i16> = privacy_level.iter().map(|x| *x as i16).collect();
 
@@ -1269,11 +1352,14 @@ pub async fn filtered_count(
                   inner join jig on (draft_id = jd.id or (live_id = jd.id and jd.last_synced_at is not null and published_at is not null))
                   left join jig_admin_data "admin" on admin.jig_id = jig.id
                   left join jig_data_additional_resource "resource" on jd.id = resource.jig_data_id
-            where (jd.draft_or_live = $1 or $1 is null)
+            where not jig.gated
+                and (jd.draft_or_live = $1 or $1 is null)
                 and (author_id = $2 or $2 is null)
                 and (blocked = $3 or $3 is null)
+                and ((published_at is not null) = $6 or $6 is null)
                 and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
                 and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
+                and (exists(select 1 from ai_creator_job job where job.jig_id = jig.id and job.user_id = $7) = $8 or $8 is null)
             group by updated_at, created_at, jig.published_at, admin.jig_id, jig_id
         )
             select count(*) as "count!" from unnest(array((select cte.array_agg[1] from cte))) with ordinality t(id
@@ -1283,7 +1369,10 @@ pub async fn filtered_count(
         author_id.map(|it| it.0),
         blocked,
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
+        user_id.map(|it| it.0),
+        built_with_ai_creator,
     )
     .fetch_one(db)
     .instrument(tracing::info_span!("count jig_data"))
@@ -1298,11 +1387,14 @@ pub async fn filtered_count(
                   inner join jig_data jd on (draft_id = jd.id or (live_id = jd.id and jd.last_synced_at is not null and published_at is not null))
                   left join jig_admin_data "admin" on admin.jig_id = jig.id
                   left join jig_data_additional_resource "resource" on jd.id = resource.jig_data_id
-            where (jd.draft_or_live = $1 or $1 is null)
+            where not jig.gated
+                and (jd.draft_or_live = $1 or $1 is null)
               and (author_id = $2 or $2 is null)
               and (blocked = $3 or $3 is null)
+              and ((published_at is not null) = $6 or $6 is null)
               and (jd.privacy_level = any($4) or $4 = array[]::smallint[])
               and (resource.resource_type_id = any($5) or $5 = array[]::uuid[])
+              and (exists(select 1 from ai_creator_job job where job.jig_id = jig.id and job.user_id = $7) = $8 or $8 is null)
             group by updated_at, created_at, jig.published_at, admin.jig_id, jig_id
         )
             select count(*) as "count!" from unnest(array((select cte.array_agg from cte))) with ordinality t(id
@@ -1312,7 +1404,10 @@ pub async fn filtered_count(
         author_id.map(|it| it.0),
         blocked,
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
+        user_id.map(|it| it.0),
+        built_with_ai_creator,
     )
     .fetch_one(db)
     .instrument(tracing::info_span!("count jig"))
@@ -1321,16 +1416,32 @@ pub async fn filtered_count(
     Ok((jig.count as u64, jig_data.count as u64))
 }
 
-pub async fn count(db: &PgPool, privacy_level: PrivacyLevel) -> sqlx::Result<u64> {
+/// How many JIGs, playlists and resources a search without words finds for a visitor.
+pub async fn count_public_assets(db: &PgPool) -> sqlx::Result<u64> {
     sqlx::query!(
         //language=SQL
         r#"
-select count(*) as "count!: i64"
-from jig_data
-inner join jig on jig.live_id = jig_data.id
-where (privacy_level = coalesce($1, privacy_level))
+select (
+    select count(*)
+    from jig
+    inner join jig_data on jig_data.id = jig.live_id
+    inner join jig_admin_data "admin" on admin.jig_id = jig.id
+    where not jig.gated and not admin.blocked and jig.published_at is not null and privacy_level = $1
+) + (
+    select count(*)
+    from playlist
+    inner join playlist_data on playlist_data.id = playlist.live_id
+    inner join playlist_admin_data "admin" on admin.playlist_id = playlist.id
+    where not admin.blocked and playlist.published_at is not null and privacy_level = $1
+) + (
+    select count(*)
+    from resource
+    inner join resource_data on resource_data.id = resource.live_id
+    inner join resource_admin_data "admin" on admin.resource_id = resource.id
+    where not admin.blocked and resource.published_at is not null and privacy_level = $1
+) as "count!: i64"
 "#,
-        privacy_level as i16,
+        PrivacyLevel::Public as i16,
     )
     .fetch_one(db)
     .await
@@ -1351,9 +1462,16 @@ select draft_id, live_id from jig where id = $1
     .map(|it| (it.draft_id, it.live_id))
 }
 
-/// Locks the jig row for the rest of the transaction, so concurrent
-/// publishes of the same jig run one after the other.
-pub(crate) async fn lock_for_publish(txn: &mut PgConnection, jig_id: Uuid) -> sqlx::Result<()> {
+/// Locks the jig row for the rest of the transaction, so concurrent writes of
+/// the same jig run one after the other.
+///
+/// Writes of a jig's settings and modules, publishing and assess-review all
+/// lock this row first. Changing a module also changes `jig_data` and then
+/// `jig`, by triggers, so a transaction that locked them in another order would
+/// deadlock with one that saves the jig itself. Deleting a jig and saving a
+/// student's jig don't lock it first; the module endpoints can't reach a
+/// student's jig.
+pub(crate) async fn lock(txn: &mut PgConnection, jig_id: Uuid) -> sqlx::Result<()> {
     sqlx::query!(
         //language=SQL
         "select id from jig where id = $1 for no key update",
@@ -1376,7 +1494,7 @@ pub(crate) async fn lock_for_publish(txn: &mut PgConnection, jig_id: Uuid) -> sq
 /// they are (status 2 with no translations) unless their text changes, so we
 /// don't pay to translate past content.
 ///
-/// The caller must hold a lock on the jig row (see `lock_for_publish`) from
+/// The caller must hold a lock on the jig row (see `lock`) from
 /// before it read `old_live_id`, or a concurrent publish can delete that row
 /// first and leave nothing to carry over.
 pub(crate) async fn carry_over_translations(
@@ -1473,13 +1591,14 @@ async fn clone_data(
         //language=SQL
         r#"
 insert into jig_data
-(display_name, created_at, updated_at, language, last_synced_at, description, theme, audio_background,
- audio_feedback_negative, audio_feedback_positive, direction, scoring, drag_assist, privacy_level, other_keywords, translated_keywords, translated_description)
+(display_name, created_at, updated_at, language, last_synced_at, has_english_index, description, theme, audio_background,
+ audio_feedback_negative, audio_feedback_positive, direction, scoring, drag_assist, privacy_level, other_keywords, translated_keywords, translated_description, assess_review)
 select display_name,
        created_at,
        updated_at,
        language,
        last_synced_at,
+       has_english_index,
        description,
        theme,
        audio_background,
@@ -1491,7 +1610,8 @@ select display_name,
        privacy_level,
        other_keywords,
        translated_keywords,
-       translated_description::jsonb
+       translated_description::jsonb,
+       assess_review
 from jig_data
 where id = $1
 returning id
@@ -1503,6 +1623,19 @@ returning id
     .id;
 
     update_draft_or_live(txn, new_id, draft_or_live).await?;
+
+    // Assess & Review JIGs: the question bank goes with the JIG data.
+    sqlx::query!(
+        //language=SQL
+        r#"
+insert into jig_question_bank (jig_data_id, bank)
+select $1, bank from jig_question_bank where jig_data_id = $2
+"#,
+        new_id,
+        from_data_id,
+    )
+    .execute(&mut *txn)
+    .await?;
 
     let modules = sqlx::query!(
         //language=SQL
@@ -1516,8 +1649,18 @@ returning id
     .fetch_all(&mut *txn)
     .await?;
 
+    // All ids before the first insert: a menu can link to a module that comes after it.
+    let stable_ids: HashMap<Uuid, Uuid> = modules
+        .iter()
+        .map(|module| {
+            let new_id = get_stable_module_id(StableModuleId(module.stable_id));
+            (module.stable_id, new_id.0)
+        })
+        .collect();
+
     for module in modules {
-        let new_stable_id = get_stable_module_id(StableModuleId(module.stable_id));
+        let mut contents = module.contents;
+        links::follow_modules(&mut contents, &stable_ids);
         sqlx::query!(
             //language=SQL
             r#"
@@ -1526,12 +1669,12 @@ returning id
                 values
                 ($1, $2, $3, $4, $5, $6)
             "#,
-            new_stable_id.0,
+            stable_ids[&module.stable_id],
             module.index,
             new_id,
             module.kind,
             module.is_complete,
-            module.contents,
+            contents,
         )
         .execute(&mut *txn)
         .await?;
@@ -1612,6 +1755,10 @@ pub async fn clone_jig(
         .await
         .ok_or(error::CloneDraft::ResourceNotFound)?;
 
+    if is_gated(&mut txn, parent).await? {
+        return Err(error::CloneDraft::ResourceNotFound);
+    }
+
     let mut stable_id_map = HashMap::new();
 
     let new_draft_id = clone_data(&mut txn, &draft_id, DraftOrLive::Draft, |old_stable_id| {
@@ -1650,6 +1797,12 @@ returning id as "id!: JigId"
     .fetch_one(&mut *txn)
     .await?;
 
+    // What Custom Activities were made from is only for who can edit the original.
+    if super::html_package::source::can_edit(&mut *txn, user_id, parent).await? {
+        let activities: Vec<_> = stable_id_map.into_iter().collect();
+        super::html_package::source::copy(&mut *txn, parent, new_jig.id, &activities).await?;
+    }
+
     sqlx::query!(
         // language=SQL
         r#"
@@ -1664,6 +1817,16 @@ values ($1, 0)
     txn.commit().await?;
 
     Ok(new_jig.id)
+}
+
+/// Whether this is a student's JIG: see [`access`].
+pub async fn is_gated(conn: &mut PgConnection, id: JigId) -> sqlx::Result<bool> {
+    Ok(
+        sqlx::query_scalar!("select gated from jig where id = $1", id.0)
+            .fetch_optional(conn)
+            .await?
+            .unwrap_or(false),
+    )
 }
 
 pub async fn jig_play(db: &PgPool, jig_id: JigId) -> anyhow::Result<()> {
@@ -1766,19 +1929,20 @@ pub async fn update_admin_data(
 ) -> Result<(), error::NotFound> {
     let mut txn = pool.begin().await?;
 
+    let rating_changes = !admin_data.rating.is_keep();
     let blocked = admin_data.blocked.into_option();
 
-    sqlx::query!(
+    let updated = sqlx::query!(
         // language=SQL
         r#"
 update jig_admin_data
 set
-    rating = coalesce($2, rating),
+    rating = case when $7 then $2 else rating end,
     blocked = coalesce($3, blocked),
     curated = coalesce($4, curated),
     is_premium = coalesce($5, is_premium),
     requires_signature = coalesce($6, requires_signature)
-where jig_id = $1
+where jig_id = $1 and not exists (select 1 from jig where id = $1 and gated)
 "#,
         jig_id.0,
         admin_data.rating.into_option() as Option<JigRating>,
@@ -1786,9 +1950,14 @@ where jig_id = $1
         admin_data.curated.into_option(),
         admin_data.premium.into_option(),
         admin_data.requires_signature.into_option(),
+        rating_changes,
     )
     .execute(&mut *txn)
-    .await?;
+    .await?
+    .rows_affected();
+    if updated == 0 {
+        return Err(error::NotFound::ResourceNotFound);
+    }
 
     if blocked.is_some() {
         sqlx::query!(
@@ -1797,7 +1966,7 @@ where jig_id = $1
 update jig_data
 set updated_at = now()
 from jig
-where jig.live_id = $1
+where jig.id = $1 and jig_data.id = jig.live_id
             "#,
             jig_id.0,
         )
@@ -1861,6 +2030,7 @@ set author_id = $1,
     creator_id = $1
 where (creator_id = $2 or author_id = $2)
 and id = any($3)
+and not gated
 returning live_id
         "#,
         to.0,
@@ -2296,6 +2466,7 @@ select exists(select 1 from user_scope where user_id = $1) as "authed!"
     Ok(())
 }
 
+/// Whether a user may change a JIG. Never a student's JIG, not even their teacher or an admin.
 pub async fn authz(db: &PgPool, user_id: UserId, jig_id: Option<JigId>) -> Result<(), error::Auth> {
     let authed = match jig_id {
         None => {
@@ -2318,12 +2489,14 @@ select exists(select 1 from user_scope where user_id = $1 and scope = any($2)) a
             sqlx::query!(
                 //language=SQL
                 r#"
-select exists (
-    select 1 from user_scope where user_id = $1 and scope = any($2)
-) or (
-    exists (select 1 from user_scope where user_id = $1 and scope = $3) and
-    not exists (select 1 from jig where jig.id = $4 and jig.author_id <> $1)
-) as "authed!"
+select (
+    exists (
+        select 1 from user_scope where user_id = $1 and scope = any($2)
+    ) or (
+        exists (select 1 from user_scope where user_id = $1 and scope = $3) and
+        not exists (select 1 from jig where jig.id = $4 and jig.author_id <> $1)
+    )
+) and not exists (select 1 from jig where jig.id = $4 and jig.gated) as "authed!"
 "#,
                 user_id.0,
                 &[UserScope::Admin as i16, UserScope::AdminAsset as i16,][..],
@@ -2396,7 +2569,7 @@ pub async fn jigs_export(db: &sqlx::PgPool) -> anyhow::Result<Vec<AdminJigExport
                   inner join jig on (draft_id = jd.id or (live_id = jd.id and jd.last_synced_at is not null and published_at is not null))
                   left join jig_admin_data "admin" on admin.jig_id = jig.id
                   left join jig_data_additional_resource "resource" on jd.id = resource.jig_data_id
-            where (jd.draft_or_live = $1)
+            where not jig.gated and (jd.draft_or_live = $1)
             group by updated_at, created_at, jig.published_at, admin.jig_id
         ),
         cte1 as (

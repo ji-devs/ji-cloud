@@ -1,0 +1,85 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    cursor: pointer;
+  }
+}
+
+.section {
+  position: relative;
+  border-radius: 16px;
+  border: solid 3px rgba(0, 0, 0, 0);
+  box-sizing: border-box;
+  width: 136px;
+  height: 120px;
+}
+.section.hover {
+  border: solid 3px var(--light-blue-4);
+}
+.host[data-selected] .section {
+  border: solid 3px var(--light-blue-4);
+  background-color: var(--light-blue-3);
+}
+
+.content {
+  position: relative;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.pictures {
+  position: relative;
+}
+
+.picture {
+  margin-bottom: 12px;
+  width: 106px;
+}
+
+.premium {
+  padding: 0 4px;
+  border-radius: 2px;
+  border: solid 1px var(--light-blue-3);
+  background-color: var(--white);
+  position: absolute;
+  left: 6px;
+  bottom: 12px;
+  height: 12px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.premium .premiumIcon {
+  width: 11px;
+  margin-bottom: initial;
+}
+.premium .premiumLabel {
+  display: none;
+  font-family: "Poppins", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 6px;
+}
+.premium:hover .premiumLabel {
+  display: inline-block;
+}
+
+.hidden {
+  display: none;
+}
+
+.label {
+  position: relative;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--dark-blue-8);
+}
+.host[data-selected] .label {
+  color: var(--main-blue);
+}

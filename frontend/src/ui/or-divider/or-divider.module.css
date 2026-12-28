@@ -1,0 +1,17 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.wrapper {
+  display: flex;
+  align-items: center;
+  width: 296px;
+}
+.line {
+  width: 112px;
+  border: solid 1px #dee1eb;
+}

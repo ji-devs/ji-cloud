@@ -7,8 +7,12 @@ on:
       - master
       - sandbox
     paths:
-      - '.github/workflows/backend-fastly-purge.yml'
       - 'backend/fastly-purge/**'
+
+# One deploy at a time per branch: two at once would refuse each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   prepare:
@@ -19,11 +23,11 @@ jobs:
     steps:
       - name: Get branch from ref
         id: branch
-        run: echo "value=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
+        run: echo "value=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
       - name: Ensure valid branch
         if: false == contains(fromJson('["master", "sandbox"]'), steps.branch.outputs.value)
         run: |
-          echo "::error ${{ steps.branch.outputs.value }} cannot be deployed"
+          echo "::error::${{ steps.branch.outputs.value }} cannot be deployed"
           exit 1
 
   bundle:
@@ -36,33 +40,29 @@ jobs:
           BRANCH: ${{ needs.prepare.outputs.branch }}
         run: |
           if [[ ${BRANCH} == 'master' ]]; then
-            echo "ENVIRONMENT=release" >> $GITHUB_ENV
-            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}" >> $GITHUB_ENV
+            echo "ENVIRONMENT=release"
+            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY }}"
           elif [[ ${BRANCH} == 'sandbox' ]]; then
-            echo "ENVIRONMENT=sandbox" >> $GITHUB_ENV
-            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}" >> $GITHUB_ENV
-          fi
+            echo "ENVIRONMENT=sandbox"
+            echo "GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY=${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON_KEY_SANDBOX }}"
+          fi >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
 
-      - name: Extract label
-        shell: bash
-        run: echo "value=\"[${{needs.prepare.outputs.branch}} - backend/fastly-purge]\"" >> $GITHUB_OUTPUT
-        id: extract_label
-
       - id: 'auth'
-        uses: 'google-github-actions/auth@v1'
+        uses: 'google-github-actions/auth@v2'
         with:
           credentials_json: '${{ env.GOOGLE_CLOUD_SERVICE_ACCOUNT_KEY }}'
 
       - name: install google cloud sdk
-        uses: google-github-actions/setup-gcloud@v1
+        uses: google-github-actions/setup-gcloud@v2
 
-      - uses: dtolnay/rust-toolchain@master
+      - uses: arduino/setup-task@v2
         with:
-          toolchain: nightly
-
-      - uses: davidB/rust-cargo-make@main
+          version: 3.53.1
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: build and deploy
-        run: cargo make ${{ env.ENVIRONMENT }}-fastly-purge
+        run: task deploy:${{ env.ENVIRONMENT }}-fastly-purge
+        env:
+          JI_DEPLOY_TARGET: ${{ env.ENVIRONMENT }}

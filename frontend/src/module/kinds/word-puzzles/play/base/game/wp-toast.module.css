@@ -1,0 +1,55 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: inline-flex;
+    align-items: center;
+    gap: 13rem;
+    background: white;
+    border-radius: 37rem;
+    padding: 13rem 27rem 13rem 16rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    border: 4rem solid var(--color);
+    animation: slide 0.25s ease-out;
+    align-self: flex-start;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateY(20rem);
+    opacity: 0;
+  }
+}
+
+.icon {
+  width: 53rem;
+  height: 53rem;
+  border-radius: 50%;
+  background: var(--color);
+  color: white;
+  display: grid;
+  place-content: center;
+}
+
+.speaker {
+  width: 29rem;
+  height: 29rem;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+}
+
+.word {
+  font-size: 29rem;
+  font-weight: 700;
+  color: #192150;
+}
+
+.sub {
+  font-size: 16rem;
+  color: #606060;
+}

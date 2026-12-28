@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "firstName": "Noa",
+    "id": "00000000-0000-4000-8000-000000000003",
+    "instructions": {
+      "audio": null,
+      "text": "Find the words"
+    },
+    "playUrl": "https://example.org/asset/play/jig/1?is_student=true#pass=token",
+    "title": "My words"
+  }
+}

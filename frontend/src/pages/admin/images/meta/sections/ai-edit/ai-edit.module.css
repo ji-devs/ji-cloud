@@ -1,0 +1,63 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    grid-template-rows: auto 1fr auto;
+    gap: 16px 24px;
+  }
+}
+
+.banner {
+  grid-column: 1 / -1;
+  background-color: #e3f7e8;
+  border: solid 1px #8fd3a4;
+  color: #1d5b31;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.versionsTitle {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--main-blue);
+}
+.versions {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: solid 1px var(--light-blue-4, #c7d3db);
+  border-radius: 10px;
+  background-color: #ffffff;
+  height: 680px;
+}
+.footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: solid 1px #e5e7ef;
+  padding-top: 16px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.status {
+  color: var(--dark-gray-6, #383838);
+}

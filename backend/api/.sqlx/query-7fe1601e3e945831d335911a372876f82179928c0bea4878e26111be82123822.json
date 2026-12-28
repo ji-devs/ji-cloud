@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate class\nset name = coalesce($2, name),\n    age_range = coalesce($3, age_range),\n    modules = coalesce($4, modules),\n    updated_at = now()\nwhere id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int2",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7fe1601e3e945831d335911a372876f82179928c0bea4878e26111be82123822"
+}

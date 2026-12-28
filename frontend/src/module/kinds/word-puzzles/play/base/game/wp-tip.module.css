@@ -1,0 +1,17 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: block;
+    background: white;
+    border-radius: 21rem;
+    padding: 16rem 21rem;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+    font-size: 20rem;
+    line-height: 1.4;
+    font-weight: 600;
+    color: #2040a3;
+  }
+}
+

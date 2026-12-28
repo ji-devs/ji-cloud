@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update class_student set name = $3 where id = $1 and class_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9f97e7db5352cd71b4701ce26665d425b8e9ab3f6868defdf6a82dfd2a55599c"
+}

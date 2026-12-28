@@ -26,14 +26,15 @@ use tracing::instrument;
 use uuid::Uuid;
 
 use crate::{
+    algolia::JigsToPutFirst,
     db::{self, jig::CreateJigError},
     error,
-    extractor::{get_user_id, ScopeAdmin, TokenUser, TokenUserWithScope},
+    extractor::{get_user_id, OptionalJigPass, ScopeAdmin, TokenUser, TokenUserWithScope},
     service::ServiceData,
     share_url, trending,
 };
 
-mod codes;
+pub(super) mod codes;
 pub mod curation;
 pub mod report;
 
@@ -89,18 +90,25 @@ async fn create(
     ))
 }
 
-#[instrument(skip(db, settings, auth))]
+#[instrument(skip(db, settings, auth, pass))]
 async fn get_live(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
     auth: Option<TokenUser>,
+    pass: OptionalJigPass,
     path: web::Path<JigId>,
 ) -> Result<Json<<jig::GetLive as ApiEndpoint>::Res>, error::NotFound> {
     let user_id = get_user_id(&auth);
 
-    let mut jig_response = db::jig::get_one(&db, path.into_inner(), DraftOrLive::Live, user_id)
-        .await?
-        .ok_or(error::NotFound::ResourceNotFound)?;
+    let mut jig_response = db::jig::get_one(
+        &db,
+        path.into_inner(),
+        DraftOrLive::Live,
+        user_id,
+        pass.get(),
+    )
+    .await?
+    .ok_or(error::NotFound::ResourceNotFound)?;
 
     share_url::add_share_url_to_jig(&settings, &mut jig_response);
 
@@ -111,13 +119,20 @@ async fn get_draft(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
     auth: Option<TokenUser>,
+    pass: OptionalJigPass,
     path: web::Path<JigId>,
 ) -> Result<Json<<jig::GetDraft as ApiEndpoint>::Res>, error::NotFound> {
     let user_id = get_user_id(&auth);
 
-    let mut jig_response = db::jig::get_one(&db, path.into_inner(), DraftOrLive::Draft, user_id)
-        .await?
-        .ok_or(error::NotFound::ResourceNotFound)?;
+    let mut jig_response = db::jig::get_one(
+        &db,
+        path.into_inner(),
+        DraftOrLive::Draft,
+        user_id,
+        pass.get(),
+    )
+    .await?
+    .ok_or(error::NotFound::ResourceNotFound)?;
 
     share_url::add_share_url_to_jig(&settings, &mut jig_response);
 
@@ -209,6 +224,7 @@ async fn browse(
         db.as_ref(),
         author_id,
         query.draft_or_live,
+        query.is_published,
         privacy_level.to_owned(),
         blocked,
         query.page.unwrap_or(0) as i32,
@@ -216,6 +232,7 @@ async fn browse(
         resource_types.to_owned(),
         query.order_by,
         user_id,
+        query.built_with_ai_creator,
     );
 
     let total_count_future = db::jig::filtered_count(
@@ -224,7 +241,10 @@ async fn browse(
         blocked,
         author_id,
         query.draft_or_live,
+        query.is_published,
         resource_types.to_owned(),
+        user_id,
+        query.built_with_ai_creator,
     );
 
     let (mut jigs, (total_count, count)) = try_join!(browse_future, total_count_future,)?;
@@ -327,6 +347,35 @@ async fn search(
     )
     .await?;
 
+    // Without words there is nothing to be closer to, and the list keeps its order.
+    let first = if query.q.trim().is_empty() {
+        JigsToPutFirst::default()
+    } else {
+        JigsToPutFirst {
+            // Only the order depends on it, so a search goes on without it.
+            same_name: db::jig::ids_with_name(&db, &query.q)
+                .await
+                .unwrap_or_else(|error| {
+                    log::error!("failed to look up jigs by name: {:?}", error);
+                    vec![]
+                }),
+            searcher: user_id,
+        }
+    };
+
+    let is_english = match query.language.as_deref() {
+        None | Some("") | Some("en") => {
+            db::search_language::is_english(
+                &db,
+                &query.q,
+                user_id,
+                db::search_language::Searched::Jigs,
+            )
+            .await
+        }
+        Some(_) => false,
+    };
+
     let results = algolia
         .search_jig(
             &query.q,
@@ -344,6 +393,8 @@ async fn search(
             page_limit,
             blocked,
             query.is_rated,
+            first,
+            is_english,
         )
         .await?
         .ok_or_else(|| ServiceError::DisabledService(ServiceKindError::Algolia))?;
@@ -455,7 +506,7 @@ async fn admin_transfer_jigs(
 }
 
 async fn count(db: Data<PgPool>) -> Result<Json<<jig::Count as ApiEndpoint>::Res>, error::Server> {
-    let total_count: u64 = db::jig::count(&*db, PrivacyLevel::Public).await?;
+    let total_count: u64 = db::jig::count_public_assets(&*db).await?;
 
     Ok(Json(JigCountResponse { total_count }))
 }
@@ -581,7 +632,7 @@ async fn get_share_url(
 ) -> Result<Json<<jig::ShareUrl as ApiEndpoint>::Res>, error::NotFound> {
     let jig_id = path.into_inner();
     let req = req.into_inner();
-    let jig_response = db::jig::get_one(&db, jig_id, DraftOrLive::Live, None)
+    let jig_response = db::jig::get_one(&db, jig_id, DraftOrLive::Live, None, None)
         .await?
         .ok_or(error::NotFound::ResourceNotFound)?;
 
@@ -687,7 +738,7 @@ async fn auth_claims(
             return Ok((author_id, Some(user_id), privacy, blocked));
         } else {
             if is_admin {
-                return Ok((None, Some(user_id), privacy_level, None));
+                return Ok((None, Some(user_id), privacy_level, blocked));
             } else {
                 return Ok((None, Some(user_id), vec![PrivacyLevel::Public], Some(false)));
             }

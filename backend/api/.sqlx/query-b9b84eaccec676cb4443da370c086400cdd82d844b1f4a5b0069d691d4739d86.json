@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect m.stable_id, m.contents\nfrom jig j\njoin jig_data_module m on m.jig_data_id = j.draft_id\nwhere j.id = $1 and m.id = $2 and m.kind = $3\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stable_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "stable_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "contents",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "jig_data_module",
+            "name": "contents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b9b84eaccec676cb4443da370c086400cdd82d844b1f4a5b0069d691d4739d86"
+}

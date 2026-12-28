@@ -1,0 +1,33 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.label {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  column-gap: 12px;
+  justify-content: start;
+  padding: 2px;
+  font-size: 14px;
+  line-height: 30px;
+}
+.host[data-error]:not([data-error=""]) .label {
+  border: solid 1px #f00813;
+  background-color: #fff4f4;
+  border-radius: 14px;
+}
+.error {
+  display: none;
+}
+.host[data-error]:not([data-error=""]) .error {
+  display: block;
+  grid-column: 1 / -1;
+  color: var(--red-alert);
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0px 8px;
+}

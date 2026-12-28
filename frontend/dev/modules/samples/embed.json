@@ -1,0 +1,64 @@
+[
+ {
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "mode": "Quiz",
+  "base": {
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "theme": "Chalkboard",
+   "backgrounds": {
+    "layer_1": null,
+    "layer_2": null
+   },
+   "stickers": [
+    {
+     "Embed": {
+      "host": {
+       "Youtube": {
+        "url": "https://youtu.be/UQosz5VNsjY",
+        "start_at": 5,
+        "end_at": 10,
+        "captions": false,
+        "muted": false,
+        "autoplay": true,
+        "done_action": null
+       }
+      },
+      "transform": {
+       "translation": [
+        0,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+]

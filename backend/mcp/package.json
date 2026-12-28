@@ -1,0 +1,26 @@
+{
+  "name": "mcp",
+  "version": "1.0.0",
+  "description": "The MCP server, through which AI apps make JIGs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc -p tsconfig.json",
+    "smoke": "node build.mjs --smoke && node dist/smoke/smoke.js",
+    "start": "node --enable-source-maps dist/main.js",
+    "test": "node build.mjs --tests && node --test \"dist/tests/*.test.js\""
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.0",
+    "solid-js": "2.0.5",
+    "typescript": "~7.1.2",
+    "zod": "^4.2.0"
+  }
+}

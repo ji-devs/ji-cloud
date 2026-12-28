@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate html_package_limits\nset max_uploads = $1, max_user_dollars = $2, max_total_dollars = $3, updated_at = now()\nwhere singleton\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "df365caac6d81f7cd42e70e3c151a4b455686b3a10b96b6a3cc7620a7b2aa5b0"
+}

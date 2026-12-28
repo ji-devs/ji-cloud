@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update image_ai_variation set saved_as_image_id = $2 where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "126529a591d1d4d12b6ab1cfd2826daf7ee0597ecda09e7d4a48762deb50826b"
+}

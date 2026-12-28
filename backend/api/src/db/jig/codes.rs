@@ -1,8 +1,7 @@
 use chrono::{DateTime, Duration, Utc};
 use futures::future::join_all;
-use rand::{rngs::ThreadRng, Rng};
 use serde_json::value::Value;
-use shared::config::{JIG_PLAYER_SESSION_CODE_MAX, JIG_PLAYER_SESSION_VALID_DURATION_SECS};
+use shared::config::JIG_PLAYER_SESSION_VALID_DURATION_SECS;
 use shared::domain::additional_resource::{AdditionalResource, ResourceContent};
 use shared::domain::asset::DraftOrLive;
 use shared::domain::jig::codes::{
@@ -12,7 +11,7 @@ use shared::domain::jig::codes::{
 use shared::domain::jig::{
     codes::{JigCode, JigCodeResponse, JigPlaySession},
     player::JigPlayerSettings,
-    JigId,
+    AssessReviewSettings, JigId,
 };
 use shared::domain::module::LiteModule;
 use shared::domain::user::UserId;
@@ -25,12 +24,13 @@ use shared::domain::{
     meta::{AffiliationId, AgeRangeId},
     module::{body::ThemeId, ModuleId, ModuleKind, StableModuleId},
 };
-use sqlx::{error::DatabaseError, postgres::PgDatabaseError, types::Json, PgPool};
+use sqlx::{postgres::PgDatabaseError, types::Json, PgConnection, PgPool};
 use std::collections::HashMap;
 use uuid::Uuid;
 
 use shared::domain::jig::{AudioEffects, JigAdminData, JigData, JigResponse, TextDirection};
 
+use crate::db::entry_code;
 use crate::error;
 use crate::extractor::IPAddress;
 
@@ -39,56 +39,66 @@ pub async fn create(
     creator_id: UserId,
     opts: &JigPlayerSessionCreateRequest,
 ) -> Result<JigCodeResponse, error::JigCode> {
-    let mut generator = rand::thread_rng();
+    let mut txn = db.begin().await?;
+    let code = insert(
+        &mut txn,
+        creator_id,
+        opts.jig_id,
+        opts.name.as_deref(),
+        &opts.settings,
+    )
+    .await?;
+    txn.commit().await?;
+    Ok(code)
+}
 
-    let mut code = generate_random_code(&mut generator);
-
+pub async fn insert(
+    txn: &mut PgConnection,
+    creator_id: UserId,
+    jig_id: JigId,
+    name: Option<&str>,
+    settings: &JigPlayerSettings,
+) -> Result<JigCodeResponse, error::JigCode> {
     let expires_at = Utc::now() + Duration::seconds(JIG_PLAYER_SESSION_VALID_DURATION_SECS as i64);
 
-    // retry as many times as there are possible codes
-    // NOTE: this is NOT guaranteed to successfully insert if there
-    for _ in 0..JIG_PLAYER_SESSION_CODE_MAX * 2 {
-        match sqlx::query!(
-            //language=SQL
-            r#"
+    if super::is_gated(&mut *txn, jig_id).await? {
+        return Err(error::JigCode::ResourceNotFound);
+    }
+
+    // Never a code that is already a play code or a class code
+    let code = entry_code::reserve(&mut *txn)
+        .await?
+        .ok_or(error::JigCode::AllCodesUsed)?;
+
+    let created_at = sqlx::query!(
+        //language=SQL
+        r#"
 insert into jig_code (jig_id, creator_id, name, code, direction, scoring, drag_assist, expires_at)
 values ($1, $2, $3, $4, $5, $6, $7, $8)
 returning created_at as "created_at: DateTime<Utc>"
 "#,
-            opts.jig_id.0,
-            creator_id.0,
-            opts.name,
-            code,
-            opts.settings.direction as i16,
-            opts.settings.scoring,
-            opts.settings.drag_assist,
-            expires_at,
-        )
-        .fetch_one(db)
-        .await
-        {
-            Ok(res) => {
-                return Ok(JigCodeResponse {
-                    index: JigCode(code),
-                    jig_id: opts.jig_id,
-                    name: opts.name.clone(),
-                    settings: opts.settings.clone(),
-                    created_at: res.created_at,
-                    expires_at,
-                })
-            }
-            Err(err) => match err {
-                sqlx::Error::Database(db_err) => {
-                    session_create_error_or_continue(db_err)?;
-                    // did not return error on previous line, retry with new code
-                    code = generate_random_code(&mut generator);
-                }
-                err => return Err(anyhow::anyhow!("sqlx error: {:?}", err).into()),
-            },
-        }
-    }
+        jig_id.0,
+        creator_id.0,
+        name,
+        code,
+        settings.direction as i16,
+        settings.scoring,
+        settings.drag_assist,
+        expires_at,
+    )
+    .fetch_one(&mut *txn)
+    .await
+    .map_err(session_create_error)?
+    .created_at;
 
-    Err(anyhow::anyhow!("Maximum retries reached for creating a new jig session").into())
+    Ok(JigCodeResponse {
+        index: JigCode(code),
+        jig_id,
+        name: name.map(str::to_owned),
+        settings: settings.clone(),
+        created_at,
+        expires_at,
+    })
 }
 
 pub async fn update(
@@ -124,26 +134,17 @@ pub async fn update(
     Ok(())
 }
 
-fn session_create_error_or_continue(db_err: Box<dyn DatabaseError>) -> Result<(), error::JigCode> {
-    let constraint = db_err.downcast_ref::<PgDatabaseError>().constraint();
-
-    match constraint {
-        Some("jig_player_session_pkey") => {
-            // same code but different jig. retry insert with a new code
-            Ok(())
-        }
-        Some("jig_player_session_jig_id_fkey") => {
+fn session_create_error(err: sqlx::Error) -> error::JigCode {
+    match &err {
+        sqlx::Error::Database(db_err)
+            if db_err.downcast_ref::<PgDatabaseError>().constraint()
+                == Some("jig_player_session_jig_id_fkey") =>
+        {
             // no jig with this id exists
-            Err(error::JigCode::ResourceNotFound)
+            error::JigCode::ResourceNotFound
         }
-        db_err => Err(anyhow::anyhow!("{}", db_err.unwrap_or("unknown database error")).into()),
+        _ => anyhow::anyhow!("sqlx error: {:?}", err).into(),
     }
-}
-
-fn generate_random_code(generator: &mut ThreadRng) -> i32 {
-    debug_assert!(JIG_PLAYER_SESSION_CODE_MAX > 0);
-
-    generator.gen_range(0..JIG_PLAYER_SESSION_CODE_MAX)
 }
 
 pub async fn get_code(db: &PgPool, code: JigCode) -> sqlx::Result<JigCodeResponse> {
@@ -263,6 +264,7 @@ pub async fn jigs_with_codes(db: &PgPool, user_id: UserId) -> sqlx::Result<Vec<J
                 jig_data.language,
                 jig_data.description,
                 jig_data.translated_description                    as "translated_description!: Json<HashMap<String, String>>",
+                jig_data.assess_review                                      as "assess_review: Json<AssessReviewSettings>",
                 jig_data.direction                                 as "direction: TextDirection",
                 jig_data.scoring,
                 jig_data.drag_assist,
@@ -296,6 +298,15 @@ pub async fn jigs_with_codes(db: &PgPool, user_id: UserId) -> sqlx::Result<Vec<J
                                     coalesce((contents->'content'->'player_settings'->>'n_choices')::int, 0),
                                     coalesce(jsonb_array_length(contents->'content'->'base'->'pairs'), 0)
                                 ) * coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
+                            when kind = 6 then
+                                coalesce(jsonb_array_length(contents->'content'->'items'), 0) * 2
+                            when kind = 8 then
+                                coalesce(jsonb_array_length(
+                                    case contents->'content'->>'mode'
+                                        when 'Crossword' then contents->'content'->'crossword'->'entries'
+                                        else contents->'content'->'words'
+                                    end
+                                ), 0) * 2
                             when kind = 9 then
                                 coalesce((contents->'content'->'player_settings'->>'n_rounds')::int, 0) * 2
                             when kind = 10 then
@@ -328,7 +339,7 @@ pub async fn jigs_with_codes(db: &PgPool, user_id: UserId) -> sqlx::Result<Vec<J
                 inner join cte on cte.live_id = jig_data.id
                 inner join jig_code on cte.jig_id = jig_code.jig_id
             where jig_code.creator_id = $1
-            group by cte.jig_id, display_name, cte.creator_id, cte.author_id, author_id, author_name, updated_at, published_at, privacy_level, language, description, translated_description, theme, audio_background, liked_count, play_count, live_up_to_date, locked, other_keywords, translated_keywords, rating, blocked, curated, premium, cte.requires_signature, audio_feedback_positive, audio_feedback_negative, jig_data.created_at, jig_data.updated_at, jig_data.direction, jig_data.scoring, jig_data.drag_assist, jig_data.id, "modules!: Vec<(ModuleId, StableModuleId, ModuleKind, bool)>", "categories!: Vec<(CategoryId,)>", "affiliations!: Vec<(AffiliationId,)>", "age_ranges!: Vec<(AgeRangeId,)>", "additional_resource!: Vec<(AddId, String, TypeId, Value)>"
+            group by cte.jig_id, jig_data.assess_review, display_name, cte.creator_id, cte.author_id, author_id, author_name, updated_at, published_at, privacy_level, language, description, translated_description, theme, audio_background, liked_count, play_count, live_up_to_date, locked, other_keywords, translated_keywords, rating, blocked, curated, premium, cte.requires_signature, audio_feedback_positive, audio_feedback_negative, jig_data.created_at, jig_data.updated_at, jig_data.direction, jig_data.scoring, jig_data.drag_assist, jig_data.id, "modules!: Vec<(ModuleId, StableModuleId, ModuleKind, bool)>", "categories!: Vec<(CategoryId,)>", "affiliations!: Vec<(AffiliationId,)>", "age_ranges!: Vec<(AgeRangeId,)>", "additional_resource!: Vec<(AddId, String, TypeId, Value)>"
             order by last_code_created_at desc
         "#,
         user_id.0
@@ -443,6 +454,7 @@ pub async fn jigs_with_codes(db: &PgPool, user_id: UserId) -> sqlx::Result<Vec<J
                     other_keywords: row.other_keywords,
                     translated_keywords: row.translated_keywords,
                     translated_description: row.translated_description.0,
+                    assess_review: row.assess_review.map(|it| it.0),
                 },
                 admin_data: JigAdminData {
                     rating: row.rating,
@@ -486,22 +498,26 @@ pub async fn list_code_sessions(
         user_id.0,
         code.0
     )
-    .fetch_one(db)
-    .await?;
+    .fetch_optional(db)
+    .await?
+    .ok_or(error::JigCode::ResourceNotFound)?;
 
     let sessions = sqlx::query!(
         //language=SQL
         r#"
             SELECT
-                id,
-                code,
-                players_name,
-                started_at,
-                finished_at,
-                info
-            FROM jig_code_session
-            WHERE code = $1 AND finished_at IS NOT NULL
-            ORDER BY started_at;
+                session.id,
+                session.code,
+                -- Students who were signed in to KidZone don't type a name
+                coalesce(student.name, session.players_name) as players_name,
+                session.started_at,
+                session.finished_at,
+                session.info
+            FROM jig_code_session session
+            LEFT JOIN class_given_jig_play play ON play.session_id = session.id
+            LEFT JOIN class_student student ON student.id = play.student_id
+            WHERE session.code = $1 AND session.finished_at IS NOT NULL
+            ORDER BY session.started_at;
         "#,
         code.0
     )
@@ -589,9 +605,21 @@ pub async fn complete_session(
     sqlx::query!(
         //language=SQL
         r#"
-            UPDATE jig_code_session
-            SET finished_at = current_timestamp, info=$1, players_name=$2
-            WHERE id = $3 and ip_address = $4 and finished_at is null;
+            WITH finished AS (
+                UPDATE jig_code_session
+                SET finished_at = current_timestamp, info=$1, players_name=$2
+                WHERE id = $3 and finished_at is null
+                    -- A signed-in student's address may change while they play
+                    and (
+                        ip_address = $4
+                        or exists (select 1 from class_given_jig_play where session_id = $3)
+                    )
+                RETURNING id
+            )
+            UPDATE class_given_jig_play
+            SET finished_at = current_timestamp
+            FROM finished
+            WHERE session_id = finished.id;
         "#,
         session,
         players_name,

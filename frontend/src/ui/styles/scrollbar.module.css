@@ -1,0 +1,21 @@
+/*
+ * The thin scrollbar of scrolling panels (elements/src/_styles/scrollbar.ts). Consumers: the two elements
+ * that used scrollbarStyles, on their scrolling container.
+ */
+.scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #d3d4dd transparent;
+}
+.scrollbar::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+.scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background-color: #d3d4dd;
+}
+.scrollbar::-webkit-scrollbar-button {
+  background-color: transparent;
+}

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into student_media (student_id, kind)\nselect $1, $2 where (select count(*) from student_media where student_id = $1) < $3\nreturning id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "student_media",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c42c6510ba8b9ece0f89f2f685c8c20886626ae945ae7d9eaebcde2966a5cf98"
+}

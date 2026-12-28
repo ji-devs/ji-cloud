@@ -7,7 +7,7 @@ Its bucket is `ji-cloud-media-origin-eu-001`, shared by release and sandbox, and
 
 ## Local development
 
-You can point `LOCAL_CDN_MEDIA_DIR` at a local copy of the media folder (called `ji-cloud-media` in `.env.sample`) and use the `local-main` tasks, which serve it on port 4102 (`frontend/build-utils/src/local-media-server.js`). Where the master copy lives isn't recorded in the repo; ask the team.
+You can point `LOCAL_CDN_MEDIA_DIR` at a local copy of the media folder (called `ji-cloud-media` in `.env.sample`) and run `task frontend:dev APP=<app> MEDIA=true`, which serves it on port 4102 (`frontend/dev/server/media.ts`). Where the master copy lives isn't recorded in the repo; ask the team.
 
 ## How files get there
 

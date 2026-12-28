@@ -1,0 +1,87 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "changed": [
+      "00000000-0000-4000-8000-0000000009e2"
+    ],
+    "proposed_bank": {
+      "brief": {
+        "activities": [
+          "CardQuiz",
+          "Matching",
+          "WordPuzzles"
+        ],
+        "age_band": "7-9",
+        "age_ranges": [
+          "00000000-0000-4000-8000-000000000071"
+        ],
+        "allow_general_knowledge": true,
+        "difficulty": "Hard",
+        "jig_type": "assess_review",
+        "language": "he",
+        "question_count": 20,
+        "source_capacity": 12,
+        "source_ids": [
+          "00000000-0000-4000-8000-000000000501",
+          "00000000-0000-4000-8000-000000000502"
+        ],
+        "sources": [
+          {
+            "kind": "Pdf",
+            "name": "Lesson.pdf",
+            "pages": 4
+          },
+          {
+            "kind": "Link",
+            "name": "example.org",
+            "pages": null
+          }
+        ],
+        "sources_done": true,
+        "theme": "HebrewReading",
+        "topic": "Chanukah"
+      },
+      "questions": [
+        {
+          "answer": "Eight",
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards",
+            "WordPuzzles"
+          ],
+          "id": "00000000-0000-4000-8000-0000000009e1",
+          "question": "How many nights is Chanukah?",
+          "source_ref": "Lesson p.2"
+        },
+        {
+          "answer": "A dreidel with four sides",
+          "audio": null,
+          "fits": [
+            "CardQuiz",
+            "Matching",
+            "Memory",
+            "Flashcards"
+          ],
+          "id": "00000000-0000-4000-8000-0000000009e2",
+          "question": "What do we spin?",
+          "source_ref": null
+        }
+      ],
+      "sources": [
+        {
+          "kind": "Pdf",
+          "name": "Lesson.pdf",
+          "pages": 4
+        }
+      ]
+    },
+    "sources_expired": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "jigs": [
+      {
+        "code": 1234,
+        "id": "00000000-0000-4000-8000-000000000091",
+        "instructions": "",
+        "instructionsAudio": null,
+        "jig": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "module": {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "is_complete": true,
+            "kind": "Memory",
+            "stable_id": "00000000-0000-4000-8000-000000000004"
+          }
+        },
+        "played": true,
+        "title": "Animals"
+      }
+    ]
+  }
+}

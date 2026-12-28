@@ -29,7 +29,7 @@ async fn get_profile(port: u16) -> anyhow::Result<()> {
 
     let body: serde_json::Value = resp.json().await?;
 
-    insta::assert_json_snapshot!(format!("{}", name), body, {".**.account_id" => "[account_id]"});
+    insta::assert_json_snapshot!(format!("{}", name), body, {".**.account_id" => "[account_id]", ".updated_at" => "[timestamptz]"});
 
     Ok(())
 }
@@ -108,7 +108,7 @@ async fn browse_user_badges(port: u16) -> anyhow::Result<()> {
 
     insta::assert_json_snapshot!(
     format!("{}-1", name),
-    body, { ".updated_at" => "[timestamptz]" });
+    body, { ".**.lastLogin" => "[timestamptz]" });
 
     let resp = client
         .get(&format!("http://0.0.0.0:{}/v1/user/browse", port))
@@ -122,7 +122,7 @@ async fn browse_user_badges(port: u16) -> anyhow::Result<()> {
 
     insta::assert_json_snapshot!(
     format!("{}-2", name),
-    body, { ".updated_at" => "[timestamptz]" });
+    body, { ".**.lastLogin" => "[timestamptz]" });
 
     Ok(())
 }

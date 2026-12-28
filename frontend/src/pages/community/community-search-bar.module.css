@@ -1,0 +1,38 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 12px;
+    width: 100%;
+  }
+}
+
+@layer slotted {
+  .host > [data-slot="search-button"] {
+    width: 36px;
+    height: 36px;
+    background-color: var(--main-yellow);
+    color: #f2777f;
+    display: inline-grid;
+    place-content: center;
+    border-radius: 50%;
+    font-size: 20px;
+    transition: box-shadow 0.1s;
+    box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  }
+  .host > [data-slot="search-button"]:active {
+    box-shadow: 0 0px 2px 0 rgba(0, 0, 0, 0.16);
+  }
+  .host > [data-slot="search-input"] {
+    width: 100%;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 20px;
+    background-color: #fee0e2;
+    border: 0;
+    font-size: 16px;
+    color: var(--dark-blue-8);
+  }
+}

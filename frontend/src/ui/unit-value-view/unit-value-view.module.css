@@ -1,0 +1,48 @@
+.playerWindow {
+  align-items: center;
+  display: flex;
+  border-radius: 16px;
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+  justify-content: center;
+}
+.playerWindow > * {
+  border-radius: 16px;
+  overflow: hidden;
+  max-height: 100%;
+  max-width: 100%;
+}
+.playerWindow > .audio {
+  height: 40px;
+  width: 100%;
+}
+.playerWindow > .frame {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+}
+.playerWindow > .image {
+  max-height: 800px;
+  height: auto;
+  flex: 1 1 auto;
+  object-fit: scale-down;
+  place-content: center;
+  display: flex;
+}
+.playerWindow > .videoWrapper {
+  position: relative;
+  overflow: hidden;
+  /* As large as fits, also on a wide and low window. Where no container has a size, 100cqh is the window's height. */
+  width: min(100%, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
+}
+.video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+}

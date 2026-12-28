@@ -1,3 +1,5 @@
+mod ai_edit;
+mod generate;
 mod recent;
 mod tag;
 mod user;

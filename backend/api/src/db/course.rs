@@ -437,6 +437,7 @@ pub async fn browse(
     db: &sqlx::Pool<sqlx::Postgres>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     privacy_level: Vec<PrivacyLevel>,
     blocked: Option<bool>,
     page: i32,
@@ -460,6 +461,7 @@ with cte as (
     where (author_id = $1 or $1 is null)
         and (pdd.draft_or_live = $2 or $2 is null)
         and (blocked = $8 or $8 is null)
+        and ((published_at is not null) = $9 or $9 is null)
         and (pdd.privacy_level = any($3) or $3 = array[]::smallint[])
         and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
     group by coalesce(updated_at, created_at), plays
@@ -538,7 +540,8 @@ limit $6
     page_limit as i32,
     order_by.map(|it| it as i32),
     blocked,
-)
+        is_published,
+    )
     .fetch_all(&mut *txn)
     .instrument(tracing::info_span!("query course_data"))
     .await?;
@@ -629,6 +632,7 @@ pub async fn update_draft(
     categories: Option<&[CategoryId]>,
     language: Option<&str>,
     description: Option<&str>,
+    duration: Option<u32>,
     privacy_level: Option<PrivacyLevel>,
     other_keywords: Option<String>,
 ) -> Result<(), error::UpdateWithMetadata> {
@@ -672,6 +676,21 @@ set description = $2,
 where id = $1 and $2 is distinct from description"#,
             draft_id,
             description,
+        )
+        .execute(&mut *txn)
+        .await?;
+    }
+
+    if let Some(duration) = duration {
+        // A duration of 0 takes it away.
+        sqlx::query!(
+            r#"
+update course_data
+set duration = nullif($2::bigint, 0),
+    updated_at = now()
+where id = $1 and nullif($2::bigint, 0) is distinct from duration"#,
+            draft_id,
+            i64::from(duration),
         )
         .execute(&mut *txn)
         .await?;
@@ -794,6 +813,7 @@ pub async fn filtered_count(
     blocked: Option<bool>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     resource_types: Vec<Uuid>,
 ) -> sqlx::Result<(u64, u64)> {
     let privacy_level: Vec<i16> = privacy_level.iter().map(|x| *x as i16).collect();
@@ -810,6 +830,7 @@ pub async fn filtered_count(
             where (author_id = $1 or $1 is null)
                 and (pdd.draft_or_live = $2 or $2 is null)
                 and (blocked = $5 or $5 is null)
+                and ((published_at is not null) = $6 or $6 is null)
                 and (pdd.privacy_level = any($3) or $3 = array[]::smallint[])
                 and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
             group by coalesce(updated_at, created_at)
@@ -820,7 +841,8 @@ pub async fn filtered_count(
         draft_or_live.map(|it| it as i16),
         &privacy_level[..],
         &resource_types[..],
-        blocked
+        blocked,
+        is_published,
     )
     .fetch_one(db)
     .await?;
@@ -837,6 +859,7 @@ pub async fn filtered_count(
             where (author_id = $1 or $1 is null)
                 and (cd.draft_or_live = $2 or $2 is null)
                 and (blocked = $5 or $5 is null)
+                and ((published_at is not null) = $6 or $6 is null)
                 and (cd.privacy_level = any($3) or $3 = array[]::smallint[])
                 and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
             group by coalesce(updated_at, created_at)
@@ -847,7 +870,8 @@ pub async fn filtered_count(
         draft_or_live.map(|it| it as i16),
         &privacy_level[..],
         &resource_types[..],
-        blocked
+        blocked,
+        is_published,
     )
     .fetch_one(db)
     .await?;
@@ -882,13 +906,14 @@ pub async fn clone_data(
         //language=SQL
         r#"
 insert into course_data
-(display_name, created_at, updated_at, language, last_synced_at, description, privacy_level, other_keywords, translated_keywords, translated_description)
+(display_name, created_at, updated_at, language, last_synced_at, description, duration, privacy_level, other_keywords, translated_keywords, translated_description)
 select display_name,
        created_at,
        updated_at,
        language,
        last_synced_at,
        description,
+       duration,
        privacy_level,
        other_keywords,
        translated_keywords,
@@ -1151,6 +1176,7 @@ pub async fn update_admin_data(
 ) -> Result<(), error::NotFound> {
     let mut txn = pool.begin().await?;
 
+    let rating_changes = !admin_data.rating.is_keep();
     let blocked = admin_data.blocked.into_option();
 
     sqlx::query!(
@@ -1158,7 +1184,7 @@ pub async fn update_admin_data(
         r#"
 update course_admin_data
 set
-    rating = coalesce($2, rating),
+    rating = case when $7 then $2 else rating end,
     blocked = coalesce($3, blocked),
     curated = coalesce($4, curated),
     is_premium = coalesce($5, is_premium),
@@ -1171,6 +1197,7 @@ where course_id = $1
         admin_data.curated.into_option(),
         admin_data.premium.into_option(),
         admin_data.requires_signature.into_option(),
+        rating_changes,
     )
     .execute(&mut *txn)
     .await?;
@@ -1182,7 +1209,7 @@ where course_id = $1
 update course_data
 set updated_at = now()
 from course
-where course.live_id = $1
+where course.id = $1 and course_data.id = course.live_id
             "#,
             course_id.0,
         )

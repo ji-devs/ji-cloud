@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "files": [
+      {
+        "path": "index.html",
+        "size": 5
+      }
+    ],
+    "name": "Maze"
+  }
+}

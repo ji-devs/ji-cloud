@@ -1,0 +1,26 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "creations": [
+      {
+        "changed": true,
+        "familyToken": null,
+        "feedback": [
+          {
+            "comment": "",
+            "createdAt": "2024-05-01T12:30:00Z",
+            "id": "00000000-0000-4000-8000-0000000000fb",
+            "sticker": "starWork"
+          }
+        ],
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "WordPuzzles",
+        "shownAt": "2024-05-01T12:30:00Z",
+        "state": "submitted",
+        "studentId": "00000000-0000-4000-8000-00000000005d",
+        "title": "My words"
+      }
+    ]
+  }
+}

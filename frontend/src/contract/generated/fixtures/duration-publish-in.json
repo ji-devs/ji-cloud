@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "In": {
+      "nanos": 5,
+      "secs": 90
+    }
+  }
+}

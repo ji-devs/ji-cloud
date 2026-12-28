@@ -1,0 +1,172 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  padding: calc(16 * var(--u)) calc(12 * var(--u)) calc(24 * var(--u));
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  color: var(--wheel-navy);
+  font-family: var(--wheel-round);
+  font-size: calc(32 * var(--u));
+  font-weight: 400;
+}
+
+.text {
+  margin: 0;
+  font-size: calc(19 * var(--u));
+  line-height: 1.45;
+}
+
+/* All of the panel; balloons come up from under its edge. */
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(29 * var(--u));
+}
+
+.line {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(86 * var(--u));
+  border-top: calc(4 * var(--u)) dashed rgb(255 255 255 / 95%);
+}
+
+.head {
+  position: absolute;
+  inset-inline: calc(14 * var(--u));
+  top: calc(12 * var(--u));
+  display: flex;
+  gap: calc(10 * var(--u));
+}
+
+.ask,
+.count {
+  box-sizing: border-box;
+  height: calc(58 * var(--u));
+  border-radius: calc(18 * var(--u));
+  background: white;
+  box-shadow: 0 calc(5 * var(--u)) 0 var(--wheel-purple);
+}
+
+.ask {
+  flex: 1;
+  min-width: 0;
+  padding: 0 calc(8 * var(--u)) 0 calc(16 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
+
+.words {
+  color: var(--wheel-navy);
+  font-family: var(--wheel-round);
+  font-size: calc(19 * var(--u));
+  line-height: 1.1;
+}
+
+.hebrew,
+.english {
+  color: var(--wheel-pink);
+  font-weight: 700;
+}
+
+.hebrew {
+  font-family: var(--wheel-hebrew);
+  font-size: calc(34 * var(--u));
+  line-height: 1.5;
+}
+
+.english {
+  font-size: calc(18 * var(--u));
+}
+
+.hear {
+  flex: none;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--wheel-lilac);
+  color: var(--wheel-purple);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.hear:focus-visible {
+  outline: calc(4 * var(--u)) solid var(--wheel-focus);
+}
+
+.count {
+  flex: none;
+  min-width: calc(76 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.label {
+  color: var(--wheel-gray);
+  font-size: calc(12 * var(--u));
+  font-weight: 600;
+}
+
+.number {
+  color: var(--wheel-navy);
+  font-family: var(--wheel-round);
+  font-size: calc(22 * var(--u));
+  line-height: 1.1;
+}
+
+.toasts {
+  position: absolute;
+  inset-inline: calc(12 * var(--u));
+  top: calc(100 * var(--u));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(4 * var(--u)) calc(16 * var(--u));
+  border-radius: calc(16 * var(--u));
+  background: white;
+  box-shadow: 0 calc(6 * var(--u)) calc(16 * var(--u)) rgb(91 43 194 / 30%);
+  color: #1e7a44;
+  font-size: calc(16 * var(--u));
+  font-weight: 600;
+}
+
+.toast[data-good="false"] {
+  background: #fde4ea;
+  color: #b3133f;
+}
+
+.said {
+  color: var(--wheel-navy);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(24 * var(--u));
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.finish {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(18 * var(--u));
+  display: flex;
+  justify-content: center;
+}

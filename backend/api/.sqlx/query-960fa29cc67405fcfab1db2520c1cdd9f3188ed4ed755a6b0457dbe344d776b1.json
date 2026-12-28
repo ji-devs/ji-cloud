@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into jig (creator_id, author_id, draft_id, live_id, gated)\nvalues ($1, $1, $2, $3, true)\nreturning id as \"id: JigId\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: JigId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "960fa29cc67405fcfab1db2520c1cdd9f3188ed4ed755a6b0457dbe344d776b1"
+}

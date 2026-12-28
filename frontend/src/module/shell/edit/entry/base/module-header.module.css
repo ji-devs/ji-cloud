@@ -1,0 +1,57 @@
+@layer host, slotted;
+
+.topRight {
+  position: absolute;
+  top: 21px;
+  right: 40px;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.title {
+  margin-top: 90px;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.32px;
+  text-align: left;
+  color: var(--dark-blue-4);
+}
+.host[data-subtitle] .title {
+  margin-top: 30px;
+}
+
+.subtitle {
+  margin: 10px 0 10px 0;
+  font-family: Poppins;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-align: left;
+  color: var(--dark-blue-4);
+}
+
+/* On a tablet and in a low window the title and what stands beside it are smaller, and keeps out of the way of the buttons. */
+@media (max-width: 1280px), (max-height: 700px) {
+  .topRight {
+    --jigzi-help-size: 64px;
+    top: 12px;
+    right: 16px;
+    gap: 12px;
+  }
+  .title,
+  .subtitle {
+    max-width: calc(100% - 290px);
+  }
+  .title,
+  .host[data-subtitle] .title {
+    margin-top: 12px;
+    min-height: 40px;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .subtitle {
+    margin: 4px 0;
+    font-size: 18px;
+  }
+}

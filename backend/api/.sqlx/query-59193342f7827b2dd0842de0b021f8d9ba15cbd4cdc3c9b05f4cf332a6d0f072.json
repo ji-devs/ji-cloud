@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate jig_data\nset last_synced_at = now(), has_english_index = true\nwhere jig_data.id = any (select live_id from jig where jig.id = any ($1))\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "59193342f7827b2dd0842de0b021f8d9ba15cbd4cdc3c9b05f4cf332a6d0f072"
+}

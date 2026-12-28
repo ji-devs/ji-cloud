@@ -1,0 +1,52 @@
+@layer host, slotted;
+
+.lists {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: auto;
+  max-height: calc(100% - 150px);
+  scrollbar-color: #d3d4dd transparent;
+  gap: 6px;
+}
+.header {
+  top: 0;
+  position: sticky;
+  background-color: #e9eff8;
+}
+/* The scrollbar's left margin is a transparent border over an inset shadow (https://stackoverflow.com/a/45420691/5253155) */
+.lists::-webkit-scrollbar {
+  width: 9px; /* 6px, plus 3px for border */
+}
+.lists::-webkit-scrollbar-track {
+  box-shadow: inset 0 0 9px 9px transparent;
+  border-left: solid 3px transparent;
+}
+.lists::-webkit-scrollbar-thumb {
+  box-shadow: inset 0 0 9px 9px #d3d4dd;
+  border-left: solid 3px transparent;
+}
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+@layer slotted {
+  .header > [data-slot="upload"] {
+    display: flex;
+    padding-top: 12px;
+  }
+}
+.inputButtons {
+  padding: 12px 0;
+  display: flex;
+  justify-content: flex-end;
+}
+.doneBtn {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 0;
+  bottom: 0;
+  position: sticky;
+  background-color: #e9eff8;
+}

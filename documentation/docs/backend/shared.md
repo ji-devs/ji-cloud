@@ -1,6 +1,6 @@
 # Shared code and endpoints
 
-The `shared` crate (`shared/rust`) holds everything the frontend and backend must agree on, so a mismatch between them is a compile error.
+The `shared` crate (`shared/rust`) holds everything the frontend and backend must agree on, so a mismatch between them is a compile error. The backend uses the crate itself; the frontend uses the TypeScript that is [generated from it](../frontend/contract.md).
 { .lead }
 
 It contains:
@@ -9,7 +9,7 @@ It contains:
 - the domain types: JIGs, modules, users and so on
 - the configuration for each environment (`RemoteTarget` in `shared/rust/src/config.rs`)
 
-Its `backend` and `wasm` features add the server-only (sqlx, actix) and browser-only parts. A change to `shared` triggers both the frontend and the backend workflows.
+Its `backend` feature adds the server-only parts (sqlx, actix). A change to `shared` triggers both the frontend and the backend workflows.
 
 ## Adding or changing an endpoint
 
@@ -21,4 +21,4 @@ Its `backend` and `wasm` features add the server-only (sqlx, actix) and browser-
 
 2. **Endpoint:** in `shared/rust/src/api/endpoints/<area>.rs`, add a struct that implements `ApiEndpoint`, with its `Path`, `Req`, `Res`, `Err` and `METHOD`.
 3. **Backend:** register it in `backend/api/src/http/endpoints/<area>.rs`, using `<Endpoint as ApiEndpoint>::Path::PATH` and its method.
-4. **Frontend:** call it through the `ApiEndpointExt` methods, such as `api_with_auth` and `api_no_auth`, in `frontend/apps/crates/utils/src/fetch.rs`.
+4. **Frontend:** run `task contract:generate` and `task frontend:client-meta` and commit what they write. Then call the endpoint by its key through the client in `frontend/src/lib/api.ts`, for example `api.withAuth(...)` or `api.noAuth(...)`. [API contract](../frontend/contract.md) has the details.

@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate connected_app set code_hash = null, refresh_hash = $2, refreshed_at = now(), last_used_at = now()\nwhere code_hash = $1 and created_at > now() - make_interval(secs => $3)\nreturning id, client_hash, redirect_uri, code_challenge\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "connected_app",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_hash",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "connected_app",
+            "name": "client_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "redirect_uri",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "connected_app",
+            "name": "redirect_uri"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "code_challenge",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "connected_app",
+            "name": "code_challenge"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Bytea",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "42bdbd4f9aed81427eca2954e70b099baa475e9ed3c42f38247786d7212774d5"
+}

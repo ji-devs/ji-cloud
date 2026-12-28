@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate tracing_alphabet\nset name = coalesce($2, name),\n    direction = coalesce($3, direction),\n    has_case = coalesce($4, has_case),\n    updated_at = now()\nwhere id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int2",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "57d1406689e6fe274b362d3d0eb8e543d6dd0b7441fe878c9a67e2184acdb7f0"
+}

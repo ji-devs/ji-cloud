@@ -1,0 +1,28 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    display: block;
+    background-color: var(--light-blue-3);
+    width: 100vw;
+    height: 100dvh;
+  }
+}
+.right,
+.left {
+  position: fixed;
+  z-index: 0;
+}
+.right {
+  top: -347px;
+  right: -121px;
+}
+.left {
+  top: 503px;
+  left: 88px;
+}
+.content {
+  position: fixed;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}

@@ -1,0 +1,43 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    border-radius: 8px;
+    box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.25);
+    display: grid;
+    grid-template-columns: 24px auto;
+    grid-template-rows: 1fr auto;
+    padding: 6px;
+    box-sizing: border-box;
+    background-color: var(--white);
+    align-items: flex-start;
+  }
+}
+
+@layer slotted {
+  .host > [data-slot="toggle"] {
+    padding: 4px 0 0 6px;
+  }
+  .actions > [data-slot="edit-btn"] {
+    margin-left: 8px;
+    display: block;
+  }
+}
+
+.header,
+.title,
+.actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.title {
+  flex: 1;
+}
+.actions {
+  align-self: flex-start;
+}
+
+.body {
+  grid-column: 1 / 3;
+}

@@ -1,0 +1,32 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: absolute;
+  }
+}
+@layer slotted {
+  .host > [data-slot="close"] {
+    display: block;
+    position: absolute;
+    top: -12px;
+    left: -12px;
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.section {
+  height: 48px;
+  display: flex;
+  border-radius: 8px;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  background-color: var(--white);
+  align-items: center;
+  gap: 16px;
+  padding-left: 16px;
+}
+.host[data-nogap] .section {
+  gap: 0;
+  padding-left: 0;
+}

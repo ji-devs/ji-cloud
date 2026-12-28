@@ -1,0 +1,81 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "content": {
+      "base": {
+        "backgrounds": {
+          "layer_1": null,
+          "layer_2": null
+        },
+        "feedback": {
+          "audio": null,
+          "text": null
+        },
+        "instructions": {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "text": "Make each verb"
+        },
+        "stickers": [
+          {
+            "Text": {
+              "hidden": null,
+              "hover_animation": null,
+              "transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+            }
+          }
+        ],
+        "theme": "Chalkboard"
+      },
+      "binyanim": [
+        "Paal",
+        "Hifil"
+      ],
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "mode": "MakeTheVerb",
+      "play_settings": {
+        "rounds": 5,
+        "show_english": true,
+        "tries": null
+      },
+      "roots": [
+        "כתב"
+      ],
+      "tenses": [
+        "Past",
+        "ActionNoun"
+      ]
+    }
+  }
+}

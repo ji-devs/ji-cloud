@@ -1,0 +1,18 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "questions": [
+      {
+        "answer": "Eight",
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "id": "00000000-0000-4000-8000-0000000009e1",
+        "question": "How many nights is Chanukah?",
+        "source_ref": "Lesson p.2"
+      }
+    ]
+  }
+}

@@ -1,0 +1,313 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "content": {
+      "base": {
+        "backgrounds": {
+          "layer_1": null,
+          "layer_2": null
+        },
+        "feedback": {
+          "audio": null,
+          "text": null
+        },
+        "instructions": {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "text": "Solve the Animals crossword"
+        },
+        "stickers": [
+          {
+            "Text": {
+              "hidden": null,
+              "hover_animation": null,
+              "transform": {
+                "origin": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "translation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+            }
+          }
+        ],
+        "theme": "Chalkboard"
+      },
+      "crossword": {
+        "cols": 5,
+        "entries": [
+          {
+            "across": false,
+            "col": 0,
+            "number": 1,
+            "row": 0,
+            "word_id": "00000000-0000-4000-8000-0000000000b5"
+          },
+          {
+            "across": false,
+            "col": 3,
+            "number": 2,
+            "row": 1,
+            "word_id": "00000000-0000-4000-8000-0000000000b3"
+          },
+          {
+            "across": true,
+            "col": 0,
+            "number": 3,
+            "row": 2,
+            "word_id": "00000000-0000-4000-8000-0000000000b1"
+          },
+          {
+            "across": true,
+            "col": 1,
+            "number": 4,
+            "row": 5,
+            "word_id": "00000000-0000-4000-8000-0000000000b4"
+          }
+        ],
+        "rows": 6,
+        "seed": 42,
+        "unplaced": [
+          "00000000-0000-4000-8000-0000000000b2"
+        ]
+      },
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "mode": "Crossword",
+      "play_settings": {
+        "check_answers": "AsTheyType",
+        "crossword_input": "LetterTiles",
+        "directions": {
+          "across": true,
+          "backwards": true,
+          "diagonal": true,
+          "down": true
+        },
+        "hints": false,
+        "play_word_sound": false,
+        "show_score": false,
+        "timer": {
+          "CountDown": {
+            "seconds": 240
+          }
+        },
+        "word_list_shows": "Pictures"
+      },
+      "topic": {
+        "age": "Ages10To13",
+        "language": "English",
+        "text": "Animals"
+      },
+      "word_search": {
+        "cells": [
+          "L",
+          "I",
+          "O",
+          "N",
+          "M",
+          "K",
+          "P",
+          "T",
+          "Z",
+          "D",
+          "S",
+          "U",
+          "H",
+          "C",
+          "W",
+          "I",
+          "F",
+          "E",
+          "V",
+          "Y",
+          "O",
+          "J",
+          "L",
+          "G",
+          "M",
+          "K",
+          "B",
+          "S",
+          "N",
+          "D",
+          "U",
+          "E",
+          "H",
+          "C",
+          "T",
+          "R",
+          "F",
+          "V",
+          "Y",
+          "R",
+          "O",
+          "N",
+          "P",
+          "D",
+          "A",
+          "K",
+          "M",
+          "S",
+          "A",
+          "U",
+          "H",
+          "L",
+          "C",
+          "W",
+          "F",
+          "V",
+          "Y",
+          "S",
+          "D",
+          "J",
+          "R",
+          "A",
+          "E",
+          "B"
+        ],
+        "grid_size": {
+          "Fixed": 8
+        },
+        "placements": [
+          {
+            "col": 7,
+            "dir": "Down",
+            "row": 0,
+            "word_id": "00000000-0000-4000-8000-0000000000b1"
+          },
+          {
+            "col": 0,
+            "dir": "Across",
+            "row": 0,
+            "word_id": "00000000-0000-4000-8000-0000000000b2"
+          },
+          {
+            "col": 0,
+            "dir": "DiagonalDown",
+            "row": 1,
+            "word_id": "00000000-0000-4000-8000-0000000000b3"
+          },
+          {
+            "col": 7,
+            "dir": "AcrossBack",
+            "row": 7,
+            "word_id": "00000000-0000-4000-8000-0000000000b4"
+          },
+          {
+            "col": 0,
+            "dir": "DiagonalUp",
+            "row": 6,
+            "word_id": "00000000-0000-4000-8000-0000000000b5"
+          }
+        ],
+        "seed": 3735928559,
+        "size": 8
+      },
+      "words": [
+        {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Suggested",
+            "text": "A big striped cat"
+          },
+          "id": "00000000-0000-4000-8000-0000000000b1",
+          "image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "kind": "gif",
+            "lib": "Global"
+          },
+          "origin": "Suggested",
+          "text": "Tiger"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Suggested",
+            "text": "It has a mane"
+          },
+          "id": "00000000-0000-4000-8000-0000000000b2",
+          "image": null,
+          "origin": "Suggested",
+          "text": "Lion"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": "A striped horse"
+          },
+          "id": "00000000-0000-4000-8000-0000000000b3",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Zebra"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": null,
+            "image": null,
+            "origin": "Teacher",
+            "text": "It sleeps all winter"
+          },
+          "id": "00000000-0000-4000-8000-0000000000b4",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Bear"
+        },
+        {
+          "audio": null,
+          "clue": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "image": {
+              "id": "00000000-0000-4000-8000-00000000001a",
+              "kind": "gif",
+              "lib": "Global"
+            },
+            "origin": "Teacher",
+            "text": ""
+          },
+          "id": "00000000-0000-4000-8000-0000000000b5",
+          "image": null,
+          "origin": "Teacher",
+          "text": "Ant"
+        }
+      ]
+    }
+  }
+}

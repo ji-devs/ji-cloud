@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate html_package\nset running_until = now() + make_interval(secs => $3), tries = tries + 1,\n    checks = checks + 1\nwhere id = $1 and status = $2 and kind = $4 and (running_until is null or running_until < now())\nreturning running_until as \"running_until!\", tries\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "running_until!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "running_until"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tries",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "html_package",
+            "name": "tries"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Float8",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "d730e35d517c6696b1ae34de33e64446144a5cb7629a8ceca3e21f5ff07e0ce1"
+}

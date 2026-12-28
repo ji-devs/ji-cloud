@@ -81,7 +81,8 @@ async fn send_report(
     email_address: &str,
     pages_url: &str,
 ) -> Result<(), error::ReportError> {
-    let email_link = format!("{}/resource/play/{}", pages_url, resource_id.0);
+    // A resource has no page of its own on the site.
+    let email_link = format!("{}/admin/resource-curation/{}", pages_url, resource_id.0);
 
     mail.send_resource_report_email(Email::new(email_address), report, email_link)
         .await?;

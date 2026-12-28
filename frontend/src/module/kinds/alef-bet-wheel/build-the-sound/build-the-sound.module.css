@@ -1,0 +1,24 @@
+.title {
+  margin: 0;
+  color: var(--wheel-navy);
+  font-family: var(--wheel-round);
+  font-size: calc(26 * var(--u));
+  font-weight: 400;
+}
+
+/* Room above for a cholam and below for a segol. */
+.hebrew {
+  color: var(--wheel-navy);
+  font-family: var(--wheel-hebrew);
+  font-size: calc(120 * var(--u));
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.english {
+  margin-bottom: calc(10 * var(--u));
+  color: var(--wheel-pink);
+  font-size: calc(32 * var(--u));
+  font-weight: 700;
+  line-height: 1.2;
+}

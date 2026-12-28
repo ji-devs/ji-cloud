@@ -2,13 +2,14 @@ use crate::domain::module::{
     body::{_groups::design::*, Body, BodyConvert, BodyExt, StepExt, ThemeId},
     ModuleKind,
 };
-use serde::{de::IntoDeserializer, Deserialize, Serialize};
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 use super::Audio;
 
 /// The body for [`Cover`](crate::domain::module::ModuleKind::Cover) modules.
 #[derive(Clone, Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -97,6 +98,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`Cover`](crate::domain::module::ModuleKind::Cover) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverContent"))]
 pub struct Content {
     /// The editor state
     pub editor_state: EditorState,
@@ -112,6 +114,7 @@ pub struct Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -120,14 +123,9 @@ pub struct EditorState {
     pub steps_completed: HashSet<Step>,
 }
 
-// TODO Currently there exists some Cover modules with an editor_state which has the step set to
-// Four, or Four in the steps_completed field. The workaround here is to tell serde to make use of
-// the custom Deserialize implementation (and Serialize) by using itself as a remote type.
-// See https://serde.rs/remote-derive.html
-
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(remote = "Step")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverStep"))]
 pub enum Step {
     /// Step 1
     One,
@@ -137,29 +135,6 @@ pub enum Step {
     Three,
     /// Step 4
     Four,
-}
-
-impl<'de> Deserialize<'de> for Step {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        if value == "Four" {
-            Ok(Self::Three)
-        } else {
-            Step::deserialize(value.into_deserializer())
-        }
-    }
-}
-
-impl Serialize for Step {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        Step::serialize(&self, serializer)
-    }
 }
 
 impl Default for Step {
@@ -211,13 +186,19 @@ impl StepExt for Step {
 
 /// Play settings
 #[derive(Clone, Default, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverPlaySettings"))]
 pub struct PlaySettings {
     /// next style
     pub next: Next,
+    /// What comes after a module that a link of this page opened
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub after_link: Option<AfterLink>,
 }
 
 /// Next
 #[derive(Copy, Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CoverNext"))]
 pub enum Next {
     /// System will determine the default option
     Auto,

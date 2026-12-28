@@ -1,0 +1,19 @@
+# Checks of the task setup itself (namespace `tasks`). Plain Node scripts in
+# build-utils/task-checks, no dependencies (Node 20+).
+version: '3'
+
+tasks:
+  check:
+    desc: Check that the ports in config.yml are the ones the Rust code uses, and that Task reads .env.sample as the other tools do.
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - node {{.TASK_CHECKS_DIR}}/check-ports.mjs
+      - node {{.TASK_CHECKS_DIR}}/check-env.mjs .env.sample
+      - node {{.TASK_CHECKS_DIR}}/check-env.test.mjs
+
+  check-env:
+    desc: Check the root .env for values that Task reads differently from the tools' own .env loaders (prints key names only).
+    dir: '{{.ROOT_DIR}}'
+    silent: true
+    cmds:
+      - node {{.TASK_CHECKS_DIR}}/check-env.mjs

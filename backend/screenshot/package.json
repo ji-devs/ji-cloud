@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
   "scripts": {
     "start": "node index.js",
     "dev": "watchexec -w index.js -r -s SIGKILL \"npm run _dev:save\"",

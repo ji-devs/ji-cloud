@@ -1,0 +1,73 @@
+.host {
+  display: grid;
+  gap: 40px;
+  justify-items: center;
+  padding: 30px;
+}
+@media (min-width: 1024px) {
+  .host {
+    padding: 100px;
+  }
+}
+.codes {
+  display: grid;
+  grid-template-columns: auto auto auto auto auto;
+  --border: solid 1px #00000010;
+  border: var(--border);
+  border-radius: 8px;
+  overflow: auto;
+  background-color: #fff;
+  max-width: 90vw;
+}
+.header {
+  display: contents;
+}
+.header .cell {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.code {
+  text-decoration: none;
+  display: contents;
+}
+.code .cell {
+  border-top: var(--border);
+  color: var(--main-blue);
+  padding: 10px;
+  text-align: center;
+  display: grid;
+  place-content: center;
+}
+/* Every cell of a row but its first. */
+.codes .divided {
+  border-left: var(--border);
+}
+.code:hover .cell {
+  background-color: var(--light-blue-1);
+}
+.code .cell.name {
+  grid-template-columns: 1fr 36px;
+  gap: 5px;
+}
+.code .cell.createdAt {
+  font-size: 12px;
+  color: gray;
+}
+.nameInput {
+  border: none;
+  padding: 0;
+  color: inherit;
+  box-sizing: border-box;
+  background-color: transparent;
+  cursor: inherit;
+}
+.nameInput:not(:read-only) {
+  border: solid black 1px;
+  color: black;
+  cursor: text;
+}
+.actions {
+  display: flex;
+  gap: 5px;
+  justify-content: end;
+}

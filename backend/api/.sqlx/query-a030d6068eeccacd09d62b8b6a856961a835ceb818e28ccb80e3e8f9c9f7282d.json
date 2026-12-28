@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate jig_data\nset display_name = case when trim(display_name) = '' then $2 else display_name end,\n    language = $3,\n    updated_at = now()\nwhere id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a030d6068eeccacd09d62b8b6a856961a835ceb818e28ccb80e3e8f9c9f7282d"
+}

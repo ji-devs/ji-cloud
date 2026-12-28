@@ -1,0 +1,25 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+  }
+  .host[data-copied] {
+    animation: copyConfirmed 400ms ease-out;
+  }
+}
+
+@keyframes copyConfirmed {
+  0% {
+    opacity: 0.4;
+    transform: translateY(3px) scale(0.96);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

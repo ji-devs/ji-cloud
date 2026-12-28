@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from jig_question_bank where jig_data_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b9d0689926a3c2d027d28ffa6b61e4ad9a64a5b4c10cc0ca98727576c8f422c1"
+}

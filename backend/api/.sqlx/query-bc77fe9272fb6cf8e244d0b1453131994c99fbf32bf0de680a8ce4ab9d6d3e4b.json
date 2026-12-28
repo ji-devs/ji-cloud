@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nwith view as (\n    insert into student_jig_admin_view (jig_id, admin_id)\n    select jig_id, $2 from student_jig where jig_id = $1 and state <> $3\n    returning jig_id\n)\nselect version from student_jig join view using (jig_id)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "student_jig",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bc77fe9272fb6cf8e244d0b1453131994c99fbf32bf0de680a8ce4ab9d6d3e4b"
+}

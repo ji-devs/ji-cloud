@@ -357,3 +357,48 @@ async fn clone(port: u16) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+#[test_service(
+    setup = "setup_service",
+    fixtures("Fixture::MetaKinds", "Fixture::User", "Fixture::Course")
+)]
+async fn duration_is_saved_and_published(port: u16) -> anyhow::Result<()> {
+    let client = reqwest::Client::new();
+    let course = format!(
+        "http://0.0.0.0:{}/v1/course/f77222a6-906b-11ed-b4f6-2f6dfab2ea0a",
+        port
+    );
+
+    // 0 takes the duration away.
+    for (sent, saved) in [(90, json!(90)), (0, json!(null))] {
+        client
+            .patch(&course)
+            .json(&json!({ "duration": sent }))
+            .login()
+            .send()
+            .await?
+            .error_for_status()?;
+
+        client
+            .put(format!("{}/draft/publish", course))
+            .login()
+            .send()
+            .await?
+            .error_for_status()?;
+
+        for version in ["draft", "live"] {
+            let body: serde_json::Value = client
+                .get(format!("{}/{}", course, version))
+                .login()
+                .send()
+                .await?
+                .error_for_status()?
+                .json()
+                .await?;
+
+            assert_eq!(body["courseData"]["duration"], saved, "{}", version);
+        }
+    }
+
+    Ok(())
+}

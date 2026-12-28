@@ -1,0 +1,299 @@
+{
+ "_source": "legacy stack http://localhost:4211/module/memory/edit/jig/debug: document.fonts entries named in fonts.json (document.fonts order, family unquoted, unicodeRange as the browser reports it) and the font files requested from the media host (path after the origin), 2026-12-18",
+ "faces": [
+  {
+   "family": "Shesek FM Regular",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Shesek FM Dashed",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Shesek Dfus FM Dashed",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Shesek Dfus FM Regular",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Frank Ruhl Libre - Medium",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Frank Ruhl Libre - Bold",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Architects Daughter - Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Roboto Slab - Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Roboto Slab - Bold",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Caveat - Medium",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Goldman-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Goldman-Bold",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Alef-regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Alef-Heb",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Alef-bold",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Itim-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Assistant-Bold",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Assistant-SemiBold",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Assistant-Regular",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Assistant-Light",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Sunflower-Bold",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Sunflower-Medium",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Sunflower-Light",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "GveretLevinAlefAlefAlef-Regular",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Courgette-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Merienda-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "VarelaRound-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "VarelaRound-Heb",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Bellefair-Regular",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Tinos-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Kalam-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Amatic-Regular",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "IndieFlower-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "CarterOne-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "SuezOne-Regular",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "OpenSans-Bold",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "OpenSans-regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "OpenSans-light",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "OpenSans-SemiBold",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Glegoo-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Glegoo-Bold",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Laila-Medium",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Laila-Regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "quicksand",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "CabinSketch-bold",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "CabinSketch-regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Acme-regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "FredokaOne-regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "SecularOne-Regular",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Rubik",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "RubikDirt",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "RubikMarkerHatch",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "BerkshireSwash",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "ArimaMadurai-regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Poppins-regular",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Noto-Sans-Hebrew",
+   "unicodeRange": "U+590-5FF, U+FB1D-FB4F"
+  },
+  {
+   "family": "Noto-Sans",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Nunito-light",
+   "unicodeRange": "U+0-10FFFF"
+  },
+  {
+   "family": "Ezra SIL SR",
+   "unicodeRange": "U+0-10FFFF"
+  }
+ ],
+ "requests": [
+  "ui/fonts/Acme-Regular.ttf",
+  "ui/fonts/Alef/Alef-Regular.woff",
+  "ui/fonts/Alef/Alef-bold.woff",
+  "ui/fonts/AmaticSC-Regular.ttf",
+  "ui/fonts/Architects_Daughter/ArchitectsDaughter-Regular.ttf",
+  "ui/fonts/Arima/ArimaMadurai-Regular.ttf",
+  "ui/fonts/Assistant/Assistant-Bold.ttf",
+  "ui/fonts/Assistant/Assistant-Light.ttf",
+  "ui/fonts/Assistant/Assistant-Regular.ttf",
+  "ui/fonts/Assistant/Assistant-SemiBold.ttf",
+  "ui/fonts/Bellefair-Regular.ttf",
+  "ui/fonts/BerkshireSwash-Regular.ttf",
+  "ui/fonts/CabinSketch/CabinSketch-Bold.ttf",
+  "ui/fonts/CabinSketch/CabinSketch-Regular.ttf",
+  "ui/fonts/CarterOne-Regular.ttf",
+  "ui/fonts/Caveat/static/Caveat-Medium.ttf",
+  "ui/fonts/Courgette-Regular.ttf",
+  "ui/fonts/Ezra_SIL/SILEOTSR.ttf",
+  "ui/fonts/Frank_Ruhl_Libre/FrankRuhlLibre-Bold.ttf",
+  "ui/fonts/Frank_Ruhl_Libre/FrankRuhlLibre-Medium.ttf",
+  "ui/fonts/FredokaOne-Regular.ttf",
+  "ui/fonts/Glegoo/Glegoo-Bold.ttf",
+  "ui/fonts/Glegoo/Glegoo-Regular.ttf",
+  "ui/fonts/Goldman/Goldman-Bold.ttf",
+  "ui/fonts/Goldman/Goldman-Regular.ttf",
+  "ui/fonts/GveretLevin/GveretLevinAlefAlefAlef-Regular.woff2",
+  "ui/fonts/IndieFlower-Regular.ttf",
+  "ui/fonts/Itim-Regular.ttf",
+  "ui/fonts/Kalam-Regular.ttf",
+  "ui/fonts/Laila/Laila-Medium.ttf",
+  "ui/fonts/Laila/Laila-Regular.ttf",
+  "ui/fonts/Merienda-Regular.ttf",
+  "ui/fonts/Noto_Sans_Hebrew/NotoSansHebrew-Regular.ttf",
+  "ui/fonts/Nunito/Nunito-Light.ttf",
+  "ui/fonts/OpenSans/OpenSans-Bold.ttf",
+  "ui/fonts/OpenSans/OpenSans-Light.ttf",
+  "ui/fonts/OpenSans/OpenSans-Regular.ttf",
+  "ui/fonts/OpenSans/OpenSans-SemiBold.ttf",
+  "ui/fonts/Poppins/Poppins-Regular.ttf",
+  "ui/fonts/Roboto_Slab/static/RobotoSlab-Bold.ttf",
+  "ui/fonts/Roboto_Slab/static/RobotoSlab-Regular.ttf",
+  "ui/fonts/Rubik/Rubik-VariableFont_wght.ttf",
+  "ui/fonts/Rubik/RubikDirt-Regular.ttf",
+  "ui/fonts/Rubik/RubikMarkerHatch-Regular.ttf",
+  "ui/fonts/SecularOne-Regular.ttf",
+  "ui/fonts/Shesek/ShesekDfusFM-Dashed.woff2",
+  "ui/fonts/Shesek/ShesekDfusFM-Regular.woff2",
+  "ui/fonts/Shesek/shesek-dashed-fm.woff2",
+  "ui/fonts/Shesek/shesek-regular-fm.woff2",
+  "ui/fonts/SuezOne-Regular.ttf",
+  "ui/fonts/Sunflower/Sunflower-Bold.ttf",
+  "ui/fonts/Sunflower/Sunflower-Light.ttf",
+  "ui/fonts/Sunflower/Sunflower-Medium.ttf",
+  "ui/fonts/Tinos-Regular.ttf",
+  "ui/fonts/VarelaRound-Regular.ttf",
+  "ui/fonts/quicksand-variablefont_wght.ttf"
+ ]
+}

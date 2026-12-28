@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "resource.ListLiked",
+  "query": "pageLimit=30",
+  "type": "ResourceListLikedRequest",
+  "value": {
+    "pageLimit": 30
+  }
+}

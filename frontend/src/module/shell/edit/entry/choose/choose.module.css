@@ -1,0 +1,122 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    /* choose.tsx repeats it as NAV_BUTTON_WIDTH. */
+    --nav-button-width: 80px;
+    --gap-width: 20px;
+    --visible-items: 1;
+    --item-width: 340px;
+  }
+  @media (min-width: 960px) {
+    .host {
+      --visible-items: 2;
+    }
+  }
+  @media (min-width: 1280px) {
+    .host {
+      --visible-items: 3;
+    }
+  }
+  @media (min-width: 1800px) {
+    .host {
+      --visible-items: 4;
+    }
+  }
+  @media (min-width: 2200px) {
+    .host {
+      --visible-items: 5;
+    }
+  }
+
+  .host {
+    /* 50px to 178px, in between dependent on the height. */
+    padding-top: min(178px, max(50px, 100dvh - 700px));
+    background-color: #d8e7fa;
+    background-size: cover;
+    display: grid;
+    box-sizing: border-box;
+    height: 100dvh;
+    align-content: start;
+    row-gap: 62px;
+  }
+}
+
+.title {
+  font-family: Poppins;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+  text-align: left;
+  color: var(--orange);
+}
+
+.subtitle {
+  font-family: Poppins;
+  font-size: 18px;
+  letter-spacing: normal;
+  text-align: left;
+  color: var(--dark-gray-6);
+}
+
+.navButton {
+  grid-row: 1;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.navButton.left {
+  grid-column: 1;
+  z-index: 1;
+  background-image: linear-gradient(to left, #00000000 3%, var(--light-blue-3) 80%);
+}
+.navButton.right {
+  grid-column: 2;
+  z-index: 1;
+  background-image: linear-gradient(to right, #00000000 3%, var(--light-blue-3) 80%);
+}
+
+.carouselWrapper {
+  display: grid;
+  grid-template-columns: 50px 50px;
+  justify-content: space-between;
+  /* The visible items, the gaps between them and the two buttons. */
+  width: calc((var(--visible-items) * var(--item-width)) + ((var(--visible-items) - 1) * var(--gap-width)) + (var(--nav-button-width) * 2));
+  margin: 0 auto;
+}
+
+.header {
+  margin: 0 auto;
+  width: calc((var(--visible-items) * var(--item-width)) + ((var(--visible-items) - 1) * var(--gap-width)));
+}
+
+.carousel {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  column-gap: var(--gap-width);
+  box-sizing: border-box;
+  display: grid;
+  grid-auto-flow: column;
+  max-width: 100%;
+  overflow-x: auto;
+  grid-auto-columns: var(--item-width);
+  padding: 0 var(--nav-button-width);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  scroll-padding-left: var(--nav-button-width);
+}
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+.carousel:after {
+  content: "";
+  display: block;
+  width: calc(var(--nav-button-width) - var(--gap-width));
+}
+
+@layer slotted {
+  .carousel > * {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}

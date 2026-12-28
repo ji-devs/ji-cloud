@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate course_admin_data\nset\n    rating = case when $7 then $2 else rating end,\n    blocked = coalesce($3, blocked),\n    curated = coalesce($4, curated),\n    is_premium = coalesce($5, is_premium),\n    requires_signature = coalesce($6, requires_signature)\nwhere course_id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "25678be7615ed3eebd6f6728d6d2666439b02e6c85f4f9099661fb029b40ab75"
+}

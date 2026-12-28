@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "affiliations": null,
+    "age_ranges": null,
+    "categories": null,
+    "description": null,
+    "is_premium": null,
+    "name": null,
+    "styles": null,
+    "tags": null
+  }
+}

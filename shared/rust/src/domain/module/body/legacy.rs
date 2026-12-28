@@ -15,6 +15,7 @@ use std::collections::HashSet;
 /// The body for [`Legacy`](crate::domain::module::ModuleKind::Legacy) modules.
 /// This just points to the folder where legacy slides are loaded
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "LegacyModuleData"))]
 pub struct ModuleData {
     /// base id for all file loading
     pub game_id: String,

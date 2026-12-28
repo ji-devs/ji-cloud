@@ -1,0 +1,26 @@
+.wrapper {
+  margin-bottom: 16px;
+}
+.label {
+  padding-left: 8px;
+}
+.text {
+  color: #5590fc;
+  margin-bottom: 8px;
+}
+.inputWrapper {
+  display: flex;
+  align-items: center;
+  border-bottom: solid 1px #e5e7ef;
+  position: relative;
+}
+.input {
+  outline: none;
+  border: none;
+  font-size: 16px;
+  padding: 0 8px;
+  width: 100%;
+}
+.input::placeholder {
+  color: #a1a8ad;
+}

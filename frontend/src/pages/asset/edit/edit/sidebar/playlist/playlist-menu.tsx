@@ -1,0 +1,62 @@
+// The menu of a playlist's sidebar row (frontend/apps/crates/entry/asset/edit/src/edit/sidebar/playlist/menu/{dom,state}.rs).
+// Consumer: ../spot/sidebar-spot.tsx. Cases: asset-spots.test.ts.
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
+import type { LiteModule } from "../../../../../../contract/index";
+import { onCapture } from "../../../../../../lib/listen";
+import { MenuKebab, type MenuKebabHandle } from "../../../../../../ui/menu-kebab/menu-kebab";
+import { EditSidebarModuleMenu } from "../spot/edit-sidebar-module-menu";
+import { MenuLine } from "../../../../../../ui/menu-line/menu-line";
+import { pushRoute, setRoutePlaylist } from "../../actions";
+import { moveIndex } from "../spot/actions";
+import { canMoveUp, hasItemAfter, type SpotState } from "../spot/state";
+
+export interface PlaylistMenuProps {
+  /** Read once. */
+  readonly state: SpotState;
+}
+
+export function PlaylistMenu(props: PlaylistMenuProps): JSX.Element {
+  const { state } = props;
+  const { item } = state.spot;
+  const { editor, collapsed } = state.sidebar;
+  let kebab: MenuKebabHandle | undefined;
+  const editCover = (cover: LiteModule): void => {
+    kebab?.setVisible(false);
+    setRoutePlaylist(editor, { Cover: cover.id });
+    collapsed.set(true);
+    pushRoute({ Playlist: [editor.playlistId, { Cover: cover.id }] });
+  };
+  const move = (target: "Up" | "Down"): void => {
+    kebab?.setVisible(false);
+    moveIndex(state, target);
+  };
+  const askToDelete = (): void => {
+    state.confirmDelete.setNeq(true);
+    kebab?.setVisible(false);
+  };
+  const cover = item !== null && "cover" in item ? item.cover : undefined;
+  return (
+    <MenuKebab handle={(api) => { kebab = api; }} host={{ "data-slot": "menu", onClick: (event) => event.stopPropagation() }}>
+      <EditSidebarModuleMenu hideAdvancedSection lines={
+        <Show
+          when={cover}
+          keyed
+          fallback={
+            <>
+              <Show when={canMoveUp(state)}>
+                <MenuLine icon="move-up" host={{ ref: onCapture("click", () => move("Up")) }} />
+              </Show>
+              <Show when={item !== null && hasItemAfter(state)}>
+                <MenuLine icon="move-down" host={{ ref: onCapture("click", () => move("Down")) }} />
+              </Show>
+              <MenuLine icon="delete" host={{ ref: onCapture("click", askToDelete) }} />
+            </>
+          }
+        >
+          {(module) => <MenuLine icon="edit" host={{ ref: onCapture("click", () => editCover(module)) }} />}
+        </Show>
+      } />
+    </MenuKebab>
+  );
+}

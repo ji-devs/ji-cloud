@@ -3,6 +3,7 @@ use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::jig::report, ApiEndpoint, PathParts},
     domain::{
+        asset::DraftOrLive,
         jig::{report::JigReportEmail, report::ReportId, JigId},
         user::UserId,
         CreateResponse,
@@ -15,6 +16,7 @@ use crate::{
     error,
     extractor::{ScopeAdmin, TokenUser, TokenUserWithScope},
     service::{mail, ServiceData},
+    share_url::{self, JigShareUrlOptions},
 };
 
 /// Create a new jig report and send the report to info@jigzi.org
@@ -43,13 +45,7 @@ async fn create(
         .await?
         .ok_or(error::ReportError::ResourceNotFound)?;
 
-    send_report(
-        &mail,
-        jig_id,
-        report_info,
-        &config.remote_target().pages_url(),
-    )
-    .await?;
+    send_report(&mail, jig_id, report_info, &config).await?;
 
     txn.commit().await?;
 
@@ -75,9 +71,23 @@ async fn send_report(
     mail: &mail::Client,
     jig_id: JigId,
     report: JigReportEmail,
-    pages_url: &str,
+    settings: &RuntimeSettings,
 ) -> Result<(), error::ReportError> {
-    let email_link = format!("{}/jig/play/{}", pages_url, jig_id.0);
+    let email_link = share_url::generate_jig_share_url(
+        settings,
+        jig_id,
+        JigShareUrlOptions {
+            module_id: None,
+            draft_or_live: DraftOrLive::Live,
+            play_token: None,
+            players_name: None,
+            is_student: false,
+            quota: false,
+            direction: None,
+            scoring: None,
+            drag_assist: None,
+        },
+    );
 
     mail.send_jig_report_email(report, email_link).await?;
 

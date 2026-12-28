@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH finished AS (\n                UPDATE jig_code_session\n                SET finished_at = current_timestamp, info=$1, players_name=$2\n                WHERE id = $3 and finished_at is null\n                    -- A signed-in student's address may change while they play\n                    and (\n                        ip_address = $4\n                        or exists (select 1 from class_given_jig_play where session_id = $3)\n                    )\n                RETURNING id\n            )\n            UPDATE class_given_jig_play\n            SET finished_at = current_timestamp\n            FROM finished\n            WHERE session_id = finished.id;\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Json",
+        "Text",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4ca046f9fcdc36e04693b5024d9768b4c2c37c18db2015851ed6c3bc581aea3e"
+}

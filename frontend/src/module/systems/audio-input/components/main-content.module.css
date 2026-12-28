@@ -1,0 +1,41 @@
+@layer host, slotted;
+
+.circle {
+  background-color: #c4dbfe;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 10px);
+  column-gap: 6px;
+  justify-content: center;
+  padding: 28px 0;
+  box-sizing: border-box;
+  align-items: end;
+}
+.line {
+  background-color: var(--main-blue);
+  border-radius: 5px;
+  /* The height is animated because scaling would change the corners. */
+  height: 24px;
+  animation: spinnerOne 300ms linear infinite alternate;
+}
+.line1 {
+  height: 16px;
+}
+.line2 {
+  animation-delay: 200ms;
+  height: 20px;
+}
+.line3 {
+  animation-delay: 400ms;
+  height: 24px;
+}
+@keyframes spinnerOne {
+  from {
+    height: 24px;
+  }
+  to {
+    height: 16px;
+  }
+}

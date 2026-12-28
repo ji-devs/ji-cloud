@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "user.public_user.BrowseFollowers",
+  "query": "page=1&pageLimit=10",
+  "type": "BrowsePublicUserFollowersQuery",
+  "value": {
+    "page": 1,
+    "pageLimit": 10
+  }
+}

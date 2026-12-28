@@ -1,0 +1,12 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "age": "Ages10To13",
+    "language": "English",
+    "topic": "Animals",
+    "words": [
+      "Tiger"
+    ]
+  }
+}

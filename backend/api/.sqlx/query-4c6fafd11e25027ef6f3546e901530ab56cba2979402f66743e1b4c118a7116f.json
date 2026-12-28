@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate image_ai_run\nset status = $2, assistant_text = $3, error = $4, status_text = null, finished_at = now()\nwhere id = $1 and status = $5\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Text",
+        "Text",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c6fafd11e25027ef6f3546e901530ab56cba2979402f66743e1b4c118a7116f"
+}

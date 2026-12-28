@@ -11,6 +11,7 @@ use super::BodyConvert;
 
 /// The body for [`Embed`](crate::domain::module::ModuleKind::Embed) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "EmbedModuleData"))]
 pub struct ModuleData {
     /// The content
     pub content: Option<Content>,
@@ -22,7 +23,9 @@ impl BodyExt<Mode, Step> for ModuleData {
     }
 
     fn is_complete(&self) -> bool {
-        self.content.is_some()
+        self.content
+            .as_ref()
+            .map_or(false, |content| content.base.has_embed())
     }
 
     fn kind() -> ModuleKind {
@@ -99,6 +102,7 @@ impl TryFrom<Body> for ModuleData {
 
 /// The body for [`Embed`](crate::domain::module::ModuleKind::Embed) modules.
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "EmbedContent"))]
 pub struct Content {
     /// The editor state
     pub editor_state: EditorState,
@@ -112,6 +116,7 @@ pub struct Content {
 
 /// Editor state
 #[derive(Default, Clone, Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "EmbedEditorState"))]
 pub struct EditorState {
     /// the current step
     pub step: Step,
@@ -121,6 +126,7 @@ pub struct EditorState {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq, Hash, EnumIter)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "EmbedMode"))]
 /// The mode
 pub enum Mode {
     /// Class quiz
@@ -180,6 +186,7 @@ impl ModeExt for Mode {
 
 /// The Steps
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "EmbedStep"))]
 pub enum Step {
     /// Step 1
     One,

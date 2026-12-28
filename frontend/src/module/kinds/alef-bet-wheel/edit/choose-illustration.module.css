@@ -1,0 +1,42 @@
+.picture {
+  --u: 1px;
+  --wheel-navy: #3b1e7a;
+  --wheel-pink: #c2185b;
+  --wheel-hebrew: "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif;
+
+  position: relative;
+  display: block;
+  width: 208px;
+  height: 220px;
+  pointer-events: none;
+}
+
+.badge {
+  position: absolute;
+  right: -34px;
+  bottom: 0;
+  width: 132px;
+  overflow: visible;
+  filter: drop-shadow(0 4px 6px rgb(59 30 122 / 35%));
+}
+
+.letter {
+  fill: var(--wheel-navy);
+  font-family: var(--wheel-hebrew);
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.word {
+  fill: var(--wheel-navy);
+  font-family: var(--wheel-hebrew);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.onBalloon {
+  fill: white;
+  font-family: var(--wheel-hebrew);
+  font-size: 38px;
+  font-weight: 700;
+}

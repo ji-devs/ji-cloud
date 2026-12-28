@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "agent.SearchImages",
+  "query": "q=red+apple&page=1",
+  "type": "AgentImageSearchQuery",
+  "value": {
+    "page": 1,
+    "q": "red apple"
+  }
+}

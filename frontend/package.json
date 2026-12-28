@@ -1,0 +1,32 @@
+{
+  "name": "ji-cloud-frontend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "^24.0.0",
+    "@types/opentype.js": "1.3.8",
+    "@types/react": "17.0.24",
+    "@types/react-dom": "17.0.9",
+    "jsdom": "31.3.0",
+    "typescript": "~7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.5",
+    "firebase": "9.23.0",
+    "jsqr": "1.4.0",
+    "mixpanel-browser": "2.80.0",
+    "opentype.js": "1.3.4",
+    "react": "17.0.2",
+    "react-dom": "17.0.2",
+    "slate": "0.94.1",
+    "slate-react": "0.98.1",
+    "solid-js": "2.0.5",
+    "vmsg": "0.4.0"
+  }
+}

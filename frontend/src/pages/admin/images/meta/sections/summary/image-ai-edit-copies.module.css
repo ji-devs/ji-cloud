@@ -1,0 +1,32 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    margin-top: 20px;
+  }
+}
+@layer slotted {
+  .rows > [data-slot] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+.header {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #5590fc;
+  margin-bottom: 10px;
+}
+.groupAfter {
+  margin-top: 14px;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

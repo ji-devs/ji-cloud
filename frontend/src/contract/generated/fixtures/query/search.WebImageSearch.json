@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "search.WebImageSearch",
+  "query": "q=sun&imageType=clipart",
+  "type": "WebImageSearchQuery",
+  "value": {
+    "imageType": "clipart",
+    "q": "sun"
+  }
+}

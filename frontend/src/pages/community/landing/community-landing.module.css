@@ -1,0 +1,184 @@
+.host {
+  gap: 24px;
+  display: flex;
+  flex-direction: column;
+}
+.main {
+  display: contents;
+}
+@media (min-width: 1024px) {
+  .main {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: minmax(485px, 1fr) 1fr;
+    height: 1050px;
+  }
+}
+.section {
+  border-radius: 16px;
+  box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.08);
+  border: solid 1px var(--light-orange-3);
+  background-color: #fff;
+  display: grid;
+}
+.header {
+  border-bottom: solid 2px var(--light-orange-3);
+  padding-bottom: 20px;
+  margin-inline: 24px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+}
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--dark-blue-4);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.seeAll {
+  margin-top: 40px;
+  justify-self: center;
+}
+.topMembers {
+  grid-row: 1 / span 2;
+  align-content: space-between;
+  padding: 24px;
+}
+.members {
+  display: grid;
+  grid-template-columns: auto 1fr 3fr 2fr 1fr;
+}
+.row {
+  display: contents;
+}
+.row.even .cell {
+  background-color: #fff6d9;
+}
+.cellHeader {
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--dark-gray-5);
+}
+.cell {
+  height: 80px;
+  color: var(--dark-gray-6);
+  display: inline-grid;
+  align-content: center;
+}
+.cell.index {
+  color: var(--dark-gray-3);
+  font-weight: 600;
+  padding-inline: 16px;
+}
+.profileImage {
+  height: 56px;
+  width: 56px;
+}
+.cellHeader.name,
+.cell.name {
+  padding-inline: 12px;
+}
+.cell.name {
+  font-weight: 500;
+}
+.cell.name .flagImage {
+  display: none;
+}
+.cell.flag .flagImage {
+  width: 37px;
+}
+.cell.creationCount {
+  justify-content: end;
+  font-weight: bold;
+  padding-right: 26px;
+}
+@media (width < 1024px) {
+  .members {
+    grid-template-columns: auto 40px minmax(0, 1fr) auto;
+  }
+  .row,
+  .membersProgress {
+    grid-column: 1 / -1;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .row.even {
+    background-color: #fff6d9;
+  }
+  .cell.index {
+    padding-inline: 8px;
+  }
+  .profileImage {
+    width: 40px;
+    height: 40px;
+    --profile-image-font-size: 18px;
+  }
+  .cell.name {
+    row-gap: 2px;
+  }
+  .cell.name .nameText {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 20px;
+  }
+  .cell.name .nameText.alone {
+    -webkit-line-clamp: 3;
+  }
+  .cell.name .flagImage {
+    display: block;
+    width: 30px;
+  }
+  .cellHeader.flag,
+  .cell.flag {
+    display: none;
+  }
+  .cell.creationCount,
+  .cellHeader.creationCount {
+    padding-right: 8px;
+    text-align: end;
+  }
+}
+.video {
+  aspect-ratio: 16 / 9;
+  /* The component's own size does not fit here. */
+  height: unset;
+  width: unset;
+  background: transparent;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.topCircles {
+  padding-block: 24px;
+  overflow: hidden;
+}
+.circles {
+  padding-inline: 10px;
+  margin-inline: 14px;
+  overflow: auto;
+  display: grid;
+  row-gap: 28px;
+}
+.circles::-webkit-scrollbar {
+  width: 6px;
+}
+.topCourses {
+  padding-top: 24px;
+  grid-column: 1 / span 2;
+}
+.courses {
+  padding-inline: 24px;
+  padding-block: 26px 10px;
+  margin-block: 0 14px;
+  overflow-x: auto;
+  display: grid;
+  grid-auto-flow: column;
+  gap: 32px;
+}

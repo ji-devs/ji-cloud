@@ -1,0 +1,28 @@
+# The module kinds together (namespace `modules`): build every editor and player (modules:build), and open any of them on
+# sample data (modules:dev).
+version: '3'
+
+tasks:
+  build:
+    desc: 'Build the editor and the player of every module kind of the Solid frontend, several at a time. Usage - task modules:build [TARGET=local|sandbox|release] [KIND=memory] [MODE=edit|play] [JOBS=3] [OUT=<absolute dir>] (default: the local target into {{.FRONTEND_BUNDLES_DIR}})'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions: &frontend_installed
+      - sh: test -f node_modules/vite/package.json
+        msg: 'The frontend dependencies are not installed. Run: task frontend:install'
+      - sh: 'case {{shellQuote (.OUT | default "/")}} in /*) ;; *) exit 1;; esac'
+        msg: 'OUT must be an absolute path.'
+    env:
+      JI_OUT_DIR: '{{.OUT | default (printf "%s/%s" .ROOT_DIR .FRONTEND_BUNDLES_DIR)}}'
+    cmds:
+      - node {{.FRONTEND_BUNDLE_BUILD}} --target {{shellQuote (.TARGET | default "local")}} --modules --kind {{shellQuote (.KIND | default "")}} --mode {{shellQuote (.MODE | default "")}} --jobs {{shellQuote (.JOBS | default "3")}}
+
+  dev:
+    desc: 'Developer page - every module kind and mode with a link to its editor and its player on sample data, at http://localhost:{{.MODULES_DEV_PORT}}/. Serves the source with reload on change; needs no API, sign-in or JIG. Usage - task modules:dev [PORT={{.MODULES_DEV_PORT}}]'
+    dir: '{{.ROOT_DIR}}/{{.FRONTEND_DIR}}'
+    preconditions: *frontend_installed
+    env:
+      JI_TARGET: local
+      # Passed as data, never as shell text.
+      JI_PORT: '{{.PORT | default .MODULES_DEV_PORT}}'
+    cmds:
+      - npx vite --config {{.MODULES_DEV_CONFIG}}

@@ -1,0 +1,351 @@
+[
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "Opposites",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "hot"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "cold"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "up"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "down"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "big"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "small"
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "n_choices": 3,
+   "swap": false,
+   "n_rounds": 1,
+   "time_limit": null
+  }
+ },
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "Duplicate",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "a"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "a"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "b"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "b"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "c"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "c"
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "n_choices": 3,
+   "swap": false,
+   "n_rounds": 1,
+   "time_limit": null
+  }
+ },
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "WordsAndImages",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "cat"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Image": null
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "dog"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Image": null
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "n_choices": 2,
+   "swap": false,
+   "n_rounds": 1,
+   "time_limit": null
+  }
+ },
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "Lettering",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "abc"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "abc"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "def"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "def"
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "ghi"
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Text": "ghi"
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "n_choices": 3,
+   "swap": false,
+   "n_rounds": 1,
+   "time_limit": null
+  }
+ },
+ {
+  "base": {
+   "editor_state": {
+    "step": "Four",
+    "steps_completed": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "instructions": {
+    "text": null,
+    "audio": null
+   },
+   "feedback": {
+    "text": null,
+    "audio": null
+   },
+   "mode": "Images",
+   "pairs": [
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Image": null
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Image": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "lib": "Global",
+        "kind": "png"
+       }
+      }
+     }
+    ],
+    [
+     {
+      "audio": null,
+      "card_content": {
+       "Image": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "lib": "Global",
+        "kind": "png"
+       }
+      }
+     },
+     {
+      "audio": null,
+      "card_content": {
+       "Image": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "lib": "Global",
+        "kind": "png"
+       }
+      }
+     }
+    ]
+   ],
+   "theme": "Chalkboard",
+   "background": null
+  },
+  "player_settings": {
+   "n_choices": 2,
+   "swap": false,
+   "n_rounds": 1,
+   "time_limit": null
+  }
+ }
+]

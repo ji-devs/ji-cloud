@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate image_ai_run\nset service_calls = jsonb_set(service_calls, array[$2::text], $3::jsonb)\nwhere id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b998fa87473c0ecd15b3118fa5dccfe6898cbc0efd4efbb3f39b5d5d7e5e3e55"
+}

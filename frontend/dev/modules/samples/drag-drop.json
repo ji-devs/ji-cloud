@@ -1,0 +1,296 @@
+[
+ {
+  "instructions": {
+   "text": null,
+   "audio": null
+  },
+  "theme": "Chalkboard",
+  "backgrounds": {
+   "layer_1": null,
+   "layer_2": null
+  },
+  "items": [
+   {
+    "sticker": {
+     "Sprite": {
+      "image": {
+       "id": "00000000-0000-4000-8000-0000000000c1",
+       "lib": "Global",
+       "kind": "png"
+      },
+      "transform": {
+       "translation": [
+        -0.3,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "effects": [],
+      "flip_horizontal": false,
+      "flip_vertical": false,
+      "hover_animation": null,
+      "hidden": null
+     }
+    },
+    "kind": {
+     "Interactive": {
+      "audio": null,
+      "target_transform": null
+     }
+    }
+   },
+   {
+    "sticker": {
+     "Sprite": {
+      "image": {
+       "id": "00000000-0000-4000-8000-0000000000c1",
+       "lib": "Global",
+       "kind": "png"
+      },
+      "transform": {
+       "translation": [
+        -0.3,
+        0.3,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "effects": [],
+      "flip_horizontal": false,
+      "flip_vertical": false,
+      "hover_animation": null,
+      "hidden": null
+     }
+    },
+    "kind": {
+     "Interactive": {
+      "audio": null,
+      "target_transform": null
+     }
+    }
+   },
+   {
+    "sticker": {
+     "Sprite": {
+      "image": {
+       "id": "00000000-0000-4000-8000-0000000000c1",
+       "lib": "Global",
+       "kind": "png"
+      },
+      "transform": {
+       "translation": [
+        -0.3,
+        -0.3,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": [
+        1,
+        1,
+        1
+       ],
+       "origin": [
+        0,
+        0,
+        0
+       ]
+      },
+      "effects": [],
+      "flip_horizontal": false,
+      "flip_vertical": false,
+      "hover_animation": null,
+      "hidden": null
+     }
+    },
+    "kind": {
+     "Interactive": {
+      "audio": null,
+      "target_transform": null
+     }
+    }
+   }
+  ],
+  "item_targets": [
+   {
+    "sticker_idx": 0,
+    "transform": {
+     "translation": [
+      0.2,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "origin": [
+      0,
+      0,
+      0
+     ]
+    },
+    "trace_idx": 0
+   },
+   {
+    "sticker_idx": 1,
+    "transform": {
+     "translation": [
+      -0.35,
+      -0.32,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "origin": [
+      0,
+      0,
+      0
+     ]
+    },
+    "trace_idx": 1
+   }
+  ],
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "mode": "SettingTable",
+  "target_areas": [
+   {
+    "trace": {
+     "transform": {
+      "translation": [
+       0.6,
+       0.35,
+       0
+      ],
+      "rotation": [
+       0,
+       0,
+       0,
+       1
+      ],
+      "scale": [
+       1,
+       1,
+       1
+      ],
+      "origin": [
+       0,
+       0,
+       0
+      ]
+     },
+     "shape": {
+      "Rect": [
+       0.2,
+       0.3
+      ]
+     },
+     "kind": "Regular",
+     "audio": null,
+     "text": null
+    }
+   },
+   {
+    "trace": {
+     "transform": {
+      "translation": [
+       0.05,
+       0.05,
+       0
+      ],
+      "rotation": [
+       0,
+       0,
+       0,
+       1
+      ],
+      "scale": [
+       1,
+       1,
+       1
+      ],
+      "origin": [
+       0,
+       0,
+       0
+      ]
+     },
+     "shape": {
+      "Rect": [
+       0.2,
+       0.25
+      ]
+     },
+     "kind": "Regular",
+     "audio": null,
+     "text": null
+    }
+   }
+  ],
+  "play_settings": {
+   "time_limit": null,
+   "hint": "None"
+  },
+  "feedback": {
+   "text": "Well done",
+   "audio": {
+    "id": "00000000-0000-4000-8000-0000000000a3",
+    "lib": "User"
+   }
+  }
+ }
+]

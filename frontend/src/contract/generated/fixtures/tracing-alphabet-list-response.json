@@ -1,0 +1,19 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "alphabets": [
+      {
+        "can_edit": false,
+        "created_by": "00000000-0000-4000-8000-00000000000e",
+        "direction": "rtl",
+        "glyph_count": 27,
+        "has_case": false,
+        "hidden": true,
+        "id": "00000000-0000-4000-8000-0000000000ab",
+        "name": "Yiddish",
+        "ready_count": 25
+      }
+    ]
+  }
+}

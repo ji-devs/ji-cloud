@@ -1,0 +1,7 @@
+/*
+ * The light blue page background of the module and unit page stages (the old BgBlue base class,
+ * elements/src/_styles/bg.ts). Consumers: the module page and unit page stage components, on their root.
+ */
+.bgBlue {
+  background-color: #e6f0ff;
+}

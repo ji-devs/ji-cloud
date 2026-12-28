@@ -17,6 +17,7 @@ pub mod user {
 
     /// Response for listing.
     #[derive(Serialize, Deserialize, Debug)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     pub struct UserPdfListResponse {
         /// the Pdf files returned.
         pub pdf_files: Vec<UserPdfResponse>,
@@ -26,6 +27,7 @@ pub mod user {
 
     /// Response for getting a single Pdf file.
     #[derive(Serialize, Deserialize, Debug)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     pub struct UserPdfResponse {
         /// The Pdf file's metadata.
         pub metadata: UserPdf,
@@ -33,6 +35,7 @@ pub mod user {
 
     /// Over the wire representation of an Pdf file's metadata.
     #[derive(Serialize, Deserialize, Debug)]
+    #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
     pub struct UserPdf {
         /// The Pdf file's ID.
         pub id: PdfId,
@@ -53,6 +56,7 @@ wrap_uuid! {
 
 /// Response for getting a single Pdf file.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PdfResponse {
     /// The Pdf's metadata.
     pub metadata: PdfMetadata,
@@ -60,6 +64,7 @@ pub struct PdfResponse {
 
 /// Over the wire representation of an Pdf file's metadata.
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PdfMetadata {
     /// The Pdf's ID.
     pub id: PdfId,

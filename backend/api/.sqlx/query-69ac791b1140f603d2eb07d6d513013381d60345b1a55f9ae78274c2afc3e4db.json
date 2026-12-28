@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect s.id as \"id: StudentId\", s.name, s.character, class.name as class_name,\n       class.age_range as \"age_range: ClassAgeRange\"\nfrom class_student s\njoin class on class.id = s.class_id\nwhere s.class_id = (select class_id from class_student where id = $1)\norder by s.idx\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: StudentId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "character",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "character"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "class_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "class",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "age_range: ClassAgeRange",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "class",
+            "name": "age_range"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "69ac791b1140f603d2eb07d6d513013381d60345b1a55f9ae78274c2afc3e4db"
+}

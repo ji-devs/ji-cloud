@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "resource.Search",
+  "query": "q=worksheet&resourceTypes=00000000-0000-4000-8000-000000000070&privacyLevel=public%2Cunlisted&blocked=false",
+  "type": "ResourceSearchQuery",
+  "value": {
+    "blocked": false,
+    "privacyLevel": "public,unlisted",
+    "q": "worksheet",
+    "resourceTypes": "00000000-0000-4000-8000-000000000070"
+  }
+}

@@ -1,0 +1,22 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    display: inline-flex;
+    align-items: center;
+    gap: 10rem;
+    padding: 10rem 24rem;
+    border-radius: 30rem;
+    background: white;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+    font-size: 30rem;
+    font-weight: 700;
+    color: #192150;
+    font-variant-numeric: tabular-nums;
+  }
+  .host[data-low] {
+    color: #c2410c;
+  }
+}
+

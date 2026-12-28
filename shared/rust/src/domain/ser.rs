@@ -8,6 +8,7 @@ use std::{
     str::FromStr,
 };
 
+use super::asset::PrivacyLevel;
 use uuid::Uuid;
 
 /// Hack to deserialize an Optional [`Option<T>`]
@@ -127,6 +128,15 @@ impl<'de, T: DeserializeOwned> serde::de::Visitor<'de> for CSVVecVisitor<T> {
             .unwrap_or_else(|| Ok(Vec::new()))
             .map_err(|e| E::custom(format!("could not deserialize sequence value: {:?}", e)))
     }
+}
+
+/// The form [`from_csv`] reads, for the filters by privacy level
+pub fn privacy_levels_to_csv<S>(values: &[PrivacyLevel], serializer: S) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    let names: Vec<&str> = values.iter().map(PrivacyLevel::as_str).collect();
+    serializer.serialize_str(&names.join(","))
 }
 
 /// Stringify a list

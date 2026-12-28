@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect jig.id as \"id!: JigId\"\nfrom jig\n         inner join jig_data on live_id = jig_data.id\nwhere lower(btrim(display_name)) = lower(btrim($1))\n  and published_at is not null\norder by played_count desc\nlimit 20\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: JigId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "63eb96db175a46171d35f9e0c7ede99c3d26584bb77cb357aba59b8a1acc547b"
+}

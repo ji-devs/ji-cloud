@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into user_image_library (user_id, size, name)\nvalues ($1, $2, $3)\nreturning id as \"id: ImageId\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: ImageId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "user_image_library",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "98f99a2ca5cb3e82c529ba356366556442bc00f540dfb5db6ed03efa7d55f07c"
+}

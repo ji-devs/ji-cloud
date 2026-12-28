@@ -6,7 +6,7 @@ use shared::domain::playlist::{
 };
 use shared::domain::{
     additional_resource::{AdditionalResource, AdditionalResourceId as AddId, ResourceContent},
-    asset::{DraftOrLive, PrivacyLevel},
+    asset::{DraftOrLive, OrderBy, PrivacyLevel},
     category::CategoryId,
     jig::JigId,
     meta::{AffiliationId, AgeRangeId, ResourceTypeId as TypeId},
@@ -462,10 +462,12 @@ pub async fn browse(
     db: &sqlx::Pool<sqlx::Postgres>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     privacy_level: Vec<PrivacyLevel>,
     page: i32,
     page_limit: u32,
     resource_types: Vec<Uuid>,
+    order_by: Option<OrderBy>,
     user_id: Option<UserId>,
 ) -> sqlx::Result<Vec<PlaylistResponse>> {
     let mut txn = db.begin().await?;
@@ -478,14 +480,18 @@ pub async fn browse(
 with cte as (
     select (array_agg(cd.id))[1]
     from playlist_data "cd"
-          left join playlist on (draft_id = cd.id or (live_id = cd.id and cd.last_synced_at is not null and published_at is not null))
+          inner join playlist on (draft_id = cd.id or (live_id = cd.id and cd.last_synced_at is not null and published_at is not null))
           left join playlist_data_resource "resource" on cd.id = resource.playlist_data_id
     where (author_id = $1 or $1 is null)
         and (cd.draft_or_live = $2 or $2 is null)
+        and ((published_at is not null) = $8 or $8 is null)
         and (cd.privacy_level = any($3) or $3 = array[]::smallint[])
         and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
-    group by coalesce(updated_at, created_at)
-    order by coalesce(updated_at, created_at) desc
+    group by playlist.id, created_at, updated_at, published_at
+    order by case when $9 = 0 then created_at
+        when $9 = 1 then published_at
+        else coalesce(updated_at, created_at)
+    end desc, playlist.id
 ),
 cte1 as (
     select * from unnest(array(select cte.array_agg from cte)) with ordinality t(id
@@ -562,8 +568,10 @@ limit $6
     &resource_types[..],
     page,
     page_limit as i32,
-    user_id.map(|x| x.0)
-)
+    user_id.map(|x| x.0),
+        is_published,
+        order_by.map(|it| it as i32),
+    )
     .fetch_all(&mut *txn)
     .instrument(tracing::info_span!("query playlist_data"))
     .await?;
@@ -845,6 +853,7 @@ pub async fn filtered_count(
     privacy_level: Vec<PrivacyLevel>,
     author_id: Option<UserId>,
     draft_or_live: Option<DraftOrLive>,
+    is_published: Option<bool>,
     resource_types: Vec<Uuid>,
 ) -> sqlx::Result<(u64, u64)> {
     let privacy_level: Vec<i16> = privacy_level.iter().map(|x| *x as i16).collect();
@@ -859,16 +868,18 @@ pub async fn filtered_count(
                   left join playlist_data_resource "resource" on cd.id = resource.playlist_data_id
             where (author_id = $1 or $1 is null)
                 and (cd.draft_or_live = $2 or $2 is null)
+                and ((published_at is not null) = $5 or $5 is null)
                 and (cd.privacy_level = any($3) or $3 = array[]::smallint[])
                 and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
-            group by coalesce(updated_at, created_at)
+            group by playlist.id, created_at, updated_at, published_at
         )
         select count(*) as "count!" from unnest(array(select cte.array_agg from cte)) with ordinality t(id, ord)
     "#,
         author_id.map(|it| it.0),
         draft_or_live.map(|it| it as i16),
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
     )
     .fetch_one(db)
     .await?;
@@ -883,16 +894,18 @@ pub async fn filtered_count(
                   left join playlist_data_resource "resource" on cd.id = resource.playlist_data_id
             where (author_id = $1 or $1 is null)
                 and (cd.draft_or_live = $2 or $2 is null)
+                and ((published_at is not null) = $5 or $5 is null)
                 and (cd.privacy_level = any($3) or $3 = array[]::smallint[])
                 and (resource.resource_type_id = any($4) or $4 = array[]::uuid[])
-            group by coalesce(updated_at, created_at)
+            group by playlist.id, created_at, updated_at, published_at
         )
         select count(*) as "count!" from unnest(array(select cte.array_agg from cte)) with ordinality t(id, ord)
 "#,
         author_id.map(|it| it.0),
         draft_or_live.map(|it| it as i16),
         &privacy_level[..],
-        &resource_types[..]
+        &resource_types[..],
+        is_published,
     )
     .fetch_one(db)
     .await?;
@@ -1398,6 +1411,7 @@ pub async fn update_admin_data(
 ) -> Result<(), error::NotFound> {
     let mut txn = pool.begin().await?;
 
+    let rating_changes = !admin_data.rating.is_keep();
     let blocked = admin_data.blocked.into_option();
 
     sqlx::query!(
@@ -1405,7 +1419,7 @@ pub async fn update_admin_data(
         r#"
 update playlist_admin_data
 set
-    rating = coalesce($2, rating),
+    rating = case when $7 then $2 else rating end,
     blocked = coalesce($3, blocked),
     curated = coalesce($4, curated),
     is_premium = coalesce($5, is_premium),
@@ -1418,6 +1432,7 @@ where playlist_id = $1
         admin_data.curated.into_option(),
         admin_data.premium.into_option(),
         admin_data.requires_signature.into_option(),
+        rating_changes,
     )
     .execute(&mut *txn)
     .await?;
@@ -1429,7 +1444,7 @@ where playlist_id = $1
 update playlist_data
 set updated_at = now()
 from playlist
-where playlist.live_id = $1
+where playlist.id = $1 and playlist_data.id = playlist.live_id
             "#,
             playlist_id.0,
         )

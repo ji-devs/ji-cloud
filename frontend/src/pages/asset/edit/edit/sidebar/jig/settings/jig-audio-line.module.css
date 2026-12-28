@@ -1,0 +1,53 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    height: 48px;
+    align-items: center;
+    padding: 0 32px;
+  }
+  .host:hover {
+    background-color: var(--light-blue-2);
+  }
+  .host[data-playing] {
+    background-color: var(--light-blue-2);
+  }
+}
+@layer slotted {
+  .start > [data-slot="checkbox"] {
+    border: solid 1px #c7d3db;
+    height: 16px;
+    width: 16px;
+    border-radius: 3px;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+}
+.start {
+  display: flex;
+  column-gap: 8px;
+  align-items: center;
+}
+.name {
+  color: #4a4a4a;
+}
+.name .new {
+  display: none;
+  margin-left: 25px;
+  color: #42cc7a;
+}
+.host[data-new] .name {
+  font-weight: bold;
+}
+.host[data-new] .name .new {
+  display: inline-block;
+}
+.end {
+  display: flex;
+  column-gap: 24px;
+}
+.playPause {
+  height: 24px;
+}

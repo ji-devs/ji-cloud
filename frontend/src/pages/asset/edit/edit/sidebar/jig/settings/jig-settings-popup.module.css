@@ -1,0 +1,24 @@
+@layer host, slotted;
+.popup {
+  width: 424px;
+  display: block;
+}
+.settings {
+  padding: 0 32px 44px 32px;
+}
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--dark-blue-4);
+}
+.creatorItems {
+  margin: 16px 0;
+  display: grid;
+  row-gap: 16px;
+}
+.divider {
+  background-color: #d5e4ff;
+  margin: 24px 0;
+  height: 1px;
+}

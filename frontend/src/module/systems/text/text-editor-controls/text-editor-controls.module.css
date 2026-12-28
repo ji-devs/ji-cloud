@@ -1,0 +1,61 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+  }
+}
+
+.divider {
+  background-color: var(--light-blue-4);
+  margin: 20px 0;
+  height: 1px;
+}
+.controls {
+  display: grid;
+  row-gap: 10px;
+}
+.host[data-controls-disabled] > .controls {
+  filter: opacity(0.5);
+  pointer-events: none;
+}
+.buttonCollection {
+  display: flex;
+  border: solid 1px var(--light-blue-5);
+  border-radius: 12px;
+  justify-content: space-evenly;
+  padding: 4px 0;
+}
+.row {
+  display: grid;
+  justify-content: space-between;
+  column-gap: 10px;
+  row-gap: 10px;
+}
+.first {
+  grid-template-columns: 1fr min-content;
+}
+.second,
+.third {
+  justify-content: stretch;
+}
+.fourth {
+  grid-template-columns: 1fr 1fr;
+}
+.buttonCollection.color {
+  display: block;
+}
+
+@layer slotted {
+  .host > [data-component="HebrewButtons"] {
+    place-self: end;
+    margin-bottom: 14px;
+  }
+  .row > [data-component="InputSelect"] {
+    /* the sidebar's background */
+    --background-color: #e9eff8;
+  }
+  .color > [data-slot="colors"] {
+    display: block;
+  }
+}

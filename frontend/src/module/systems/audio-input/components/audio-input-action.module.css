@@ -1,0 +1,38 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.button {
+  height: 30px;
+  border: 0;
+  box-sizing: border-box;
+  background-color: var(--dark-blue-3);
+  color: #fff;
+  padding: 0 20px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  column-gap: 12px;
+  font-family: Poppins;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 100ms;
+}
+.host:not([data-disabled]) .button {
+  filter: opacity(85%);
+}
+.host:not([data-disabled]) .button:hover {
+  filter: opacity(100%);
+}
+.host[data-disabled] .button {
+  background-color: var(--light-gray-4);
+}
+.icon {
+  display: inline-block;
+  height: 16px;
+}

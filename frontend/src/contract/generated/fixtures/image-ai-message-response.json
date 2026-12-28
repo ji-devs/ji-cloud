@@ -1,0 +1,99 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "run": {
+      "assistant_text": "Done: the hat is blue.",
+      "base_variation_id": "00000000-0000-4000-8000-0000000000e0",
+      "cost_micro_usd": 62500,
+      "created_at": "2024-05-01T12:30:00Z",
+      "error": null,
+      "finished_at": "2024-05-01T12:30:00Z",
+      "had_mask": true,
+      "id": "00000000-0000-4000-8000-0000000000f1",
+      "message": "Make the hat blue",
+      "result_variation_ids": [
+        "00000000-0000-4000-8000-0000000000e1"
+      ],
+      "service_calls": [
+        {
+          "cost_micro_usd": 50000,
+          "operation": "edit",
+          "prompt": "Change the hat to blue",
+          "service": "gemini",
+          "summary": "Gemini: edit from Source · 2K · 1 result · $0.05"
+        }
+      ],
+      "service_cost_micro_usd": 50000,
+      "status": "Done",
+      "status_text": null
+    },
+    "session": {
+      "created_at": "2024-05-01T12:30:00Z",
+      "current_variation_id": "00000000-0000-4000-8000-0000000000e1",
+      "id": "00000000-0000-4000-8000-0000000005e5",
+      "runs": [
+        {
+          "assistant_text": "Done: the hat is blue.",
+          "base_variation_id": "00000000-0000-4000-8000-0000000000e0",
+          "cost_micro_usd": 62500,
+          "created_at": "2024-05-01T12:30:00Z",
+          "error": null,
+          "finished_at": "2024-05-01T12:30:00Z",
+          "had_mask": true,
+          "id": "00000000-0000-4000-8000-0000000000f1",
+          "message": "Make the hat blue",
+          "result_variation_ids": [
+            "00000000-0000-4000-8000-0000000000e1"
+          ],
+          "service_calls": [
+            {
+              "cost_micro_usd": 50000,
+              "operation": "edit",
+              "prompt": "Change the hat to blue",
+              "service": "gemini",
+              "summary": "Gemini: edit from Source · 2K · 1 result · $0.05"
+            }
+          ],
+          "service_cost_micro_usd": 50000,
+          "status": "Done",
+          "status_text": null
+        }
+      ],
+      "source_image_id": "00000000-0000-4000-8000-00000000001a",
+      "spend_micro_usd": 62500,
+      "status": "Active",
+      "updated_at": "2024-05-01T12:30:00Z",
+      "variations": [
+        {
+          "created_by_run_id": null,
+          "download_url": "https://uploads.example.org/Source.png?download=1",
+          "has_alpha": false,
+          "height": 768,
+          "id": "00000000-0000-4000-8000-0000000000e0",
+          "is_source": true,
+          "label": "Source",
+          "n": 0,
+          "parent_variation_id": null,
+          "saved_as_image_id": null,
+          "url": "https://uploads.example.org/Source.png",
+          "width": 1024
+        },
+        {
+          "created_by_run_id": "00000000-0000-4000-8000-0000000000f1",
+          "download_url": "https://uploads.example.org/v1.png?download=1",
+          "has_alpha": true,
+          "height": 768,
+          "id": "00000000-0000-4000-8000-0000000000e1",
+          "is_source": false,
+          "label": "v1",
+          "n": 1,
+          "parent_variation_id": "00000000-0000-4000-8000-0000000000e0",
+          "saved_as_image_id": "00000000-0000-4000-8000-00000000001b",
+          "url": "https://uploads.example.org/v1.png",
+          "width": 1024
+        }
+      ]
+    }
+  }
+}

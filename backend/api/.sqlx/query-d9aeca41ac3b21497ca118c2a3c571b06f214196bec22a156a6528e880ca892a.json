@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect id from ai_creator_job\nwhere jig_id = $1 and user_id = $2 and coalesce((state->>'done')::boolean, false) = false\norder by created_at desc\nlimit 1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_creator_job",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d9aeca41ac3b21497ca118c2a3c571b06f214196bec22a156a6528e880ca892a"
+}

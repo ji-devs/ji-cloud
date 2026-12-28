@@ -4,12 +4,11 @@ use crate::{
         resource::{
             ListLikedPath, ListLikedRequest, ListLikedResponse, ResourceAdminDataUpdatePath,
             ResourceBrowsePath, ResourceBrowseQuery, ResourceBrowseResponse, ResourceClonePath,
-            ResourceCountPath, ResourceCountResponse, ResourceCoverPath, ResourceCreatePath,
-            ResourceCreateRequest, ResourceDeleteAllPath, ResourceDeletePath, ResourceGetDraftPath,
-            ResourceGetLivePath, ResourceId, ResourceLikePath, ResourceLikedPath,
-            ResourceLikedResponse, ResourcePublishPath, ResourceResponse, ResourceSearchPath,
-            ResourceSearchQuery, ResourceSearchResponse, ResourceUnlikePath,
-            ResourceUpdateAdminDataRequest, ResourceUpdateDraftDataPath,
+            ResourceCountPath, ResourceCountResponse, ResourceCreatePath, ResourceCreateRequest,
+            ResourceDeletePath, ResourceGetDraftPath, ResourceGetLivePath, ResourceId,
+            ResourceLikePath, ResourceLikedPath, ResourceLikedResponse, ResourcePublishPath,
+            ResourceResponse, ResourceSearchPath, ResourceSearchQuery, ResourceSearchResponse,
+            ResourceUnlikePath, ResourceUpdateAdminDataRequest, ResourceUpdateDraftDataPath,
             ResourceUpdateDraftDataRequest, ResourceViewPath,
         },
         CreateResponse,
@@ -170,32 +169,6 @@ impl ApiEndpoint for Delete {
     type Res = ();
     type Err = EmptyError;
     const METHOD: Method = Method::Delete;
-}
-
-/// Delete all resources associated with current user.
-///
-/// # Authorization
-/// * One of `Admin`, `AdminResource`, or `ManageSelfResource` for owned Resources
-pub struct DeleteAll;
-impl ApiEndpoint for DeleteAll {
-    type Path = ResourceDeleteAllPath;
-    type Req = ();
-    type Res = ();
-    type Err = EmptyError;
-    const METHOD: Method = Method::Delete;
-}
-
-/// Indicates that a resource has a cover
-///
-/// # Authorization
-/// * One of `Admin`, `AdminResource`, or `ManageSelfResource` for owned Resources
-pub struct Cover;
-impl ApiEndpoint for Cover {
-    type Path = ResourceCoverPath;
-    type Req = ();
-    type Res = ();
-    type Err = EmptyError;
-    const METHOD: Method = Method::Patch;
 }
 
 /// Count of all public Resources. See [`PrivacyLevel`](crate::domain::resource::PrivacyLevel).

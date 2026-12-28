@@ -1,0 +1,852 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "DEFAULT_PASSING_SCORE": 70,
+  "GLYPH_BOX": 1000.0,
+  "MAX_ITEMS": 50,
+  "MAX_LABEL_CHARS": 20,
+  "MAX_LANE_WIDTH": 260.0,
+  "MAX_STROKES_PER_ITEM": 12,
+  "MAX_STROKE_PATH_BYTES": 20480,
+  "MIN_LANE_WIDTH": 60.0,
+  "items": [
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "Label"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": " ",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "Label"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "Label"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "﻿",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "xxxxxxxxxxxxxxxxxxxx",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "xxxxxxxxxxxxxxxxxxxxx",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "Label"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "Label"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A                    ",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "Label"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 0.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "LaneWidth"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 59.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "LaneWidth"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 59.999996185302734,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "LaneWidth"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 60.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 260.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 260.0000305175781,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "LaneWidth"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 261.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "LaneWidth"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": []
+      },
+      "valid": {
+        "error": {
+          "kind": "NoStrokes"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "TooManyStrokes"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "TooShort",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L500 180 Q500 180 500 180"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "TooShort",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M5 5 L5.5 5"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M100 42 Q130 -42.1 160 42"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M100 29 Q125 -29.1 150 29"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "OutOfBox",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M0 0 L1000 0 1000 1000 0 1000"
+          }
+        ]
+      },
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M0 0 L1000.0001 0"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "OutOfBox",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M0 0 L0 1000.0001"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "OutOfBox",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M-0.001 0 L100 100"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "OutOfBox",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M0 -0.001 L100 100"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "OutOfBox",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M10 500 Q-200 500 10 600"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "OutOfBox",
+          "stroke": 1
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "M500 180 L290 780"
+          },
+          {
+            "path": "m1 1 l2 2"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "error": {
+            "command": "m",
+            "kind": "UnsupportedCommand"
+          },
+          "kind": "Path",
+          "stroke": 2
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M1 1 Z"
+          },
+          {
+            "path": "M5 5"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "error": {
+            "command": "Z",
+            "kind": "UnsupportedCommand"
+          },
+          "kind": "Path",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 160.0,
+        "strokes": [
+          {
+            "path": "M5 5"
+          },
+          {
+            "path": "M1 1 Z"
+          }
+        ]
+      },
+      "valid": {
+        "error": {
+          "kind": "TooShort",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "",
+        "lane_width": 0.0,
+        "strokes": []
+      },
+      "valid": {
+        "error": {
+          "kind": "Label"
+        },
+        "ok": false
+      }
+    },
+    {
+      "item": {
+        "audio": null,
+        "guide": null,
+        "id": "00000000-0000-0000-0000-000000000001",
+        "label": "A",
+        "lane_width": 0.0,
+        "strokes": []
+      },
+      "valid": {
+        "error": {
+          "kind": "LaneWidth"
+        },
+        "ok": false
+      }
+    }
+  ],
+  "padded": [
+    {
+      "bytes": 20480,
+      "head": "M1 1 L2 2",
+      "pad": " ",
+      "times": 20471,
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "bytes": 20481,
+      "head": "M1 1 L2 2",
+      "pad": " ",
+      "times": 20472,
+      "valid": {
+        "error": {
+          "kind": "PathTooLong",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    },
+    {
+      "bytes": 20480,
+      "head": "M10 1 L2 2",
+      "pad": " ",
+      "times": 10235,
+      "valid": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "bytes": 20482,
+      "head": "M10 1 L2 2",
+      "pad": " ",
+      "times": 10236,
+      "valid": {
+        "error": {
+          "kind": "PathTooLong",
+          "stroke": 0
+        },
+        "ok": false
+      }
+    }
+  ]
+}

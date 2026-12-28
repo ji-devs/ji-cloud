@@ -95,6 +95,10 @@ pub struct RuntimeSettings {
     /// Secret for signing/encrypting tokens.
     pub token_secret: Box<[u8; 32]>,
 
+    /// Encrypts the passwords and card tokens of students in ClassMate classes.
+    /// If missing, ClassMate is switched off and its routes return `501 - Not Implemented`
+    pub class_password_key: Option<Box<[u8; 32]>>,
+
     /// Whether pages should verify play URL signatures. Disabled by default.
     pub enable_url_signature_verification: bool,
 
@@ -111,7 +115,31 @@ pub struct RuntimeSettings {
 
     /// Secret for Stripe Webhooks
     pub stripe_webhook_secret: Option<String>,
+
+    /// Anthropic API key for Word Puzzles suggestions.
+    /// If missing, the suggestion routes return `501 - Not Implemented`.
+    pub anthropic_api_key: Option<String>,
+
+    /// The Claude model used for Word Puzzles suggestions and the AI-edit image assistant.
+    pub anthropic_model: String,
+
+    /// Recraft API key for "Edit a copy with AI" (admin images): generating a brand-new picture.
+    /// If missing (and `gemini_api_key` too), the AI-edit routes return `501 - Not Implemented`.
+    pub recraft_api_key: Option<String>,
+
+    /// Gemini API key for "Edit a copy with AI" (admin images): editing the picture.
+    /// If missing (and `recraft_api_key` too), the AI-edit routes return `501 - Not Implemented`.
+    pub gemini_api_key: Option<String>,
+
+    /// The Gemini image model used for AI edits.
+    pub gemini_image_model: String,
 }
+
+/// The Claude model used when `ANTHROPIC_MODEL` is not set.
+pub const DEFAULT_ANTHROPIC_MODEL: &str = "claude-sonnet-5-5";
+
+/// The Gemini image model used when `GEMINI_IMAGE_MODEL` is not set (Nano Banana 3).
+pub const DEFAULT_GEMINI_IMAGE_MODEL: &str = "gemini-nano-banana-3";
 
 impl RuntimeSettings {
     /// create new runtime settings.
@@ -138,11 +166,17 @@ impl RuntimeSettings {
             google_oauth,
             google_api_key,
             token_secret,
+            class_password_key: None,
             enable_url_signature_verification: false,
             login_token_valid_duration,
             blocked_countries: Vec::new(),
             stripe_secret_key,
             stripe_webhook_secret,
+            anthropic_api_key: None,
+            anthropic_model: DEFAULT_ANTHROPIC_MODEL.to_string(),
+            recraft_api_key: None,
+            gemini_api_key: None,
+            gemini_image_model: DEFAULT_GEMINI_IMAGE_MODEL.to_string(),
         }
     }
 
@@ -152,11 +186,17 @@ impl RuntimeSettings {
         google_api_key: Option<String>,
         google_oauth: Option<GoogleOAuth>,
         token_secret: Box<[u8; 32]>,
+        class_password_key: Option<Box<[u8; 32]>>,
         enable_url_signature_verification: bool,
         login_token_valid_duration: Option<chrono::Duration>,
         blocked_countries: Vec<String>,
         stripe_secret_key: Option<String>,
         stripe_webhook_secret: Option<String>,
+        anthropic_api_key: Option<String>,
+        anthropic_model: Option<String>,
+        recraft_api_key: Option<String>,
+        gemini_api_key: Option<String>,
+        gemini_image_model: Option<String>,
     ) -> anyhow::Result<Self> {
         let (api_port, pages_port) = match remote_target {
             RemoteTarget::Local => (
@@ -178,11 +218,29 @@ impl RuntimeSettings {
             google_oauth,
             google_api_key,
             token_secret,
+            class_password_key,
             enable_url_signature_verification,
             login_token_valid_duration,
             blocked_countries,
             stripe_secret_key,
             stripe_webhook_secret,
+            anthropic_api_key: anthropic_api_key
+                .map(|key| key.trim().to_string())
+                .filter(|key| !key.is_empty()),
+            anthropic_model: anthropic_model
+                .map(|model| model.trim().to_string())
+                .filter(|model| !model.is_empty())
+                .unwrap_or_else(|| DEFAULT_ANTHROPIC_MODEL.to_string()),
+            recraft_api_key: recraft_api_key
+                .map(|key| key.trim().to_string())
+                .filter(|key| !key.is_empty()),
+            gemini_api_key: gemini_api_key
+                .map(|key| key.trim().to_string())
+                .filter(|key| !key.is_empty()),
+            gemini_image_model: gemini_image_model
+                .map(|model| model.trim().to_string())
+                .filter(|model| !model.is_empty())
+                .unwrap_or_else(|| DEFAULT_GEMINI_IMAGE_MODEL.to_string()),
         })
     }
 
@@ -208,6 +266,9 @@ pub struct S3Settings {
 
     /// The s3 bucket that should be used for media.
     pub processing_bucket: String,
+
+    /// The s3 bucket of Custom Activities.
+    pub html_packages_bucket: String,
 
     /// What's the access key's id?
     pub access_key_id: String,
@@ -502,6 +563,11 @@ impl SettingsManager {
             ) => Ok(Some(S3Settings {
                 endpoint,
                 media_bucket,
+                // Locally they share a bucket
+                html_packages_bucket: self
+                    .remote_target
+                    .s3_html_packages_bucket()
+                    .map_or_else(|| processing_bucket.clone(), ToString::to_string),
                 processing_bucket,
                 access_key_id,
                 secret_access_key,
@@ -746,6 +812,25 @@ impl SettingsManager {
                 Ok(Box::new(secret))
             })?;
 
+        let class_password_key = self
+            .get_optional_secret(keys::CLASS_PASSWORD_KEY)
+            .await?
+            .filter(|secret| !secret.trim().is_empty())
+            .map(|secret| {
+                let secret: [u8; 32] =
+                    hex::decode(secret.trim())?
+                        .try_into()
+                        .map_err(|s: Vec<u8>| {
+                            anyhow::anyhow!(
+                                "class password key must be 32 bytes long, it was: {} bytes long",
+                                s.len()
+                            )
+                        })?;
+
+                anyhow::Ok(Box::new(secret))
+            })
+            .transpose()?;
+
         let pixabay_search_key = self.get_optional_secret(keys::PIXABAY_SEARCH_KEY).await?;
 
         let enable_url_signature_verification = self
@@ -791,11 +876,17 @@ impl SettingsManager {
             google_api_key,
             google_oauth,
             token_secret,
+            class_password_key,
             enable_url_signature_verification,
             login_token_valid_duration,
             blocked_countries,
             self.stripe_secret_key().await?,
             self.stripe_webhook_secret().await?,
+            self.get_optional_secret(keys::ANTHROPIC_API_KEY).await?,
+            self.get_optional_secret(keys::ANTHROPIC_MODEL).await?,
+            self.get_optional_secret(keys::RECRAFT_API_KEY).await?,
+            self.get_optional_secret(keys::GEMINI_API_KEY).await?,
+            self.get_optional_secret(keys::GEMINI_IMAGE_MODEL).await?,
         )
     }
 

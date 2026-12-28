@@ -1,0 +1,1098 @@
+{
+  "//": "Historical stored contents (jig_data_module.contents) in the shapes past serde definitions wrote. Hand-assembled data for T-060; served.json is what the backend sends for each, requests.json what the new client sends back. See corpus.test.ts.",
+  "kind": "DragDrop",
+  "cases": [
+    {
+      "name": "drag-drop-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-drag-drop.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "content": {
+          "backgrounds": {
+            "layer_1": null,
+            "layer_2": null
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "feedback": {
+            "audio": null,
+            "text": null
+          },
+          "instructions": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "text": "Drag the words"
+          },
+          "items": [
+            {
+              "kind": "Static",
+              "sticker": {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            },
+            {
+              "kind": {
+                "Interactive": {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "target_transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              },
+              "sticker": {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              }
+            }
+          ],
+          "mode": "SettingTable",
+          "play_settings": {
+            "hint": "None",
+            "time_limit": null
+          },
+          "target_areas": [
+            {
+              "trace": {
+                "audio": {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "lib": "User"
+                },
+                "kind": "Correct",
+                "shape": {
+                  "Rect": [
+                    0.25,
+                    0.5
+                  ]
+                },
+                "text": "door",
+                "transform": {
+                  "origin": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation": [
+                    0,
+                    0,
+                    0,
+                    1
+                  ],
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "translation": [
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          ],
+          "theme": "Chalkboard"
+        }
+      }
+    },
+    {
+      "name": "drag-drop-empty-object",
+      "expect": "served",
+      "since": "migration 20210609215604_module-body-remove-option.sql",
+      "source": "backend/api/migrations/20210609215604_module-body-remove-option.sql:4; column default '{}'",
+      "shape": "contents written as {} (null contents migrated to {}; the column default)",
+      "stored": {}
+    },
+    {
+      "name": "drag-drop-content-null",
+      "expect": "served",
+      "since": "module created, mode not chosen",
+      "source": "shared/rust/src/domain/module/body/drag_drop.rs ModuleData.content: Option<Content>",
+      "shape": "content null (module created before a mode was chosen)",
+      "stored": {
+        "content": null
+      }
+    },
+    {
+      "name": "drag-drop-empty-item-targets",
+      "expect": "served",
+      "since": "32482c28b 2022-04-28",
+      "source": "shared/rust/src/domain/module/body/drag_drop.rs:126-127",
+      "shape": "item_targets [] present (a writer without skip_serializing_if); served without the key",
+      "stored": {
+        "content": {
+          "backgrounds": {
+            "layer_1": null,
+            "layer_2": null
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "feedback": {
+            "audio": null,
+            "text": null
+          },
+          "instructions": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "text": "Drag the words"
+          },
+          "items": [
+            {
+              "kind": "Static",
+              "sticker": {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            },
+            {
+              "kind": {
+                "Interactive": {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "target_transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              },
+              "sticker": {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              }
+            }
+          ],
+          "mode": "SettingTable",
+          "play_settings": {
+            "hint": "None",
+            "time_limit": null
+          },
+          "target_areas": [
+            {
+              "trace": {
+                "audio": {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "lib": "User"
+                },
+                "kind": "Correct",
+                "shape": {
+                  "Rect": [
+                    0.25,
+                    0.5
+                  ]
+                },
+                "text": "door",
+                "transform": {
+                  "origin": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation": [
+                    0,
+                    0,
+                    0,
+                    1
+                  ],
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "translation": [
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          ],
+          "theme": "Chalkboard",
+          "item_targets": []
+        }
+      }
+    },
+    {
+      "name": "drag-drop-item-targets",
+      "expect": "served",
+      "since": "a574cbc3d 2022-04-29",
+      "source": "shared/rust/src/domain/module/body/drag_drop.rs:126-127,149-153",
+      "shape": "non-empty item_targets",
+      "stored": {
+        "content": {
+          "backgrounds": {
+            "layer_1": null,
+            "layer_2": null
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "feedback": {
+            "audio": null,
+            "text": null
+          },
+          "instructions": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "text": "Drag the words"
+          },
+          "items": [
+            {
+              "kind": "Static",
+              "sticker": {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            },
+            {
+              "kind": {
+                "Interactive": {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "target_transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              },
+              "sticker": {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              }
+            }
+          ],
+          "mode": "SettingTable",
+          "play_settings": {
+            "hint": "None",
+            "time_limit": null
+          },
+          "target_areas": [
+            {
+              "trace": {
+                "audio": {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "lib": "User"
+                },
+                "kind": "Correct",
+                "shape": {
+                  "Rect": [
+                    0.25,
+                    0.5
+                  ]
+                },
+                "text": "door",
+                "transform": {
+                  "origin": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation": [
+                    0,
+                    0,
+                    0,
+                    1
+                  ],
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "translation": [
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          ],
+          "theme": "Chalkboard",
+          "item_targets": [
+            {
+              "sticker_idx": 1,
+              "transform": {
+                "origin": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ],
+                "translation": [
+                  0.2,
+                  0.3,
+                  0
+                ]
+              },
+              "trace_idx": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "drag-drop-with-old-next",
+      "expect": "served",
+      "since": "before 50049bc47 2022-12-21",
+      "source": "shared/rust/src/domain/module/body/drag_drop/play_settings.rs:4-8 (unknown keys ignored)",
+      "shape": "removed play_settings.next still present",
+      "stored": {
+        "content": {
+          "backgrounds": {
+            "layer_1": null,
+            "layer_2": null
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "feedback": {
+            "audio": null,
+            "text": null
+          },
+          "instructions": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "text": "Drag the words"
+          },
+          "items": [
+            {
+              "kind": "Static",
+              "sticker": {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            },
+            {
+              "kind": {
+                "Interactive": {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "target_transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              },
+              "sticker": {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              }
+            }
+          ],
+          "mode": "SettingTable",
+          "play_settings": {
+            "hint": "None",
+            "time_limit": null,
+            "next": "PlaceAll"
+          },
+          "target_areas": [
+            {
+              "trace": {
+                "audio": {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "lib": "User"
+                },
+                "kind": "Correct",
+                "shape": {
+                  "Rect": [
+                    0.25,
+                    0.5
+                  ]
+                },
+                "text": "door",
+                "transform": {
+                  "origin": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation": [
+                    0,
+                    0,
+                    0,
+                    1
+                  ],
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "translation": [
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          ],
+          "theme": "Chalkboard"
+        }
+      }
+    },
+    {
+      "name": "drag-drop-step-six",
+      "expect": "rejected",
+      "since": "before 20220404073641",
+      "source": "backend/api/migrations/20220404073641_remove-dragdrop-step-six.sql; 20220429115134_delete-dragdrop-activities.sql",
+      "shape": "removed editor step \"Six\"",
+      "stored": {
+        "content": {
+          "backgrounds": {
+            "layer_1": null,
+            "layer_2": null
+          },
+          "editor_state": {
+            "step": "Six",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "feedback": {
+            "audio": null,
+            "text": null
+          },
+          "instructions": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "text": "Drag the words"
+          },
+          "items": [
+            {
+              "kind": "Static",
+              "sticker": {
+                "Text": {
+                  "hidden": null,
+                  "hover_animation": null,
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[{\"children\":[{\"text\":\"Shalom שָׁלוֹם\",\"element\":\"H1\"}]}]}"
+                }
+              }
+            },
+            {
+              "kind": {
+                "Interactive": {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "target_transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              },
+              "sticker": {
+                "Text": {
+                  "hidden": {
+                    "OnClick": "FadeInTop"
+                  },
+                  "hover_animation": "Grow",
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "value": "{\"version\":\"0.1.0\",\"content\":[]}"
+                }
+              }
+            }
+          ],
+          "mode": "SettingTable",
+          "play_settings": {
+            "hint": "None",
+            "time_limit": null
+          },
+          "target_areas": [
+            {
+              "trace": {
+                "audio": {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "lib": "User"
+                },
+                "kind": "Correct",
+                "shape": {
+                  "Rect": [
+                    0.25,
+                    0.5
+                  ]
+                },
+                "text": "door",
+                "transform": {
+                  "origin": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation": [
+                    0,
+                    0,
+                    0,
+                    1
+                  ],
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "translation": [
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          ],
+          "theme": "Chalkboard"
+        }
+      }
+    },
+    {
+      "name": "drag-drop-aliases",
+      "expect": "served",
+      "since": "2021-10-30 .. 2021-11-10",
+      "source": "shared/rust/src/domain/module/body/_groups/design.rs:61,503-535",
+      "shape": "snake_case sticker tag and camelCase trace kind/shape in items and target areas",
+      "stored": {
+        "content": {
+          "backgrounds": {
+            "layer_1": null,
+            "layer_2": null
+          },
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "feedback": {
+            "audio": null,
+            "text": null
+          },
+          "instructions": {
+            "audio": {
+              "id": "00000000-0000-4000-8000-0000000000a1",
+              "lib": "User"
+            },
+            "text": "Drag the words"
+          },
+          "items": [
+            {
+              "kind": {
+                "Interactive": {
+                  "audio": {
+                    "id": "00000000-0000-4000-8000-0000000000a1",
+                    "lib": "User"
+                  },
+                  "target_transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                }
+              },
+              "sticker": {
+                "sprite": {
+                  "image": {
+                    "id": "00000000-0000-4000-8000-00000000001a",
+                    "lib": "Global"
+                  },
+                  "transform": {
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  "effects": [],
+                  "flip_horizontal": false,
+                  "flip_vertical": false
+                }
+              }
+            }
+          ],
+          "mode": "SettingTable",
+          "play_settings": {
+            "hint": "None",
+            "time_limit": null
+          },
+          "target_areas": [
+            {
+              "trace": {
+                "audio": {
+                  "id": "00000000-0000-4000-8000-0000000000a1",
+                  "lib": "User"
+                },
+                "kind": "correct",
+                "shape": {
+                  "ellipse": [
+                    0.3,
+                    0.3
+                  ]
+                },
+                "text": "door",
+                "transform": {
+                  "origin": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation": [
+                    0,
+                    0,
+                    0,
+                    1
+                  ],
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "translation": [
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          ],
+          "theme": "Chalkboard"
+        }
+      }
+    }
+  ]
+}

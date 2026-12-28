@@ -1,0 +1,31 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+  }
+}
+
+.close {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+  background-color: var(--main-blue);
+  color: #ffffff;
+  height: 32px;
+  width: 32px;
+  font-size: 26px;
+  border-radius: 50%;
+  transform: translate(50%, -50%);
+  left: 100%;
+  z-index: 1;
+  border: 0;
+  cursor: pointer;
+}
+
+@layer slotted {
+  .host > :not(.close) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}

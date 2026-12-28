@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect state as \"state: StudentJigState\" from student_jig\nwhere jig_id = $1 and student_id = $2\nfor update\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state: StudentJigState",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "student_jig",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3ad199ddcc70c3e37b3b5bd0e9d8eb7406071736c2297da71c3e0522b16ef601"
+}

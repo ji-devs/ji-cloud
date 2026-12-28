@@ -1,0 +1,43 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    position: relative;
+  }
+}
+
+.img {
+  display: inherit;
+  width: inherit;
+  height: inherit;
+  max-height: inherit;
+  max-width: inherit;
+  object-fit: inherit;
+  border-radius: var(--border-radius, 0);
+}
+.premium {
+  padding: 0 4px;
+  border-radius: 2px;
+  border: solid 1px var(--light-blue-3);
+  background-color: var(--white);
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  height: 12px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.premiumIcon {
+  width: 11px;
+}
+.premiumLabel {
+  display: none;
+  font-family: "Poppins", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 6px;
+}
+.premium:hover .premiumLabel {
+  display: inline-block;
+}

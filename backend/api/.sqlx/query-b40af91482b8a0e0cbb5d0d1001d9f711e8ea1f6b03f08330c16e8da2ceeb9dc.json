@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from student_jig_feedback where id = $1 and jig_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b40af91482b8a0e0cbb5d0d1001d9f711e8ea1f6b03f08330c16e8da2ceeb9dc"
+}

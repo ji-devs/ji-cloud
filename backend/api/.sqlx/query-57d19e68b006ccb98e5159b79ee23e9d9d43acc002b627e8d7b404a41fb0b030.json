@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update student_jig set state = $2, submitted_at = now() where jig_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "57d19e68b006ccb98e5159b79ee23e9d9d43acc002b627e8d7b404a41fb0b030"
+}

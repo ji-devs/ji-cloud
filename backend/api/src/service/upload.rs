@@ -1,16 +1,20 @@
 use shared::{
     domain::{
         animation::AnimationKind,
-        image::{ImageFileKind, ImageSize},
+        image::{ImageFileKind, ImageId, ImageSize},
+        user::UserId,
     },
     media::{FileKind, MediaLibrary},
 };
-use sqlx::{Postgres, Transaction};
+use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::{error, service};
 
 pub mod cleaner;
+
+/// Most letters kept of a picture's name
+const MAX_NAME: usize = 200;
 
 pub async fn process_image_bytes(
     txn: &mut Transaction<'_, Postgres>,
@@ -69,6 +73,27 @@ pub async fn process_image_bytes(
     Ok(())
 }
 
+/// Add a picture to a user's own. The name can be empty.
+pub async fn add_user_image(
+    db: &PgPool,
+    s3: &service::s3::Client,
+    user: UserId,
+    size: ImageSize,
+    name: &str,
+    file: Vec<u8>,
+) -> Result<ImageId, error::Upload> {
+    let name: String = name
+        .chars()
+        .filter(|letter| !letter.is_control())
+        .take(MAX_NAME)
+        .collect();
+    let id = crate::db::image::user::create(db, &user, size, name.trim()).await?;
+    let mut txn = db.begin().await?;
+    process_user_image_bytes(&mut txn, s3, id.0, size, file).await?;
+    txn.commit().await?;
+    Ok(id)
+}
+
 pub async fn process_user_image_bytes(
     txn: &mut Transaction<'_, Postgres>,
     s3: &service::s3::Client,
@@ -102,7 +127,7 @@ pub async fn process_user_image_bytes(
 
     let processed = tokio::task::spawn_blocking(move || -> Result<_, error::Upload> {
         let original = image::load_from_memory(&file).map_err(|_| error::Upload::InvalidMedia)?;
-        Ok(crate::image_ops::generate_images(&original, size)?)
+        Ok(crate::image_ops::generate_user_images(&original, size)?)
     })
     .await
     .unwrap()?;

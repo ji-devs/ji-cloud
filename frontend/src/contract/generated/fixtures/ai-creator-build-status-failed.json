@@ -1,0 +1,26 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "activities": 3,
+    "awaiting_review": false,
+    "done": false,
+    "error": {
+      "code": "upstream",
+      "saved_count": 10
+    },
+    "jig_id": "00000000-0000-4000-8000-000000000001",
+    "latest": [
+      {
+        "answer": "A dreidel",
+        "n": 10,
+        "question": "What do we spin?"
+      }
+    ],
+    "pages": 4,
+    "questions_checked": 5,
+    "questions_written": 10,
+    "step": 3,
+    "total": 20
+  }
+}

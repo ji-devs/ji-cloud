@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "displayName": "Worksheet",
+    "jigId": "00000000-0000-4000-8000-000000000001",
+    "link": "https://example.org/w.pdf",
+    "resourceTypeId": "00000000-0000-4000-8000-000000000070"
+  }
+}

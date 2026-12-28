@@ -14,7 +14,7 @@ Release and sandbox are separate copies of the system: the sandbox site talks to
 | `media.jigzi.org` | UI media (shared) | bucket and Fastly |
 | `legacy.jigzi.org` | legacy JIG content (shared) | bucket; whether a CDN fronts it isn't recorded in the repo |
 
-The hosts are defined in `shared/rust/src/config.rs` (`RemoteTarget`) and `frontend/config/constants.js`.
+The hosts are defined in `shared/rust/src/config.rs` (`RemoteTarget`) and `frontend/src/lib/env.ts`.
 
 ## Good to know
 

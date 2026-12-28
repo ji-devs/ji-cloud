@@ -5,7 +5,9 @@
       "command": "npx",
       "args": [
         "chrome-devtools-mcp@latest",
-        "--isolated"
+        "--isolated",
+        "--headless",
+        "--viewport=1280x900"
       ],
       "env": {}
     }

@@ -1,0 +1,16 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "image.Search",
+  "query": "q=cat&size=Canvas&styles=00000000-0000-4000-8000-000000000051&ageRanges=00000000-0000-4000-8000-000000000071&affiliations=00000000-0000-4000-8000-000000000072&tags=3%2C7&isPremium=false",
+  "type": "ImageSearchQuery",
+  "value": {
+    "affiliations": "00000000-0000-4000-8000-000000000072",
+    "ageRanges": "00000000-0000-4000-8000-000000000071",
+    "isPremium": false,
+    "q": "cat",
+    "size": "Canvas",
+    "styles": "00000000-0000-4000-8000-000000000051",
+    "tags": "3,7"
+  }
+}

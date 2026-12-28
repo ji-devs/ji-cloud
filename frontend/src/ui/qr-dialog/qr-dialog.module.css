@@ -1,0 +1,20 @@
+.body {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  padding: 20px;
+}
+.button {
+  color: grey;
+  transition: color 0.2s;
+}
+.button:hover {
+  color: #585858;
+}
+.download {
+  font-size: 20px;
+}
+.image {
+  max-height: 5cm;
+  max-width: 5cm;
+}

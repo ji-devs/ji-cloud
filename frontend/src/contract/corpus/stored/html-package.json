@@ -1,0 +1,43 @@
+{
+  "//": "Stored contents (jig_data_module.contents) of Custom Activities. served.json is what the backend sends for each, requests.json what the client sends back. See corpus.test.ts.",
+  "kind": "HtmlPackage",
+  "cases": [
+    {
+      "name": "html-package-current",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "generated/fixtures/stored-html-package.json",
+      "shape": "what the backend writes today",
+      "stored": {
+        "content": {
+          "editor_state": {
+            "step": "One",
+            "steps_completed": [
+              "One"
+            ]
+          },
+          "instructions": {
+            "audio": null,
+            "text": "Find the way out"
+          },
+          "package": {
+            "id": "00000000-0000-4000-8000-00000000006a",
+            "name": "Maze"
+          },
+          "theme": "Chalkboard",
+          "upload": "00000000-0000-4000-8000-00000000006b"
+        }
+      }
+    },
+    {
+      "name": "html-package-new",
+      "expect": "served",
+      "since": "HEAD",
+      "source": "ModuleData::default()",
+      "shape": "a module that was just added",
+      "stored": {
+        "content": null
+      }
+    }
+  ]
+}

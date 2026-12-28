@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "user.public_user.BrowseUserPlaylists",
+  "query": "page=0&pageLimit=4",
+  "type": "BrowsePublicUserPlaylistsQuery",
+  "value": {
+    "page": 0,
+    "pageLimit": 4
+  }
+}

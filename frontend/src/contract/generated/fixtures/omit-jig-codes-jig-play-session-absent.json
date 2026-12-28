@@ -1,0 +1,10 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "modules": [],
+    "visited": [
+      "00000000-0000-4000-8000-000000000002"
+    ]
+  }
+}

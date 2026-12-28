@@ -1,0 +1,59 @@
+@layer host, slotted;
+
+/* elements/src/entry/user/login.ts */
+
+@layer host {
+    .host {
+        display: grid;
+        height: 100dvh;
+    }
+}
+
+.insideWrapper {
+    width: 296px;
+}
+
+@layer slotted {
+    /* The alert sits in AuthPage's content column, so it is not a child of an element of this module. */
+    .host [data-slot="alert"] {
+        color: var(--dark-red-1);
+        background-color: var(--light-red-1);
+        border-radius: 3px;
+        margin: 0;
+        padding: 20px;
+        font-size: 16px;
+    }
+
+    /* Legacy behavior: conflict markers in a comment split this rule in the source; these are the declarations that
+       apply (login.ts:38-91, PB-Q-user-auth-44). */
+    .fields > [data-slot="password-forgot"] {
+        text-align: end;
+        margin-top: 16px;
+        margin-bottom: 56px;
+        display: block;
+    }
+
+    .fields > [data-slot="submit"] {
+        margin-top: 30px;
+        margin-bottom: 16px;
+    }
+}
+
+.title {
+    font-size: 30px;
+    font-weight: 900;
+    color: #5662a3;
+}
+
+.fields {
+    display: block;
+}
+
+.spacer {
+    height: 16px;
+}
+
+.footer {
+    margin-top: 16px;
+    font-size: 14px;
+}

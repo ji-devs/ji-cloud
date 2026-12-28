@@ -3,12 +3,16 @@ use chrono::{DateTime, Utc};
 use futures::stream::BoxStream;
 use shared::domain::{
     category::CategoryId,
-    image::{ImageId, ImageMetadata, ImageSize},
+    image::{ImageFileKind, ImageId, ImageMetadata, ImageSize},
     meta::{AffiliationId, AgeRangeId, ImageStyleId, ImageTagIndex},
+    user::UserId,
 };
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+use crate::service::html_package::library::Picture;
+
+pub mod generation;
 pub mod recent;
 pub mod tag;
 pub mod user;
@@ -314,4 +318,37 @@ pub async fn delete(db: &PgPool, image: ImageId) -> sqlx::Result<()> {
         .await?;
 
     conn.commit().await
+}
+
+/// Those of the pictures that this person may use: published ones of the library, and their own.
+pub async fn usable(
+    db: &PgPool,
+    user: Option<UserId>,
+    pictures: &[Picture],
+) -> sqlx::Result<Vec<Picture>> {
+    let ids: Vec<Uuid> = pictures.iter().map(|picture| picture.id).collect();
+    let found = sqlx::query!(
+        //language=SQL
+        r#"
+select id as "id!", false as "is_own!", kind as "kind!: ImageFileKind"
+from image_metadata
+         join image_upload on image_id = id
+where id = any ($1) and publish_at < now() and processing_result is true
+union all
+select id, true, kind
+from user_image_library
+         join user_image_upload on image_id = id
+where id = any ($1) and user_id = $2 and processing_result is true
+"#,
+        &ids,
+        user.map(|it| it.0),
+    )
+    .fetch_all(db)
+    .await?;
+    let found = found
+        .into_iter()
+        .map(|row| Picture::new(row.is_own, row.id, row.kind))
+        .filter(|picture| pictures.contains(picture))
+        .collect();
+    Ok(found)
 }

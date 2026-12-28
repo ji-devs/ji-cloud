@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select image_id from user_image_upload where image_id = $1 for update",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "image_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "user_image_upload",
+            "name": "image_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b5123d777aec908a7a72911cd98dd67409571de4ef85bcf9615f6db7fb52c498"
+}

@@ -1,0 +1,7 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "advance_trigger": "audio_end"
+  }
+}

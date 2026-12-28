@@ -1,0 +1,39 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+    width: var(--width);
+  }
+}
+
+.selected {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  border-bottom: solid 1px #d3d3d3;
+  cursor: pointer;
+}
+.selected:focus-visible {
+  outline: solid 2px var(--dark-blue-3);
+  outline-offset: 2px;
+}
+.arrow.open {
+  transform: rotate(90deg);
+}
+.options {
+  position: absolute;
+  display: none;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  width: var(--width);
+  border-radius: 0 0 14px 14px;
+  padding-top: 10px;
+  cursor: pointer;
+  background-color: white;
+}
+.options.open {
+  display: flex;
+  flex-direction: column;
+}

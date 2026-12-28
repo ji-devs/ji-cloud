@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select class_id from class_student where id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "class_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "class_student",
+            "name": "class_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "60a6367ea367f2e0bf2fcb872c09e7250a4149c9a192743e3a005ad0467192b2"
+}

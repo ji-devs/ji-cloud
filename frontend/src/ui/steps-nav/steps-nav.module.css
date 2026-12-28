@@ -1,0 +1,12 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+  .host[data-dense] {
+    padding: 0 6px;
+  }
+}

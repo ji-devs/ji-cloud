@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "cost_micro_usd": 10000,
+    "operation": "remove_background",
+    "prompt": "A blue hat",
+    "service": "recraft",
+    "summary": "Recraft: remove background"
+  }
+}

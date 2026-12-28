@@ -1,0 +1,10 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    grid-gap: 6px;
+  }
+}

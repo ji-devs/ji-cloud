@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from jig_code where code = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "099b19b0a5f7899dd8f5e4e7242fa3bc44e3126bef9341bc1fc10e172ae3847f"
+}

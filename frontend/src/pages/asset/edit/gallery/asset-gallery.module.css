@@ -1,0 +1,124 @@
+@layer host, slotted;
+
+/* elements/src/entry/asset/gallery/gallery.ts */
+
+@layer host {
+    .host {
+        display: grid;
+        min-height: 100dvh;
+        grid-template-rows: auto 1fr;
+    }
+}
+
+.widthHolder {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+.topSection {
+    background-color: var(--light-blue-6);
+    display: grid;
+}
+
+.topSection .widthHolder {
+    grid-row: 1;
+    grid-column: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 60px 40px 20px 40px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.title {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--main-yellow);
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
+.titleIcon {
+    max-height: 70px;
+    max-width: 70px;
+}
+
+/* The background image is set inline: its URL depends on the build target. */
+.bottomSection {
+    grid-column: 1 / -1;
+    background-size: 100%;
+}
+
+.bottomSection .widthHolder {
+    /* 40px, and less on a phone, so that the filters fit. */
+    padding: 40px clamp(16px, 5vw, 40px);
+    display: grid;
+    row-gap: 48px;
+}
+
+.recentTopLine {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px 32px;
+    align-items: center;
+}
+
+.recentItems {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 216px);
+    gap: 34px;
+    justify-content: space-between;
+}
+
+/* The message in place of the cards has the whole width. */
+.recentItems:has(> [data-slot="empty"]) {
+    grid-template-columns: 1fr;
+}
+
+.loadMore {
+    display: grid;
+    grid-template-columns: auto;
+    justify-content: center;
+}
+
+@layer slotted {
+    .topSection > [data-slot="back"] {
+        grid-row: 1;
+        grid-column: 1;
+        margin: 40px;
+        place-self: start;
+        z-index: 1;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--light-blue-3);
+        text-decoration: none;
+        display: flex;
+        column-gap: 8px;
+    }
+
+    .recentTopLine > [data-slot="search-input"] {
+        width: 224px;
+        --input-search-background: #ffffff;
+        --input-search-border: var(--main-blue);
+    }
+    .recentTopLine > [data-slot="filters"] {
+        width: 300px;
+        --background-color: #ffffff;
+    }
+
+    .recentItems > [data-slot="empty"] {
+        margin: 0;
+        text-align: center;
+        color: var(--dark-gray-6);
+    }
+
+    .recentItems > a[data-slot="recent-items"] {
+        text-decoration: none;
+        color: inherit;
+    }
+}

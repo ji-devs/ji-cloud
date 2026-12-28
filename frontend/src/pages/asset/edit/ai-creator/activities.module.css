@@ -1,0 +1,71 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: grid;
+    gap: 12px;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.tile {
+  position: relative;
+  border: 2px solid var(--ai-border);
+  border-radius: 14px;
+  background-color: #fff;
+  padding: 16px 10px 12px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tile.checked {
+  border-color: var(--ai-blue);
+  background-color: var(--ai-fill-2);
+}
+.icon {
+  width: 40px;
+  height: 40px;
+}
+.check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 2px solid var(--ai-border-2);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: #fff;
+}
+.tile.checked .check {
+  background-color: var(--ai-blue);
+  border-color: var(--ai-blue);
+}
+.new {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  background-color: var(--ai-yellow);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #6b7590;
+}

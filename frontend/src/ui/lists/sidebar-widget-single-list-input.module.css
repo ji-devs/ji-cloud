@@ -1,0 +1,24 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    justify-content: center;
+  }
+}
+.input {
+  height: 30px;
+  width: calc(100% - 32px); /* to not go into rounded corners */
+  outline: none;
+  border: none;
+  font-size: 18px;
+  text-align: center;
+}
+.host[data-placeholder] .input {
+  color: var(--light-gray-4);
+}
+@layer host {
+  .host[data-h] {
+    display: none;
+  }
+}

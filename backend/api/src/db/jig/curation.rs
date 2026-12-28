@@ -28,6 +28,9 @@ pub async fn update(
     curation_status: Option<JigCurationStatus>,
 ) -> anyhow::Result<(), error::Auth> {
     let mut txn = pool.begin().await?;
+    if super::is_gated(&mut txn, jig_id).await? {
+        return Err(error::Auth::ResourceNotFound("Jig".to_owned()));
+    }
 
     if let Some(display_name) = display_name {
         sqlx::query!(

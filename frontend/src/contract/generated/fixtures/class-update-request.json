@@ -1,0 +1,11 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "ageRange": null,
+    "modules": [
+      "Matching"
+    ],
+    "name": null
+  }
+}

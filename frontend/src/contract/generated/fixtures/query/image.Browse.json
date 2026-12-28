@@ -1,0 +1,13 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backend": "decodes",
+  "endpoint": "image.Browse",
+  "query": "isPublished=true&size=Sticker&page=3&pageLimit=50",
+  "type": "ImageBrowseQuery",
+  "value": {
+    "isPublished": true,
+    "page": 3,
+    "pageLimit": 50,
+    "size": "Sticker"
+  }
+}

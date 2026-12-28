@@ -1,0 +1,52 @@
+# The MCP server (namespace `mcp`), through which AI apps make JIGs: one npm project in MCP_DIR,
+# which also uses parts of the frontend's source.
+# See documentation/docs/architecture/how-it-runs/mcp.md.
+version: '3'
+
+tasks:
+  install:
+    desc: Install the npm dependencies of {{.MCP_DIR}} from the lockfile.
+    dir: '{{.ROOT_DIR}}/{{.MCP_DIR}}'
+    cmds:
+      - npm ci
+
+  check:
+    desc: Typecheck the MCP server and the parts of the frontend that it uses.
+    dir: '{{.ROOT_DIR}}/{{.MCP_DIR}}'
+    preconditions: &installed
+      - sh: test -f node_modules/typescript/package.json
+        msg: 'The dependencies of the MCP server are not installed. Run: task mcp:install'
+    cmds:
+      - npm run check
+
+  test:
+    desc: Unit tests of the MCP server, against a made-up API.
+    dir: '{{.ROOT_DIR}}/{{.MCP_DIR}}'
+    preconditions: *installed
+    env:
+      JI_TARGET: local
+    cmds:
+      - npm test
+
+  dev:
+    desc: Run the MCP server at http://localhost:4113/mcp, against the API that .env names (LOCAL_API_URL).
+    dir: '{{.ROOT_DIR}}/{{.MCP_DIR}}'
+    preconditions: *installed
+    env:
+      JI_TARGET: local
+    cmds:
+      - npm run build
+      - npm start
+
+  smoke:
+    desc: 'Ask a running MCP server whether it works, without signing in. Usage - task mcp:smoke TARGET=local|sandbox|release'
+    dir: '{{.ROOT_DIR}}/{{.MCP_DIR}}'
+    requires:
+      vars:
+        - name: TARGET
+          enum: [local, sandbox, release]
+    preconditions: *installed
+    env:
+      JI_TARGET: '{{.TARGET}}'
+    cmds:
+      - npm run smoke

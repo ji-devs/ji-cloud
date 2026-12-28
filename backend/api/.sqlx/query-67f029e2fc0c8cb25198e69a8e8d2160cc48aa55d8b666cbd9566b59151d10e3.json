@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate html_package set status = $2, running_until = null\nwhere id = $1 and status = $3 and updated_at < now() - make_interval(secs => $4)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Int2",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "67f029e2fc0c8cb25198e69a8e8d2160cc48aa55d8b666cbd9566b59151d10e3"
+}

@@ -15,6 +15,7 @@ wrap_uuid! {
 }
 
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// The response returned when a request for categories is successful.
 pub struct CategoryResponse {
     /// The categories returned.
@@ -22,6 +23,7 @@ pub struct CategoryResponse {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// The over-the-wire representation of a category.
 pub struct Category {
     /// The category's id.
@@ -46,6 +48,7 @@ pub struct Category {
 }
 
 #[derive(Serialize, Deserialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// When getting a tree of categories, which direction should the categories be followed?
 pub enum CategoryTreeScope {
     /// Follow the parents up to the root.
@@ -56,6 +59,7 @@ pub enum CategoryTreeScope {
 }
 
 #[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Request to create a category.
 pub struct CreateCategoryRequest {
     /// The name of the new category.
@@ -100,6 +104,7 @@ make_path_parts!(GetCategoryPath => "/v1/category");
 /// GetCategoryRequest { ids: vec![id1, id2, ...], scope: Some(CategoryTreeScope::Descendants) }
 /// ```
 #[derive(Serialize, Deserialize, Debug, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GetCategoryRequest {
     // fixme: Use CategoryId, unfortunately, sqlx doesn't currently allow for passing of T
     // the backend _could_ transmute the `CategoryId`s into `Uuid`s, but that's `unsafe`.
@@ -107,6 +112,7 @@ pub struct GetCategoryRequest {
     #[serde(default)]
     #[serde(serialize_with = "super::csv_encode_uuids")]
     #[serde(deserialize_with = "super::from_csv")]
+    #[cfg_attr(feature = "ts", ts(type = "string"))]
     pub ids: Vec<Uuid>,
 
     /// Which direction to follow the tree.
@@ -117,6 +123,7 @@ pub struct GetCategoryRequest {
 make_path_parts!(CreateCategoryPath => "/v1/category");
 
 #[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Response returned when a new category is created.
 pub struct NewCategoryResponse {
     /// The offset visual offset into the parent category.
@@ -129,6 +136,7 @@ pub struct NewCategoryResponse {
 make_path_parts!(UpdateCategoryPath => "/v1/category/{}" => CategoryId);
 
 #[derive(Serialize, Deserialize, Default, Eq, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 /// Request to update a category.
 ///
 /// All fields are optional, any field that is [`None`] will not be updated.
@@ -148,6 +156,7 @@ pub struct UpdateCategoryRequest {
     #[serde(deserialize_with = "super::deserialize_optional_field")]
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub parent_id: Option<Option<CategoryId>>,
 
     /// If [`Some`] move to _before_ the category with the given index (ie, 0 moves to the start).
@@ -158,6 +167,7 @@ pub struct UpdateCategoryRequest {
 
     /// If [`Some`] add a user scope
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub user_scopes: Option<Vec<UserScope>>,
 }
 

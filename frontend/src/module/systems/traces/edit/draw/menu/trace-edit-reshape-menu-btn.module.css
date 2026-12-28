@@ -1,0 +1,33 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    cursor: pointer;
+  }
+}
+
+.confirmBtn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background-color: #387af4;
+  height: 100%;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+  width: 51px;
+}
+.host[data-bothsidesrounded] .confirmBtn {
+  border-radius: 8px;
+}
+
+.svg {
+  fill: #bcbcbc;
+}
+.svg:hover {
+  fill: #387af4;
+}

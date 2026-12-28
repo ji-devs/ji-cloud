@@ -1,0 +1,14 @@
+.page {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+}
+.list {
+  margin: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: solid 2px var(--main-blue);
+}
+.search {
+  padding: 50px;
+  background-color: #d8e7fa;
+}

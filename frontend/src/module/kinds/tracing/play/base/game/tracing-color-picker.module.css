@@ -1,0 +1,36 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: block;
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 14rem;
+  padding: 14rem;
+  border-radius: 24rem;
+  background: #ffffff;
+  box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+}
+
+.color {
+  width: 56rem;
+  height: 56rem;
+  padding: 0;
+  border: 4rem solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2rem #d5e4ff;
+  cursor: pointer;
+}
+
+.color[aria-checked="true"] {
+  box-shadow: 0 0 0 4rem var(--dark-blue-4, #5662a3);
+}
+
+.color:focus-visible {
+  outline: 3rem solid var(--dark-blue-4, #5662a3);
+  outline-offset: 4rem;
+}

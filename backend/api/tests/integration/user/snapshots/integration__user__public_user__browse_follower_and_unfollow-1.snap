@@ -5,6 +5,22 @@ expression: body
 {
   "followers": [
     {
+      "id": "1f241e1b-b537-493f-a230-075cb16315be",
+      "username": "test",
+      "givenName": "Bobby",
+      "familyName": "Tables",
+      "profileImage": null,
+      "following": false,
+      "badge": "jiTeam",
+      "organization": "test org",
+      "circles": [],
+      "jigCount": 3,
+      "resourceCount": 0,
+      "courseCount": 0,
+      "playlistCount": 2,
+      "totalAssetCount": 5
+    },
+    {
       "id": "a641fd6e-e41b-11eb-8176-57df101c2201",
       "username": "test2",
       "givenName": "Scrappy",

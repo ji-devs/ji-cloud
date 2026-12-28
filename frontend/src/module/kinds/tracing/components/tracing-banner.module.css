@@ -1,0 +1,15 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline-block;
+    padding: 10rem 32rem;
+    border-radius: 36rem;
+    background: #ffffff;
+    box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+    font-family: Poppins, sans-serif;
+    font-size: 34rem;
+    font-weight: 700;
+    color: var(--dark-blue-8, #192150);
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "backendReads": {
+    "cost_micro_usd": 35000,
+    "operation": "image_to_image",
+    "service": "recraft",
+    "summary": "Recraft: image to image"
+  },
+  "direction": "input",
+  "value": {
+    "cost_micro_usd": 35000,
+    "operation": "image_to_image",
+    "summary": "Recraft: image to image"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "extends": "../../frontend/tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "rootDir": "../../frontend/src"
+  },
+  "files": [
+    "../../frontend/src/contract/generated/types.ts",
+    "../../frontend/src/contract/wire/audio-mixer.ts",
+    "../../frontend/src/contract/wire/iframe.ts",
+    "../../frontend/src/contract/wire/serde-wasm-bindgen.ts",
+    "../../frontend/src/contract/wire/wasm-form.ts",
+    "../../frontend/src/lib/iframe.ts",
+    "../../frontend/src/lib/build-globals.d.ts"
+  ],
+  "include": []
+}

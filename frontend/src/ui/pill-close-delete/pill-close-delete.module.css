@@ -1,0 +1,19 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    display: inline;
+  }
+}
+
+.button {
+  border: 0;
+  background-color: var(--main-blue);
+  padding: 0;
+  color: white;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  border-radius: 50%;
+  cursor: pointer;
+}

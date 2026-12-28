@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                session.id,\n                session.code,\n                -- Students who were signed in to KidZone don't type a name\n                coalesce(student.name, session.players_name) as players_name,\n                session.started_at,\n                session.finished_at,\n                session.info\n            FROM jig_code_session session\n            LEFT JOIN class_given_jig_play play ON play.session_id = session.id\n            LEFT JOIN class_student student ON student.id = play.student_id\n            WHERE session.code = $1 AND session.finished_at IS NOT NULL\n            ORDER BY session.started_at;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jig_code_session",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "jig_code_session",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "players_name",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "jig_code_session",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "finished_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "jig_code_session",
+            "name": "finished_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "info",
+        "type_info": "Json",
+        "origin": {
+          "Table": {
+            "table": "jig_code_session",
+            "name": "info"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "083a631418687d1a9cdf691f0b7af2efbcb0e7fb3bc01c85c75835ef75a13b92"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nselect count(*)                               as \"count!\",\n       coalesce(sum(cost_micro_usd), 0)::int8 as \"cost_micro_usd!\"\nfrom image_generation\nwhere created_at > now() - interval '30 days'\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "cost_micro_usd!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "2c924a671dcd2650e87dfa21a54ce3f0457e25090b32ae4b8fff9d84113ecb3c"
+}

@@ -1,0 +1,25 @@
+@layer host, slotted;
+@layer host {
+  .host {
+    display: inline-block;
+  }
+}
+.button {
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background-color: transparent;
+  display: grid;
+  height: 32px;
+  width: 32px;
+}
+.img {
+  grid-column: 1;
+  grid-row: 1;
+}
+.hover {
+  display: none;
+}
+.button:hover .hover {
+  display: block;
+}

@@ -1,0 +1,95 @@
+@layer host, slotted;
+
+@layer host {
+  .host {
+    font-family: var(--wp-font, Poppins, sans-serif);
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: var(--wp-stage-bg, transparent);
+  }
+  .host[data-rtl] {
+    font-family: var(--wp-font, "Noto Sans Hebrew", "Assistant-SemiBold", Poppins, sans-serif);
+  }
+}
+
+.banner {
+  position: absolute;
+  top: 37rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.timer {
+  position: absolute;
+  top: 44rem;
+  /* beside the JIG player's instructions button and points */
+  inset-inline-end: 170rem;
+}
+
+.main {
+  position: absolute;
+  top: 200rem;
+  inset-inline: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 48rem;
+}
+
+/* Keeps clear of the JIG player's sidebar and points. */
+.host[data-game="crossword"] .main {
+  inset-inline: 120rem;
+}
+
+.board {
+  flex: none;
+}
+
+/* As high as the space above the JIG player's bar (STAGE_HEIGHT in config.ts): longer lists scroll. */
+.side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16rem;
+  height: 728rem;
+}
+
+.host[data-game="crossword"] .side {
+  flex: 1;
+  min-width: 533rem;
+  max-width: 935rem;
+}
+
+/* On the top edge of the list, over its margin only. */
+.toast {
+  position: absolute;
+  top: -68rem;
+  inset-inline-end: 0;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 16rem;
+}
+
+.bottomStart {
+  position: absolute;
+  inset-inline-start: 53rem;
+  bottom: 43rem;
+  display: flex;
+  gap: 16rem;
+}
+
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
