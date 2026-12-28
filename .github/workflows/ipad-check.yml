@@ -1,4 +1,4 @@
-# TRIAL, to be undone: which way of starting Safari keeps iPadOS from showing its window switcher over the page?
+# TRIAL, to be undone: does wiping the iPad before Safari starts keep iPadOS from showing its window switcher over the page?
 name: iPad check
 
 on:
@@ -15,62 +15,47 @@ concurrency:
 
 jobs:
   trial:
-    name: ${{ matrix.way }} ${{ matrix.nr }}
-    runs-on: macos-15
-    timeout-minutes: 15
+    name: wiped ${{ matrix.os }} ${{ matrix.nr }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { way: as-now, nr: 1 }
-          - { way: as-now, nr: 2 }
-          - { way: one-window, nr: 1 }
-          - { way: one-window, nr: 2 }
-          - { way: no-openurl, nr: 1 }
+          - { os: 18, runner: macos-15, nr: 1 }
+          - { os: 18, runner: macos-15, nr: 2 }
+          - { os: 18, runner: macos-15, nr: 3 }
+          - { os: 26, runner: macos-26, nr: 1 }
     env:
-      WAY: ${{ matrix.way }}
+      IPADOS: ${{ matrix.os }}
     steps:
       - name: Try
         run: |
+          set +e
           mkdir -p site && echo '<body style="margin:0;height:100vh;background:#e6f0ff">page</body>' > site/index.html
           (cd site && nohup python3 -m http.server 4105 > /dev/null 2>&1 &)
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS-18-")) | .key as $r | .value[] | select(.name | startswith("iPad (")) | {r: $r, udid}] | sort_by(.r) | last | .udid')
-          picture() {
-            xcrun simctl io "$UDID" screenshot s.png > /dev/null 2>&1 || { echo "no picture: $1"; return 0; }
-            sips -Z 420 -s format jpeg -s formatOptions 55 s.png --out s.jpg > /dev/null
-            echo "PICTURE $1 $(base64 -i s.jpg | tr -d '\n')"
-          }
-          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
+          UDID=$(xcrun simctl list devices available -j | jq -r --arg os "$IPADOS" '[.devices | to_entries[] | select(.key | test("iOS-" + $os + "-")) | .key as $r | .value[] | select(.name | startswith("iPad (")) | {r: $r, udid}] | sort_by(.r) | last | .udid')
           sudo safaridriver --enable
-          echo "settings before:"; xcrun simctl spawn "$UDID" defaults read com.apple.springboard 2>&1 | grep -iE "medusa|chamois|multitask|window" || true
-          if [ "$WAY" = one-window ]; then
-            xcrun simctl spawn "$UDID" defaults write com.apple.springboard SBMedusaMultitaskingEnabled -bool false
-            xcrun simctl spawn "$UDID" defaults write com.apple.springboard SBChamoisWindowingEnabled -bool false
-            xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
-            echo "settings after:"; xcrun simctl spawn "$UDID" defaults read com.apple.springboard 2>&1 | grep -iE "medusa|chamois" || true
-          fi
-          if [ "$WAY" != no-openurl ]; then
-            for _ in $(seq 8); do xcrun simctl openurl "$UDID" http://localhost:4105/ && break; sleep 5; done
-            sleep 10
-          fi
+          say() { echo "ROUND $(date -u +%T) $*"; }
+          say warm-up; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
+          for _ in $(seq 15); do xcrun simctl openurl "$UDID" http://localhost:4105/ > /dev/null 2>&1 && break; sleep 5; done
+          sleep 10; say warm
           body=$(jq -nc --arg udid "$UDID" '{capabilities: {alwaysMatch: {browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": $udid}}}')
-          for round in 1 2 3; do
+          for round in 1 2 3 4 5; do
+            say "$round wipe"; xcrun simctl shutdown "$UDID"; xcrun simctl erase "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
+            say "$round booted"
             safaridriver -p 4444 > /dev/null 2>&1 & driver=$!
-            sleep 3; id=""
-            for try in 1 2 3 4; do
-              answer=$(curl -s -m 60 -H 'content-type: application/json' -d "$body" http://localhost:4444/session || true)
-              id=$(echo "$answer" | jq -r '.value.sessionId // empty' 2>/dev/null || true)
-              echo "round $round, try $try: ${id:-$(echo "$answer" | cut -c1-120)}"
-              [ -n "$id" ] && break; sleep 5
-            done
-            [ -z "$id" ] && { kill $driver; continue; }
-            curl -s -m 60 -H 'content-type: application/json' -d '{"url":"http://localhost:4105/"}' "http://localhost:4444/session/$id/url" > /dev/null || true
-            sleep 4; picture "r$round-a-opened"
-            sleep 8; picture "r$round-b-later"
-            if [ "$round" = 3 ]; then
-              xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null || true; sleep 3
-              xcrun simctl launch "$UDID" com.apple.mobilesafari > /dev/null || true; sleep 4; picture "r$round-c-away-and-back"
+            sleep 3
+            answer=$(curl -s -m 100 -H 'content-type: application/json' -d "$body" http://localhost:4444/session)
+            id=$(echo "$answer" | jq -r '.value.sessionId // empty' 2>/dev/null)
+            say "$round session ${id:-FAILED $(echo "$answer" | cut -c1-150)}"
+            if [ -n "$id" ]; then
+              curl -s -m 60 -H 'content-type: application/json' -d '{"url":"http://localhost:4105/"}' "http://localhost:4444/session/$id/url" > /dev/null
+              sleep 5; xcrun simctl io "$UDID" screenshot s.png > /dev/null 2>&1
+              sips -Z 420 -s format jpeg -s formatOptions 55 s.png --out s.jpg > /dev/null
+              echo "PICTURE r$round $(base64 -i s.jpg | tr -d '\n')"
+              curl -s -m 20 -X DELETE "http://localhost:4444/session/$id" > /dev/null
             fi
-            curl -s -m 20 -X DELETE "http://localhost:4444/session/$id" > /dev/null || true
-            kill $driver || true; sleep 2
+            kill $driver; sleep 2
           done
+          exit 0
