@@ -3,7 +3,7 @@
 // Owns: the saved bodies of this run (a save lasts until the server stops) and the answers. A route that is not here gets
 // 501 and a line in the terminal, never a call to a real API. Consumer: server.ts. Cases: server.test.ts.
 import fs from "node:fs";
-import type { Body, CategoryResponse, GetJigPlaylistsResponse, ImageResponse, ImageSearchResponse, JigResponse, MetadataResponse, ModuleResponse, ModuleUpdateRequest, TracingAlphabetListResponse, UserProfile, UserRecentImageListResponse, UserRecentImageResponse, UserRecentImageUpsertRequest } from "../../src/contract/index";
+import type { Body, CategoryResponse, GetJigPlaylistsResponse, ImageResponse, ImageSearchResponse, JigResponse, ListenResponse, MetadataResponse, ModuleResponse, ModuleUpdateRequest, SuggestSayingsRequest, SuggestSayingsResponse, TracingAlphabetListResponse, UserProfile, UserRecentImageListResponse, UserRecentImageResponse, UserRecentImageUpsertRequest } from "../../src/contract/index";
 import { CATALOG, type CatalogEntry } from "./catalog.ts";
 
 const STR_PICTURE_NAME = "Sample picture";
@@ -62,6 +62,14 @@ function jigAnswer(entry: CatalogEntry): JigResponse {
   return { ...JIG, id: entry.jigId, jigData: { ...JIG.jigData, displayName: `${entry.kindName}: ${entry.label}`, modules } };
 }
 
+/** What every recording "says": all of one of the samples' words, a part of others, and nothing of the rest. */
+const HEARD = "שבת שלום";
+const SAYINGS: SuggestSayingsResponse["sayings"] = [
+  { text: "שַׁבָּת שָׁלוֹם", transliteration: "Shabbat shalom" },
+  { text: "בּוֹקֶר טוֹב", transliteration: "Boker tov" },
+  { text: "חַג שָׂמֵחַ", transliteration: "Chag sameach" },
+];
+
 const NOT_FOUND: Answer = { status: 404, json: { message: "not one of the developer page's modules" } };
 
 /** The answer of the API to a request, or undefined when the developer page has none for the route. */
@@ -95,6 +103,10 @@ export function answer(method: string, pathname: string, body: unknown): Answer 
       return { status: 200, json: { categories: [] } satisfies CategoryResponse };
     case "GET /v1/image":
       return { status: 200, json: { images: [...PICTURES], pages: 1, total_image_count: PICTURES.length } satisfies ImageSearchResponse };
+    case "POST /v1/say-it/listen":
+      return { status: 200, json: { heard: HEARD } satisfies ListenResponse };
+    case "POST /v1/say-it/suggest":
+      return (body as SuggestSayingsRequest).description === "" ? { status: 400, json: {} } : { status: 200, json: { sayings: SAYINGS } satisfies SuggestSayingsResponse };
     case "GET /v1/tracing-alphabet":
       return { status: 200, json: { alphabets: [] } satisfies TracingAlphabetListResponse };
     case "GET /v1/user/me/recent/image":

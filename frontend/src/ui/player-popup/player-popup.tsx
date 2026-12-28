@@ -93,7 +93,7 @@ function PlayerFrame(props: { url: string; onClose: () => void; onCloseShown: (s
       }}
       data-slot="iframe"
       style={{ border: "0" }}
-      allow="autoplay; fullscreen"
+      allow="autoplay; fullscreen; microphone"
       src={iframeSignedUrl(props.url, SETTINGS.remoteTarget)}
     />
   );

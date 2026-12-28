@@ -4,6 +4,8 @@
   .host {
     display: grid;
     row-gap: 4px;
+    /* What is too high for the box's ratio makes it higher, not wider. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 24px auto auto;
   }
 }
@@ -21,6 +23,13 @@
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
+}
+.host[data-compact="true"] .mainContent {
+  aspect-ratio: auto;
+  min-height: 76px;
+}
+.host[data-compact="true"] .mainContent [data-component="InputFile"] [data-component="FaIcon"] {
+  display: none;
 }
 .host[data-mode="default"] .mainContent {
   border-color: var(--light-blue-4);
@@ -47,6 +56,10 @@
 }
 
 @layer slotted {
+  .host[data-compact="true"] .mainContent > :is([data-component="AudioInputIcon"], [data-component="AudioInputRecording"]) {
+    display: grid;
+    zoom: 0.65;
+  }
   .mainContent > [data-slot="main-content"][data-component="ProgressBar"] {
     width: 75%;
   }

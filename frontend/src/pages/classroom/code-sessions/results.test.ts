@@ -124,6 +124,19 @@ it("shows what became of each artifact of a dig, with the names it had then, and
   expect(results(wordPuzzlesBody({ content: null }), session)).toEqual([]);
 });
 
+it("shows the best score of each thing to say, with the text it had then, or that it couldn't be checked", () => {
+  const item = (text: string, best_score: number | null, tries: number, skipped = false) => ({ item_id: text, text, best_score, tries, skipped });
+  const items = [item("שָׁלוֹם", 82, 2), item("Good morning", null, 0), item("תּוֹדָה", null, 0, true)];
+  const session: JigPlaySessionModule = { SayIt: { stable_module_id, counts_in_score: true, items } };
+  const shown = (text: string, ...figures: object[]): object => ({ items: [{ answer: { kind: "label", text }, figures }] });
+  expect(results({ sayIt: { content: null } }, session)).toEqual([
+    shown("שָׁלוֹם", { label: "Best ", value: "82%" }, { label: "Tries ", value: "2" }),
+    shown("Good morning", { label: "Best ", value: "—" }, { label: "Tries ", value: "0" }),
+    shown("תּוֹדָה", { label: "", value: "Skipped: it couldn't be checked" }),
+  ]);
+  expect(results(wordPuzzlesBody({ content: null }), session)).toEqual([]);
+});
+
 it("shows nothing for a session of another kind, and ? without content or without the activity", () => {
   const session: JigPlaySessionModule = { CardQuiz: { stable_module_id, rounds: [] } };
   expect(results(matchingBody({ content: null }), session)).toEqual([]);

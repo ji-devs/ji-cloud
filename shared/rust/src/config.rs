@@ -74,6 +74,14 @@ impl RemoteTarget {
         }
     }
 
+    /// Whether Say It is offered in the module picker, and may listen to students.
+    pub const fn say_it_enabled(&self) -> bool {
+        match self {
+            Self::Local | Self::Sandbox => true,
+            Self::Release => false, // SAY IT: enable on release, after legal advice on children's voices
+        }
+    }
+
     /// Whether Custom Activities are offered in the module picker: uploaded folders of web files.
     pub const fn html_packages_enabled(&self) -> bool {
         match self {
@@ -111,6 +119,14 @@ impl RemoteTarget {
             Self::Local => None,
             Self::Sandbox => Some("ji-cloud-sandbox-uploads-origin-eu-001"),
             Self::Release => Some("ji-cloud-uploads-origin-eu-001"),
+        }
+    }
+
+    /// The Google Cloud project that the API works in
+    pub const fn google_project(&self) -> &'static str {
+        match self {
+            Self::Local | Self::Sandbox => "ji-cloud-developer-sandbox",
+            Self::Release => "ji-cloud",
         }
     }
 

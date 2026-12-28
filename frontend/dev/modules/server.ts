@@ -82,11 +82,12 @@ export function bundleOf(pathname: string): string | undefined {
   return match !== null && CATALOG.some(({ slug }) => slug === match[2]) ? match[1] : undefined;
 }
 
+/** Undefined also for a file, which no answer looks at. */
 async function readBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
   const text = Buffer.concat(chunks).toString("utf8");
-  return text === "" ? undefined : (JSON.parse(text) as unknown);
+  return text === "" || request.headers["content-type"]?.startsWith("application/json") !== true ? undefined : (JSON.parse(text) as unknown);
 }
 
 function send(response: ServerResponse, { status, contentType, body }: FileAnswer): void {

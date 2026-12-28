@@ -28,6 +28,7 @@ pub mod image_generate;
 pub mod mail;
 pub mod recraft;
 pub mod s3;
+pub mod speech;
 pub mod storage;
 pub mod upload;
 

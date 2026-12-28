@@ -131,6 +131,10 @@ function mapAssists(v: BodyByKind, f: (a: ModuleAssist) => ModuleAssist): BodyBy
       const c = v.data.content;
       return c === null ? v : { kind: v.kind, data: { ...v.data, content: { ...c, instructions: f(c.instructions) } } };
     }
+    case "SayIt": {
+      const c = v.data.content;
+      return c === null ? v : { kind: v.kind, data: { ...v.data, content: { ...c, instructions: f(c.instructions), passed: f(c.passed), not_yet: f(c.not_yet) } } };
+    }
   }
 }
 
@@ -178,7 +182,7 @@ const requests: Record<string, string> = {};
 describe("historical module payload corpus", () => {
   it("covers every module kind the GET path serves", () => {
     expect(storedFiles.map((f) => f.kind).sort()).toEqual(
-      ["AlefBetWheel", "CardQuiz", "Cover", "DigSite", "DragDrop", "Embed", "FindAnswer", "Flashcards", "HtmlPackage", "Legacy", "Matching", "Memory", "Poster", "ResourceCover", "ShoreshWheel", "TappingBoard", "Tracing", "Video", "WordPuzzles"],
+      ["AlefBetWheel", "CardQuiz", "Cover", "DigSite", "DragDrop", "Embed", "FindAnswer", "Flashcards", "HtmlPackage", "Legacy", "Matching", "Memory", "Poster", "ResourceCover", "SayIt", "ShoreshWheel", "TappingBoard", "Tracing", "Video", "WordPuzzles"],
     );
     for (const f of storedFiles) for (const c of f.cases) expect(c.expect in servedOf(c.name), c.name).toBe(true);
   });

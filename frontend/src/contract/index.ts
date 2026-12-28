@@ -40,6 +40,7 @@ export {
   htmlPackageBody,
   shoreshWheelBody,
   digSiteBody,
+  sayItBody,
   findAnswerBody,
   flashcardsBody,
   jigPlaySessionToWire,

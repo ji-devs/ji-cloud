@@ -29,6 +29,7 @@ use shared::{
 use sqlx::PgPool;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
+    hash::Hash,
     sync::Mutex,
     time::{Duration, Instant},
 };
@@ -51,14 +52,14 @@ pub const MAX_EXCLUDE: usize = 50;
 /// Longest `exclude` entry, in characters
 pub const MAX_EXCLUDE_CHARS: usize = 40;
 
-/// Calls per key within a sliding window.
-pub struct RateLimiter {
+/// Calls per key, such as a user, within a sliding window.
+pub struct RateLimiter<K = UserId> {
     limit: usize,
     window: Duration,
-    calls: Mutex<HashMap<UserId, VecDeque<Instant>>>,
+    calls: Mutex<HashMap<K, VecDeque<Instant>>>,
 }
 
-impl RateLimiter {
+impl<K: Hash + Eq> RateLimiter<K> {
     /// A limiter of `limit` calls per `window`
     pub fn new(limit: usize, window: Duration) -> Self {
         Self {
@@ -68,16 +69,16 @@ impl RateLimiter {
         }
     }
 
-    /// Count a call at `now`; `false` if the user is over the limit (the call isn't counted).
-    pub fn allow(&self, user: UserId, now: Instant) -> bool {
+    /// Count a call at `now`; `false` if the key is over the limit (the call isn't counted).
+    pub fn allow(&self, key: K, now: Instant) -> bool {
         let mut calls = self.calls.lock().unwrap_or_else(|e| e.into_inner());
-        // forget users with no recent calls, so the map doesn't grow forever
+        // forget keys with no recent calls, so the map doesn't grow forever
         calls.retain(|_, times| {
             times
                 .back()
                 .map_or(false, |last| now.duration_since(*last) < self.window)
         });
-        let times = calls.entry(user).or_default();
+        let times = calls.entry(key).or_default();
         while times
             .front()
             .map_or(false, |first| now.duration_since(*first) >= self.window)

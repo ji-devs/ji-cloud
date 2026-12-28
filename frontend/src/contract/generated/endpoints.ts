@@ -228,6 +228,7 @@ import type {
   ListItemKindResponse,
   ListPlayedRequest,
   ListPlayedResponse,
+  ListenResponse,
   LiteModule,
   MetadataNotFound,
   MetadataResponse,
@@ -324,6 +325,8 @@ import type {
   SubscriptionPauseRequest,
   SuggestCluesRequest,
   SuggestCluesResponse,
+  SuggestSayingsRequest,
+  SuggestSayingsResponse,
   SuggestWordsRequest,
   SuggestWordsResponse,
   SuggestionsResponse,
@@ -3692,6 +3695,28 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "say_it.Listen": {
+    method: "POST";
+    path: "/v1/say-it/listen";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: null;
+    reqIn: "none";
+    res: ListenResponse;
+    err: EmptyError;
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/say_it.rs:128" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "say_it.SuggestSayings": {
+    method: "POST";
+    path: "/v1/say-it/suggest";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: SuggestSayingsRequest;
+    reqIn: "json";
+    res: SuggestSayingsResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "search.CreateKey": {
     method: "POST";
     path: "/v1/search/key";
@@ -4780,6 +4805,8 @@ export const endpoints = {
   "resource.curation.UpdateCuration": { method: "PATCH", path: "/v1/resource/{resource_id}/curation", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "resource.report.Create": { method: "POST", path: "/v1/resource/{resource_id}/report", pathParts: [{ name: "resource_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "resource.report.Get": { method: "GET", path: "/v1/resource/{resource_id}/report/{report_id}", pathParts: [{ name: "resource_id", format: "uuid" }, { name: "report_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "say_it.Listen": { method: "POST", path: "/v1/say-it/listen", pathParts: [], reqIn: "none", flags: { rawBody: { source: "backend/api/src/http/endpoints/say_it.rs:128" }, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "say_it.SuggestSayings": { method: "POST", path: "/v1/say-it/suggest", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "search.CreateKey": { method: "POST", path: "/v1/search/key", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "search.WebImageSearch": { method: "GET", path: "/v1/search/web/image", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "session.Create": { method: "POST", path: "/v1/session", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4853,7 +4880,7 @@ export const endpoints = {
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 370 endpoint keys, sorted. */
+/** All 372 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -5154,6 +5181,8 @@ export const endpointKeys = [
   "resource.curation.UpdateCuration",
   "resource.report.Create",
   "resource.report.Get",
+  "say_it.Listen",
+  "say_it.SuggestSayings",
   "search.CreateKey",
   "search.WebImageSearch",
   "session.Create",

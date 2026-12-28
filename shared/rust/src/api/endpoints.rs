@@ -94,6 +94,9 @@ pub mod account;
 pub mod class;
 pub mod tracing_alphabet;
 
+/// Say It endpoints.
+pub mod say_it;
+
 /// Word Puzzles suggestion endpoints.
 pub mod word_puzzles;
 

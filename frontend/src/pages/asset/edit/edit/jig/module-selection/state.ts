@@ -11,7 +11,7 @@ import type { AssetEditState } from "../../state";
 
 const MODULE_KINDS: readonly ModuleKind[] = [
   "Cover", "Flashcards", "Matching", "Memory", "CardQuiz", "Poster", "TappingBoard", "DragDrop", "Tracing", "Video",
-  "Embed", "FindAnswer", "WordPuzzles", "AlefBetWheel", "ShoreshWheel", "DigSite", "HtmlPackage",
+  "Embed", "FindAnswer", "WordPuzzles", "AlefBetWheel", "ShoreshWheel", "DigSite", "SayIt", "HtmlPackage",
 ];
 
 /** The cards of the picker, tracked: without the activities that an admin has hidden. */

@@ -75,6 +75,8 @@ pub enum ServiceKindError {
     Recraft,
     #[strum(serialize = "Gemini")]
     Gemini,
+    #[strum(serialize = "Google Speech-to-Text")]
+    GoogleSpeech,
 }
 
 #[cfg(feature = "backend")]

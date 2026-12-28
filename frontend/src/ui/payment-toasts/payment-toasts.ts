@@ -19,6 +19,7 @@ const SERVICE_NAMES: Readonly<Record<ServiceKindError, string>> = {
   Mail: "Sendgrid Mail",
   UploadCleaner: "Media Upload Cleaner",
   GoogleTranslate: "Google Translate",
+  GoogleSpeech: "Google Speech-to-Text",
   Stripe: "Stripe",
   Claude: "Claude suggestions",
   Recraft: "Recraft",

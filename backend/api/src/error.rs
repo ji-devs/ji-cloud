@@ -946,6 +946,59 @@ impl Into<actix_web::Error> for TracingAlphabet {
     }
 }
 
+/// Errors from the Say It endpoints.
+#[derive(Debug)]
+pub enum SayIt {
+    /// The request failed validation, or the recording can't be read
+    BadRequest(String),
+    /// The recording is too large
+    TooLarge,
+    /// Too many recordings from one network, or suggestion calls by one user, in the last hour
+    TooManyRequests,
+    /// Not configured, or hidden by an admin: 501
+    DisabledService(ServiceKindError),
+    /// The speech or suggestion service failed or timed out: 502
+    BadGateway,
+    InternalServerError(anyhow::Error),
+}
+
+impl<T: Into<anyhow::Error>> From<T> for SayIt {
+    fn from(e: T) -> Self {
+        Self::InternalServerError(e.into())
+    }
+}
+
+impl SayIt {
+    /// The response status
+    pub fn status(&self) -> http::StatusCode {
+        match self {
+            Self::BadRequest(_) => http::StatusCode::BAD_REQUEST,
+            Self::TooLarge => http::StatusCode::PAYLOAD_TOO_LARGE,
+            Self::TooManyRequests => http::StatusCode::TOO_MANY_REQUESTS,
+            Self::DisabledService(_) => http::StatusCode::NOT_IMPLEMENTED,
+            Self::BadGateway => http::StatusCode::BAD_GATEWAY,
+            Self::InternalServerError(_) => http::StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+}
+
+impl Into<actix_web::Error> for SayIt {
+    fn into(self) -> actix_web::Error {
+        let status = self.status();
+        match self {
+            Self::BadRequest(message) => BasicError::with_message(status, message).into(),
+            Self::TooLarge | Self::TooManyRequests => BasicError::new(status).into(),
+            Self::DisabledService(s) => {
+                BasicError::with_message(status, format!("{s} is disabled")).into()
+            }
+            Self::BadGateway => {
+                BasicError::with_message(status, "The service failed".to_owned()).into()
+            }
+            Self::InternalServerError(e) => ise(e),
+        }
+    }
+}
+
 /// Errors from the Word Puzzles suggestion endpoints.
 #[derive(Debug)]
 pub enum WordPuzzles {

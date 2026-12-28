@@ -1,0 +1,72 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "content": {
+      "backgrounds": {
+        "layer_1": {
+          "Color": null
+        },
+        "layer_2": {
+          "Image": {
+            "id": "00000000-0000-4000-8000-00000000001a",
+            "kind": "gif",
+            "lib": "Global"
+          }
+        }
+      },
+      "editor_state": {
+        "step": "One",
+        "steps_completed": [
+          "One"
+        ]
+      },
+      "instructions": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Listen and say it"
+      },
+      "items": [
+        {
+          "audio": {
+            "id": "00000000-0000-4000-8000-0000000000a1",
+            "lib": "User"
+          },
+          "id": "00000000-0000-4000-8000-0000000005a1",
+          "text": "שַׁבָּת שָׁלוֹם",
+          "transliteration": "Shabbos sholom"
+        },
+        {
+          "audio": null,
+          "id": "00000000-0000-4000-8000-0000000005a2",
+          "text": "Good morning",
+          "transliteration": ""
+        }
+      ],
+      "not_yet": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Once more"
+      },
+      "passed": {
+        "audio": {
+          "id": "00000000-0000-4000-8000-0000000000a1",
+          "lib": "User"
+        },
+        "text": "Yes!"
+      },
+      "play_settings": {
+        "counts_in_score": false,
+        "pass_mark": null,
+        "tries": 1
+      },
+      "pronunciation": "Ashkenazi",
+      "theme": "Chalkboard",
+      "unit": "Sentences"
+    }
+  }
+}

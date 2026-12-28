@@ -14,6 +14,8 @@ export const STR_PLACEHOLDER_FEEDBACK = "Type feedback";
 export interface InstructionsText {
   readonly label: string;
   readonly placeholder: string;
+  /** The most characters, in grapheme clusters. Default: 250. */
+  readonly max?: number;
 }
 
 export type InstructionsType = "Instructions" | "Feedback" | InstructionsText;

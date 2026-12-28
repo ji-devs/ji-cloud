@@ -1,0 +1,12 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "sayings": [
+      {
+        "text": "גּוּט שַׁבֵּת",
+        "transliteration": "Gut Shabbos"
+      }
+    ]
+  }
+}

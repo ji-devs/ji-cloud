@@ -24,6 +24,7 @@ pub mod oauth_server;
 pub mod pdf;
 pub mod playlist;
 pub mod resource;
+pub mod say_it;
 pub mod scheduler;
 pub mod search;
 pub mod session;

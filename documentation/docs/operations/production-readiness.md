@@ -160,6 +160,7 @@ These features are on sandbox, and stay hidden on jigzi.org after the merge from
 | Word Puzzles | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` for the suggestions, which are hidden without it |
 | Alef-Bet Wheel and Shoresh Wheel | Admin → Visibility | the steps [below](#the-wheels) |
 | Dig Site | Admin → Visibility | the steps [below](#dig-site) |
+| Say It | Admin → Visibility | the steps [below](#say-it), and legal advice first |
 | AI Creator | Admin → Visibility | a decision; `ANTHROPIC_API_KEY` |
 | Custom Activities | Admin → Visibility | the steps [below](#custom-activities) |
 
@@ -167,6 +168,7 @@ These features are on sandbox, and stay hidden on jigzi.org after the merge from
 - [ ] Word Puzzles
 - [ ] Alef-Bet Wheel and Shoresh Wheel
 - [ ] Dig Site
+- [ ] Say It
 - [ ] AI Creator
 - [ ] Custom Activities
 
@@ -184,6 +186,23 @@ Two other things are off, and can stay so: the [translation of activity text](..
 - [ ] **Upload its files** to the media bucket, under `ui/module/dig-site/`: `art/` (a 3D file and a picture for each artifact and tool) and `scene/` (the landscapes). They are 16 MB in all; a round loads about 5 MB. The same upload serves sandbox, where the activity has no pictures without it.
 - [ ] **JI staff check the three ready-made sets** (`frontend/src/module/kinds/dig-site/common/starter-sets.ts`): Second Temple, First Temple and Ancient Egypt. Look at the objects too: the writing on the pottery letter, the scrolls and the seal is only decoration.
 - [ ] **Try it on real tablets and phones**, old ones too: it draws in 3D. Where a browser can't, the site is a flat board. Only Chrome on a computer has been tested, with a phone's screen size and touch. On an iPad, play a recording that is longer than 15 seconds too: if "Can't hear the recording?" shows while it plays, Safari doesn't tell its length (`play/game/voice.ts`).
+
+### Say It
+
+It sends what a child says to Google's Speech-to-Text, which writes down the words. Jigzi compares them with the teacher's, and gives a score. Neither the recording nor the words are stored or logged. **While Say It is hidden, the API sends nobody's voice to Google**, except an admin's.
+
+- [ ] **JI gets legal advice on children's voices** before it's shown, for the United States (COPPA) and wherever else JI's schools are. Things to ask: is it enough that nothing is kept, do schools or parents have to agree first, and what has to be in the privacy policy?
+- [ ] **Switch on Speech-to-Text** in the project `ji-cloud`. It's on in sandbox's since 28 December 2026.
+
+    ```sh
+    gcloud services enable speech.googleapis.com --project ji-cloud
+    ```
+
+- [ ] **Let the API use it.** Its service account needs the role `Cloud Speech Client` (`roles/speech.client`), unless a role that it already has includes `speech.recognizers.recognize`.
+- [ ] **Never switch on data logging** in the settings of Speech-to-Text. It's off unless somebody does, and lets Google keep recordings.
+- [ ] **Limit the bill.** Google takes about 1.6 cents for a minute of speech. The API allows a limited number of recordings an hour, but counts them in each of its instances (`backend/api/src/http/endpoints/say_it.rs`). Set a quota for Speech-to-Text in Google Cloud, and a budget with an alert.
+- [ ] **Try the scores with children, and with Ashkenazi speakers.** Only one adult has been tested, with Israeli pronunciation: every right word passed, and every clearly wrong one didn't.
+- [ ] **Try it on real tablets and phones**, iPads above all: the browser has to ask about the microphone inside a JIG, also in one that a school shows on its own site. A school that copied its embed code before Say It existed has to copy it again, as the old code doesn't let the JIG use the microphone.
 
 ### Custom Activities
 

@@ -32,6 +32,7 @@ import type {
   AlefBetWheelModuleData,
   ShoreshWheelModuleData,
   DigSiteModuleData,
+  SayItModuleData,
 } from "./generated/types";
 
 /**
@@ -57,7 +58,8 @@ export type BodyByKind =
   | { kind: "HtmlPackage"; data: HtmlPackageModuleData }
   | { kind: "AlefBetWheel"; data: AlefBetWheelModuleData }
   | { kind: "ShoreshWheel"; data: ShoreshWheelModuleData }
-  | { kind: "DigSite"; data: DigSiteModuleData };
+  | { kind: "DigSite"; data: DigSiteModuleData }
+  | { kind: "SayIt"; data: SayItModuleData };
 
 export function memoryBody(data: MemoryModuleData): Body {
   return { memoryGame: data };
@@ -135,6 +137,10 @@ export function digSiteBody(data: DigSiteModuleData): Body {
   return { digSite: data };
 }
 
+export function sayItBody(data: SayItModuleData): Body {
+  return { sayIt: data };
+}
+
 /** The variant key of each kind. */
 const TAG_OF_KIND = {
   Memory: "memoryGame",
@@ -156,6 +162,7 @@ const TAG_OF_KIND = {
   AlefBetWheel: "alefBetWheel",
   ShoreshWheel: "shoreshWheel",
   DigSite: "digSite",
+  SayIt: "sayIt",
 } as const satisfies Record<ModuleKind, string>;
 
 type BodyKind = keyof typeof TAG_OF_KIND;
@@ -216,6 +223,8 @@ export function bodyByKindToBody(value: BodyByKind): Body {
       return shoreshWheelBody(value.data);
     case "DigSite":
       return digSiteBody(value.data);
+    case "SayIt":
+      return sayItBody(value.data);
   }
 }
 

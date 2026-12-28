@@ -211,6 +211,8 @@ pub enum JigPlaySessionModule {
     Wheel(JigPlaySessionWheel),
     /// Dig Site
     DigSite(JigPlaySessionDigSite),
+    /// Say It
+    SayIt(JigPlaySessionSayIt),
 }
 
 impl JigPlaySessionModule {
@@ -225,6 +227,7 @@ impl JigPlaySessionModule {
             Self::WordPuzzles(module) => module.stable_module_id,
             Self::Wheel(module) => module.stable_module_id,
             Self::DigSite(module) => module.stable_module_id,
+            Self::SayIt(module) => module.stable_module_id,
         }
     }
 }
@@ -240,6 +243,7 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionModule {
             JigPlaySessionModule::WordPuzzles(module) => module.get_points_earned(),
             JigPlaySessionModule::Wheel(module) => module.get_points_earned(),
             JigPlaySessionModule::DigSite(module) => module.get_points_earned(),
+            JigPlaySessionModule::SayIt(module) => module.get_points_earned(),
         }
     }
 }
@@ -633,6 +637,50 @@ impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionDigSite {
         PointsEarned {
             available: self.finds.len() as f32,
             earned: self.finds.iter().filter(|find| find.collected).count() as f32,
+        }
+    }
+}
+
+/// Say It module: what a student said. It is sent when the activity starts and again after every
+/// try, so that an unfinished one counts too. The JIG player keeps the best one of a play.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionSayIt {
+    /// related module id
+    pub stable_module_id: StableModuleId,
+    /// Whether the teacher counted it in the score when it was played
+    pub counts_in_score: bool,
+    /// the words or sentences, in order
+    pub items: Vec<JigPlaySessionSayItItem>,
+}
+
+/// A word or sentence that the student was asked to say.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct JigPlaySessionSayItItem {
+    /// The item's id in the module's body
+    pub item_id: Uuid,
+    /// The text as it was then, for when the teacher has changed it since
+    pub text: String,
+    /// The score of the best try, up to 100; `None` before the first one
+    pub best_score: Option<u8>,
+    /// The number of tries that got a score
+    pub tries: u8,
+    /// The student went on without a score, because the microphone or the check did not work
+    pub skipped: bool,
+}
+
+impl JigPlaySessionModuleGetPointsEarned for JigPlaySessionSayIt {
+    fn get_points_earned(&self) -> PointsEarned {
+        let counted = self
+            .items
+            .iter()
+            .filter(|item| self.counts_in_score && !item.skipped);
+        PointsEarned {
+            available: counted.clone().count() as f32,
+            earned: counted
+                .map(|item| f32::from(item.best_score.unwrap_or(0).min(100)) / 100.0)
+                .sum(),
         }
     }
 }

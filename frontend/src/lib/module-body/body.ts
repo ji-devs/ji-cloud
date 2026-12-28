@@ -138,6 +138,7 @@ const CONVERT_ERRORS: Readonly<Record<ModuleKind, string>> = {
   AlefBetWheel: "cannot convert to Alef-Bet Wheel!",
   ShoreshWheel: "cannot convert to Shoresh Wheel!",
   DigSite: "cannot convert to dig site!",
+  SayIt: "cannot convert to say it!",
   Legacy: "cannot convert to legacy!",
 };
 

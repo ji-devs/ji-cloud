@@ -7,10 +7,14 @@ const vmsg = vi.hoisted(() => ({
   initAudio: () => Promise.resolve(),
   initWorker: () => Promise.resolve(),
   close: (): void => undefined,
+  gainNode: undefined as unknown,
   stopRecording: () => Promise.resolve(new Blob(["mp3"], { type: "audio/mpeg" })),
 }));
 vi.mock("vmsg", () => ({
   Recorder: class {
+    get gainNode() {
+      return vmsg.gainNode;
+    }
     constructor(options: unknown) {
       vmsg.options.push(options);
     }
@@ -45,6 +49,8 @@ beforeEach(() => {
   vmsg.initAudio = () => Promise.resolve();
   vmsg.initWorker = () => Promise.resolve();
   vmsg.close = () => undefined;
+  vmsg.gainNode = undefined;
+  vmsg.stopRecording = () => Promise.resolve(new Blob(["mp3"], { type: "audio/mpeg" }));
   settings.SETTINGS.remoteTarget = "local";
 });
 
@@ -111,4 +117,34 @@ it("closed right after the end of a recording: the file still comes, and then th
 it("a recording that cannot be ended rejects", async () => {
   vmsg.stopRecording = () => Promise.reject(new Error("no worker"));
   await expect(createAudioRecorder().stop()).rejects.toThrow("no worker");
+});
+
+it("begins the next recording only when the one before has let go of the microphone", async () => {
+  let isMade = (): void => undefined;
+  vmsg.stopRecording = () => new Promise((resolve) => (isMade = () => resolve(new Blob(["mp3"], { type: "audio/mpeg" }))));
+  const recorder = createAudioRecorder();
+  await recorder.start();
+  const stopped = recorder.stop();
+  const next = recorder.start();
+  await Promise.resolve();
+  expect(vmsg.calls).toEqual(["initAudio", "initWorker", "startRecording", "stopRecording"]);
+  isMade();
+  await Promise.all([stopped, next]);
+  expect(vmsg.calls.slice(4)).toEqual(["initAudio", "initWorker", "startRecording"]);
+});
+
+it("says how loud it is while it records", async () => {
+  class FakeNode {
+    context = { createAnalyser: () => ({ fftSize: 4, getFloatTimeDomainData: (samples: Float32Array) => samples.set([0, 0.05, -0.1, 0]) }) };
+    connect = vi.fn();
+  }
+  vi.stubGlobal("AudioNode", FakeNode);
+  vmsg.gainNode = new FakeNode();
+  const recorder = createAudioRecorder();
+  expect(recorder.loudness()).toBe(0);
+  await recorder.start();
+  expect(recorder.loudness()).toBeCloseTo(0.4);
+  await recorder.stop();
+  expect(recorder.loudness()).toBe(0);
+  vi.unstubAllGlobals();
 });

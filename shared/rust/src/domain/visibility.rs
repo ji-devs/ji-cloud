@@ -9,7 +9,7 @@ use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
 
 /// The activities that can be hidden: every kind that people can add to a JIG, but not its cover.
-pub const HIDEABLE_MODULES: [ModuleKind; 16] = [
+pub const HIDEABLE_MODULES: [ModuleKind; 17] = [
     ModuleKind::Flashcards,
     ModuleKind::Matching,
     ModuleKind::Memory,
@@ -25,6 +25,7 @@ pub const HIDEABLE_MODULES: [ModuleKind; 16] = [
     ModuleKind::AlefBetWheel,
     ModuleKind::ShoreshWheel,
     ModuleKind::DigSite,
+    ModuleKind::SayIt,
     ModuleKind::HtmlPackage,
 ];
 
@@ -37,7 +38,7 @@ pub enum SiteFeature {
     AiCreator,
     /// "Generate with AI" in the image picker
     AiImages,
-    /// Suggested words and clues in Word Puzzles
+    /// Suggested words and clues in Word Puzzles, and what to say in Say It
     AiWordSuggestions,
     /// AI apps, such as Claude, that work in a person's account
     AiApps,
@@ -88,6 +89,7 @@ impl VisibilityItem {
                 target.wheels_enabled()
             }
             Self::Module(ModuleKind::DigSite) => target.dig_site_enabled(),
+            Self::Module(ModuleKind::SayIt) => target.say_it_enabled(),
             Self::Module(ModuleKind::HtmlPackage) => target.html_packages_enabled(),
             Self::Feature(SiteFeature::AiCreator) => target.ai_creator_enabled(),
             Self::Feature(SiteFeature::ClassMate) => false,
@@ -159,6 +161,7 @@ mod tests {
                 VisibilityItem::Module(ModuleKind::AlefBetWheel),
                 VisibilityItem::Module(ModuleKind::ShoreshWheel),
                 VisibilityItem::Module(ModuleKind::DigSite),
+                VisibilityItem::Module(ModuleKind::SayIt),
                 VisibilityItem::Module(ModuleKind::HtmlPackage),
                 VisibilityItem::Feature(SiteFeature::AiCreator),
                 VisibilityItem::Feature(SiteFeature::ClassMate),

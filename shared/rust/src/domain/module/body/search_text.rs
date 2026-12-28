@@ -237,6 +237,15 @@ impl Body {
                     }
                 }
             }
+            Self::SayIt(data) => {
+                if let Some(content) = &data.content {
+                    raw.extend(content.instructions.text.clone());
+                    for item in &content.items {
+                        raw.push(item.text.clone());
+                        raw.push(item.transliteration.clone());
+                    }
+                }
+            }
             Self::WordPuzzles(data) => {
                 if let Some(content) = &data.content {
                     design_base_texts(&content.base, &mut raw);
@@ -664,6 +673,7 @@ mod tests {
             crate::domain::module::ModuleKind::AlefBetWheel,
             crate::domain::module::ModuleKind::ShoreshWheel,
             crate::domain::module::ModuleKind::DigSite,
+            crate::domain::module::ModuleKind::SayIt,
             crate::domain::module::ModuleKind::Legacy,
         ] {
             let mut body = Body::new(kind);

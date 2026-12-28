@@ -7,7 +7,7 @@ use std::any::TypeId;
 use shared::api::endpoints::{
     account, additional_resource, admin, agent, ai_creator, animation, audio, billing, category,
     circle, class, connected_app, course, html_package, image, jig, locale, media, meta, module,
-    pdf, playlist, resource, search, session, student, tracing_alphabet, user, visibility,
+    pdf, playlist, resource, say_it, search, session, student, tracing_alphabet, user, visibility,
     word_puzzles,
 };
 use shared::api::{ApiEndpoint, PathParts};
@@ -684,6 +684,13 @@ pub fn all() -> Vec<Entry> {
         ep!(html_package::GetSource, [0, 1]),
         ep!(html_package::UpdateLimits, []),
         ep!(html_package::UpdatePrompt, []),
+        // the handler also reads a `ListenQuery` from the query string, which `Req` does not say
+        ep!(
+            say_it::Listen,
+            [],
+            Flag::RawBody("backend/api/src/http/endpoints/say_it.rs:128")
+        ),
+        ep!(say_it::SuggestSayings, []),
         ep!(visibility::AdminGet, []),
         ep!(visibility::AdminUpdate, []),
         ep!(visibility::GetHidden, []),
