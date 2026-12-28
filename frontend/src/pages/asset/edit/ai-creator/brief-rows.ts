@@ -26,13 +26,10 @@ export interface BriefRow {
 
 const STR_ASSESS_REVIEW = "Assess & Review";
 const STR_NO_SOURCES = "None — written by AI";
-const STR_HEADING = "Your brief";
 const STR_HEADING_ASSESS_REVIEW = "Assess & Review brief";
-const STR_NOTE = "The rest of the brief depends on the kind of JIG. Pick one to see what's needed.";
 const STR_COMPLETE = "Everything needed is here";
 const STR_EXPIRED = "Your file has expired. Add it again, or let me write it all for you.";
 const STR_WAITING_FOR_FILE = "Waiting for your file";
-const STR_PICK_TYPE = "Pick a JIG type to start";
 
 const LANGUAGES: readonly Option[] = [
   { value: "en", label: "English" },
@@ -56,19 +53,10 @@ function sourcesValue(brief: AssessReviewBrief): string {
   return brief.sources_done ? STR_NO_SOURCES : "";
 }
 
-/** rows: until there is a type, only that and what the AI has already read from what was typed. */
 export function briefRows(brief: AssessReviewBrief, tags: Readonly<Partial<Record<RowField, Tag>>>, ages: readonly Age[]): readonly BriefRow[] {
-  const type: BriefRow = {
-    field: "jig_type",
-    label: "JIG type",
-    required: true,
-    value: brief.jig_type === null ? "" : STR_ASSESS_REVIEW,
-    tag: tags.jig_type,
-    editor: "none",
-    ...PLAIN,
-  };
   const { difficulty, question_count } = brief;
-  const rest: readonly BriefRow[] = [
+  return [
+    { field: "jig_type", label: "JIG type", required: true, value: STR_ASSESS_REVIEW, tag: tags.jig_type, editor: "none", ...PLAIN },
     { field: "topic", label: "Topic", required: true, value: topicText(brief), tag: tags.topic, editor: "text", ...PLAIN },
     {
       field: "age_group",
@@ -121,14 +109,11 @@ export function briefRows(brief: AssessReviewBrief, tags: Readonly<Partial<Recor
       selected: [brief.language],
     },
   ];
-  return [type, ...(brief.jig_type === null ? rest.filter(({ value, tag }) => value !== "" && tag === "from chat") : rest)];
 }
 
 export interface BriefView {
   readonly heading: string;
-  /** Empty when there is none. */
-  readonly note: string;
-  readonly banner: { readonly isComplete: boolean; readonly text: string } | undefined;
+  readonly banner: { readonly isComplete: boolean; readonly text: string };
   readonly buttonLabel: string;
   readonly isReady: boolean;
 }
@@ -139,13 +124,12 @@ export function briefView(state: AiCreatorState): BriefView {
   const missing = state.missing.signal();
   const isExpired = state.sourcesExpired.signal();
   const isReady = missing.length === 0 && !isExpired;
-  if (brief.jig_type === null) return { heading: STR_HEADING, note: STR_NOTE, banner: undefined, buttonLabel: STR_PICK_TYPE, isReady };
   if (isExpired && missing.length === 0) {
-    return { heading: STR_HEADING_ASSESS_REVIEW, note: "", banner: { isComplete: false, text: STR_EXPIRED }, buttonLabel: STR_WAITING_FOR_FILE, isReady };
+    return { heading: STR_HEADING_ASSESS_REVIEW, banner: { isComplete: false, text: STR_EXPIRED }, buttonLabel: STR_WAITING_FOR_FILE, isReady };
   }
   const text = isReady ? STR_COMPLETE : `Still missing: ${missing.map((field) => FIELD_LABELS[field]).join(", ")}`;
   const buttonLabel = isReady
     ? `Write ${plural(brief.question_count ?? 0, "question", "questions")}`
     : `${missing.length} more to answer`;
-  return { heading: STR_HEADING_ASSESS_REVIEW, note: "", banner: { isComplete: isReady, text }, buttonLabel, isReady };
+  return { heading: STR_HEADING_ASSESS_REVIEW, banner: { isComplete: isReady, text }, buttonLabel, isReady };
 }

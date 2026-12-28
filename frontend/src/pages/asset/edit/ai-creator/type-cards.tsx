@@ -1,4 +1,4 @@
-// The three kinds of JIG. Student Creator can't be picked yet, nor can the alef-bet where its wheel is hidden
+// The three kinds of JIG. The alef-bet and the shoreshim can't be picked where their wheel is hidden
 // (elements/src/entry/asset/ai-creator/widgets.ts:52-145). Consumer: widget.tsx. Cases: chat-view.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
@@ -6,9 +6,9 @@ import type { ModuleKind } from "../../../../contract/index";
 import { isModuleVisible } from "../../../../lib/visibility";
 import { hostAttrs } from "../../../../ui/host";
 import { activityIcon } from "./activity-icon";
-import { alefBetWheelIcon } from "../../../../ui/module-kind/wheel-icons";
+import { alefBetWheelIcon, shoreshWheelIcon } from "../../../../ui/module-kind/wheel-icons";
 import card from "./card.module.css";
-import { STR_ALEF_BET } from "./new-jig";
+import { ALEF_BET_JIG, SHORESH_JIG, type WheelJig } from "./new-jig";
 import styles from "./type-cards.module.css";
 
 const STR_AVAILABLE = "AVAILABLE NOW";
@@ -17,8 +17,9 @@ const STR_ASSESS_REVIEW = "Assess & Review";
 const STR_ASSESS_REVIEW_TEXT =
   "Check what students know. One bank of questions, shuffled across several game activities every time they play.";
 const STR_ALEF_BET_TEXT =
-  "From practicing the alef-bet and vowel sounds to building short words, with the Alef-Bet Wheel. Change the settings and add activities in between.";
-const STUDENT_CREATOR = { title: "Student Creator", text: "Students make something themselves, like a poster, story or quiz for classmates." };
+  "Practice the alef-bet and vowel sounds, then build short words. Seven activities you can adapt.";
+const STR_SHORESH_TEXT =
+  "Explore Hebrew verbs, then build them from their roots in different tenses. Three activities you can adapt.";
 
 const PICTURED: readonly ModuleKind[] = ["CardQuiz", "Matching", "Memory", "WordPuzzles"];
 
@@ -50,15 +51,30 @@ function SoonCard(props: CardProps): JSX.Element {
   );
 }
 
-export function TypeCards(props: { readonly onPickType: () => void; readonly onPickAlefBet: () => void }): JSX.Element {
+interface WheelCardProps {
+  readonly testId: string;
+  readonly kind: ModuleKind;
+  readonly jig: WheelJig;
+  readonly text: string;
+  readonly icon: string;
+  readonly onPick: (jig: WheelJig) => void;
+}
+
+function WheelCard(props: WheelCardProps): JSX.Element {
+  return (
+    <Show when={isModuleVisible(props.kind)} fallback={<SoonCard title={props.jig.title} text={props.text} />}>
+      <PickCard testId={props.testId} title={props.jig.title} text={props.text} icons={[props.icon]} onPick={() => props.onPick(props.jig)} />
+    </Show>
+  );
+}
+
+export function TypeCards(props: { readonly onPickType: () => void; readonly onPickWheel: (jig: WheelJig) => void }): JSX.Element {
   const root = hostAttrs("AiCreatorTypeCards", styles["host"], () => undefined);
   return (
     <span {...root}>
       <PickCard testId="aiBoundary.typeCard" title={STR_ASSESS_REVIEW} text={STR_ASSESS_REVIEW_TEXT} icons={PICTURED.map(activityIcon)} onPick={() => props.onPickType()} />
-      <Show when={isModuleVisible("AlefBetWheel")} fallback={<SoonCard title={STR_ALEF_BET} text={STR_ALEF_BET_TEXT} />}>
-        <PickCard testId="aiBoundary.alefBetCard" title={STR_ALEF_BET} text={STR_ALEF_BET_TEXT} icons={[alefBetWheelIcon("/small/")]} onPick={() => props.onPickAlefBet()} />
-      </Show>
-      <SoonCard title={STUDENT_CREATOR.title} text={STUDENT_CREATOR.text} />
+      <WheelCard testId="aiBoundary.alefBetCard" kind="AlefBetWheel" jig={ALEF_BET_JIG} text={STR_ALEF_BET_TEXT} icon={alefBetWheelIcon("/small/")} onPick={props.onPickWheel} />
+      <WheelCard testId="aiBoundary.shoreshCard" kind="ShoreshWheel" jig={SHORESH_JIG} text={STR_SHORESH_TEXT} icon={shoreshWheelIcon("/small/")} onPick={props.onPickWheel} />
     </span>
   );
 }

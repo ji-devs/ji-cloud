@@ -1,5 +1,6 @@
 // The chat of the AI Creator and the brief beside it (frontend/apps/crates/entry/asset/edit/src/ai_creator/dom.rs): a chat
-// that collects the brief of an Assess & Review JIG, and the button that has its questions written.
+// that collects the brief of an Assess & Review JIG, and the button that has its questions written. The brief and the
+// field to type in open when that kind is chosen: the others need neither.
 //
 // Consumer: ../edit/ai-panel/ai-panel.tsx. Cases: chat-view.test.tsx.
 import type { JSX } from "@solidjs/web";
@@ -31,13 +32,15 @@ export function ChatView(props: ChatViewProps): JSX.Element {
   });
   // The first answer makes the JIG: leaving meanwhile would leave an empty one behind.
   const isLeavingOff = () => state.building.signal() || (state.pending.signal() && state.jigId === null);
+  const hasType = () => state.brief.signal().jig_type !== null;
   // The type can be chosen before an answer has moved the step on.
-  const step = () => (state.step.signal() === "Type" && state.brief.signal().jig_type !== null ? "Start" : state.step.signal());
+  const step = () => (state.step.signal() === "Type" && hasType() ? "Start" : state.step.signal());
   return (
     <>
       <Chat
         subtitle={subtitle(step(), state.missing.signal().length)}
         pending={state.pending.signal()}
+        canType={hasType()}
         closeDisabled={isLeavingOff()}
         draft={state.draft}
         onDraft={(text) => (state.draft = text)}
@@ -53,7 +56,9 @@ export function ChatView(props: ChatViewProps): JSX.Element {
           <Message sender="ai" typing />
         </Show>
       </Chat>
-      <BriefPanel state={state} />
+      <Show when={hasType()}>
+        <BriefPanel state={state} />
+      </Show>
     </>
   );
 }

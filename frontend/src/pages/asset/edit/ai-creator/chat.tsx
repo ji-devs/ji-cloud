@@ -38,6 +38,8 @@ export interface ChatProps {
   readonly subtitle: string;
   /** A turn is out: nothing is sent. */
   readonly pending: boolean;
+  /** Shows the field to type or speak in. */
+  readonly canType: boolean;
   /** The language to listen for: "en" or "he". */
   readonly language: string;
   /** What `children` show; its new texts of the AI are read aloud. */
@@ -186,55 +188,57 @@ export function Chat(props: ChatProps): JSX.Element {
       <div data-shadow class={styles["messages"]} ref={(element) => (messages = element)}>
         {props.children}
       </div>
-      <form data-shadow class={styles["form"]} onSubmit={submit}>
-        <div class={styles["field"]}>
-          <input
-            data-shadow
-            data-testid="aiBoundary.input"
-            class={styles["input"]}
-            type="text"
-            dir="auto"
-            maxlength={MAX_LENGTH}
-            placeholder={placeholder()}
-            defaultValue={untrack(() => props.draft ?? "")}
-            onInput={(event) => props.onDraft?.(event.currentTarget.value)}
-            ref={(element) => (input = element)}
-          />
-          <Show when={hasMicrophone}>
-            <button
-              type="button"
-              class={[styles["clip"], isListening() ? styles["listening"] : undefined]}
-              aria-pressed={isListening() ? "true" : "false"}
-              title={isListening() ? STR_STOP_LISTENING_TITLE : STR_SPEAK_TITLE}
-              onClick={() => input !== undefined && toggleListening(input)}
-            >
+      <Show when={props.canType}>
+        <form data-shadow class={styles["form"]} onSubmit={submit}>
+          <div class={styles["field"]}>
+            <input
+              data-shadow
+              data-testid="aiBoundary.input"
+              class={styles["input"]}
+              type="text"
+              dir="auto"
+              maxlength={MAX_LENGTH}
+              placeholder={placeholder()}
+              defaultValue={untrack(() => props.draft ?? "")}
+              onInput={(event) => props.onDraft?.(event.currentTarget.value)}
+              ref={(element) => (input = element)}
+            />
+            <Show when={hasMicrophone}>
+              <button
+                type="button"
+                class={[styles["clip"], isListening() ? styles["listening"] : undefined]}
+                aria-pressed={isListening() ? "true" : "false"}
+                title={isListening() ? STR_STOP_LISTENING_TITLE : STR_SPEAK_TITLE}
+                onClick={() => input !== undefined && toggleListening(input)}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"
+                  />
+                </svg>
+              </button>
+            </Show>
+            <button type="button" class={styles["clip"]} title={STR_ATTACH_TITLE} onClick={() => props.onAttach()}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <path
                   fill="none"
                   stroke="currentColor"
                   stroke-width="2"
                   stroke-linecap="round"
-                  d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"
+                  d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"
                 />
               </svg>
             </button>
-          </Show>
-          <button type="button" class={styles["clip"]} title={STR_ATTACH_TITLE} onClick={() => props.onAttach()}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"
-              />
-            </svg>
+          </div>
+          <button data-testid="aiBoundary.send" class={styles["send"]} type="submit" disabled={props.pending} title={STR_SEND_TITLE}>
+            {STR_SEND_ICON}
           </button>
-        </div>
-        <button data-testid="aiBoundary.send" class={styles["send"]} type="submit" disabled={props.pending} title={STR_SEND_TITLE}>
-          {STR_SEND_ICON}
-        </button>
-      </form>
+        </form>
+      </Show>
       <Show when={micError() !== ""}>
         <div class={styles["micError"]} role="alert">
           {micError()}

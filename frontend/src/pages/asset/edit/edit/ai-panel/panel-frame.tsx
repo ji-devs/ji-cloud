@@ -1,4 +1,4 @@
-// The frame of the AI Creator's panel in the main area of the JIG editor: the chat and the brief side by side, or one card
+// The frame of the AI Creator's panel in the main area of the JIG editor: the chat, with the brief beside it when there is one, or one card
 // (elements/src/entry/asset/ai-creator/panel.ts). Consumer: ai-panel.tsx.
 import type { JSX } from "@solidjs/web";
 import { hostAttrs } from "../../../../../ui/host";
