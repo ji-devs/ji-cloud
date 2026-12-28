@@ -39,6 +39,8 @@ The entry of an app, `{app}/js/index.js`, always has the same name. Its styleshe
 - **Pages and modules** that are open keep working, because their old files stay.
 - A page opened in the middle of an upload can get the new entry before its other files. Reloading it repairs that.
 
+If a page or a module stays old after a deploy, Fastly was probably not told to [drop the old file](fastly.md#purging). `bash build-utils/release/check-frontend.sh release <time of the deploy>` (or `sandbox`) lists such files, and running the workflow "Frontend" again repairs them.
+
 ## Going back after a bad deploy
 
 Revert the pull request on GitHub, and merge the revert into the same branch. The workflows then build and deploy the old version again; nothing old is kept ready to switch back to.
