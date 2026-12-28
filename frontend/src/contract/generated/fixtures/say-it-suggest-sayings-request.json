@@ -1,0 +1,14 @@
+{
+  "//": "Generated, do not edit. Regenerate with `task contract:generate`.",
+  "direction": "wire",
+  "value": {
+    "count": 5,
+    "description": "Shabbat greetings for first grade",
+    "exclude": [
+      "שַׁבָּת שָׁלוֹם"
+    ],
+    "language": "Hebrew",
+    "pronunciation": "Ashkenazi",
+    "unit": "Sentences"
+  }
+}

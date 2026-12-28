@@ -56,14 +56,16 @@ it("asks nothing signed out, where it shows, nor where an admin has hidden it", 
 
 it("opens within the plan's limit and says so above it", async () => {
   const { openAiCreator } = await import("./ai-creator");
-  mock.can.mockReturnValueOnce(true).mockReturnValueOnce(false);
+  mock.can.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   openAiCreator();
+  await Promise.resolve();
   expect(mock.can).toHaveBeenLastCalledWith(7);
   expect(mock.redirect.mock.calls).toEqual([[{ Asset: { AiCreator: "Landing" } }]]);
   expect(mock.dialog).not.toHaveBeenCalled();
   openAiCreator();
+  await Promise.resolve();
   expect(mock.redirect).toHaveBeenCalledTimes(1);
-  expect(mock.dialog.mock.calls).toEqual([["Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs."]]);
+  expect(mock.dialog.mock.calls).toEqual([["Wanting to create more JIGs? Upgrade to Pro to create unlimited JIGs."]]);
 });
 
 it("the button opens it", () => {

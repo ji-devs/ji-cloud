@@ -297,10 +297,8 @@ pub struct ImageGenerationSettingsResponse {
     pub recent_cost_micro_usd: i64,
 }
 
-/// Highest limit a day that admins can set for "Generate with AI", of times and of dollars
-pub const MAX_IMAGE_GENERATION_LIMIT: u32 = 10_000;
-
-/// Request to change the settings of "Generate with AI". What is left out stays as it is.
+/// Request to change the settings of "Generate with AI". What is left out stays as it is. Its limits
+/// are changed with the others, in [`limits`](super::limits).
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -309,17 +307,4 @@ pub struct UpdateImageGenerationSettingsRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub model: Option<ImageGenerationModel>,
-    /// How often one user can generate in 24 hours, up to [`MAX_IMAGE_GENERATION_LIMIT`]. `null` for no limit.
-    #[serde(
-        default,
-        deserialize_with = "super::deserialize_optional_field",
-        skip_serializing_if = "Option::is_none"
-    )]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub max_per_day: Option<Option<u32>>,
-    /// What everybody's pictures together may cost in 24 hours, in dollars, up to
-    /// [`MAX_IMAGE_GENERATION_LIMIT`]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub max_total_dollars: Option<u32>,
 }

@@ -25,13 +25,13 @@ use crate::{
     token::auth_cookie_domain,
 };
 
-fn cookie(settings: &RuntimeSettings, token: String) -> Cookie<'static> {
+fn cookie(settings: &RuntimeSettings, token: String, longest: chrono::Duration) -> Cookie<'static> {
     let target = settings.remote_target();
     let mut builder = CookieBuilder::new(student_cookie_name(target), token)
         .http_only(true)
         .secure(!settings.is_local())
         .same_site(SameSite::Lax)
-        .max_age(time::Duration::seconds(db::student::LONGEST.num_seconds()))
+        .max_age(time::Duration::seconds(longest.num_seconds()))
         .path("/");
     if let Some(domain) = auth_cookie_domain(target) {
         builder = builder.domain(domain);
@@ -64,8 +64,9 @@ async fn signed_in(
         .await?
         .ok_or(Error::Wrong)?;
     let me = db::student::me(db, id).await?.ok_or(Error::Wrong)?;
+    let longest = db::student::longest_time(&db::limits::all(db).await?);
     Ok(HttpResponse::Created()
-        .cookie(cookie(settings, token))
+        .cookie(cookie(settings, token, longest))
         .json(me))
 }
 
@@ -121,7 +122,7 @@ async fn sign_out(
     if let Some(cookie) = req.cookie(student_cookie_name(settings.remote_target())) {
         db::student::sign_out(&db, cookie.value()).await?;
     }
-    let mut gone = cookie(&settings, String::new());
+    let mut gone = cookie(&settings, String::new(), chrono::Duration::zero());
     gone.make_removal();
     Ok(HttpResponse::NoContent().cookie(gone).finish())
 }

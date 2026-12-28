@@ -6,10 +6,10 @@ import { For, Show, untrack } from "solid-js";
 import type { DigSiteLandscape } from "../../../../../../contract/index";
 import type { SidebarState } from "../../../../../groups/design/edit/kind/base/sidebar/state";
 import { ModuleSidebarBody } from "../../../../../shell/edit/components/module-sidebar-body";
+import { TextField } from "../../../../../shell/edit/components/text-field";
 import { scenePreviewUrl } from "../../../common/models";
 import { changePeriod, hasPeriod, type Base } from "../state";
 import styles from "./steps.module.css";
-import { TextField } from "./text-field";
 
 const STR_NAME = "Time period";
 const STR_NAME_HINT = "The Middle Ages";

@@ -4,6 +4,7 @@ use http::StatusCode;
 use reqwest::{Client, Method, RequestBuilder};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use shared::domain::limits::LimitName;
 use sqlx::{
     postgres::{PgConnectOptions, PgPoolOptions},
     PgPool,
@@ -12,6 +13,7 @@ use sqlx::{
 use crate::{
     fixture::Fixture,
     helpers::{initialize_server_and_get_db, LoginExt},
+    limits::set,
 };
 
 const USER: &str = "1f241e1b-b537-493f-a230-075cb16315be";
@@ -430,6 +432,12 @@ async fn an_app_makes_a_jig(
     let jig = agent.ok(Method::POST, &modules, second).await;
     assert_eq!(kinds(&jig), ["Cover", "HtmlPackage", "Video"]);
 
+    // The most is what admins say it is now
+    set(&api.db, LimitName::AppActivities, 3).await?;
+    let (_, said) = agent.refused(Method::POST, &modules, video.clone()).await;
+    assert!(said.contains("at most 3 activities"), "{said}");
+    set(&api.db, LimitName::AppActivities, 4).await?;
+
     // Changes name the version that they started from
     let (html_id, version) = module(&jig, 1);
     let path = format!("{modules}/{html_id}");
@@ -810,6 +818,10 @@ async fn an_app_uploads_sound_files(
         put("audio", &ticket, "ID3").await.0,
         StatusCode::TOO_MANY_REQUESTS
     );
+    assert!(said.contains("200 sound files"), "{said}");
+    set(&api.db, LimitName::AppSoundsPerDay, 201).await?;
+    ticket_for("audio").await;
+    set(&api.db, LimitName::AppSoundsPerDay, 200).await?;
     // The next day
     sqlx::query("update agent_audio set created_at = now() - interval '25 hours'")
         .execute(&api.db)

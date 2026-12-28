@@ -5,6 +5,7 @@ import * as analytics from "../../../../../lib/analytics";
 import { api } from "../../../../../lib/api";
 import { initUser, setUser } from "../../../../../lib/auth";
 import { resetPortingDefects } from "../../../../../lib/crash";
+import { setLimits } from "../../../../../lib/limits";
 import { byText, get, unmountAll } from "../../../../../ui/overlay/testing";
 import { toastOnErr } from "../../../../../ui/toasts/toasts";
 import { navigateToPublish } from "../actions";
@@ -31,7 +32,10 @@ beforeAll(async () => {
   stubServer();
   await initUser({ client: api });
 });
-beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => undefined));
+beforeEach(() => {
+  setLimits({});
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
 afterEach(async () => {
   unmountAll();
   await settle();
@@ -127,7 +131,7 @@ describe("publishing", () => {
     await choose("age", "Ages 5-6");
     await click(submit());
     expect(server.sent.slice(3)).toEqual([PROFILE]);
-    expect(byText("Wanting to create more than 3 JIGs? Upgrade to Pro to publish unlimited JIGs.")).toBeTruthy();
+    expect(byText("Wanting to publish more JIGs? Upgrade to Pro to publish unlimited JIGs.")).toBeTruthy();
     expect(has('[data-component="EditPublish"]')).toBe(true);
   });
 
@@ -143,7 +147,7 @@ describe("publishing", () => {
     await choose("age", "Ages 5-6");
     await click(submit());
     expect(server.sent.slice(3)).toEqual([PROFILE, PATCH, PUBLISH]);
-    expect(byText("Wanting to create more than 3 JIGs? Upgrade to Pro to publish unlimited JIGs.")).toBeTruthy();
+    expect(byText("Wanting to publish more JIGs? Upgrade to Pro to publish unlimited JIGs.")).toBeTruthy();
     expect(has('[data-component="EditPublish"]')).toBe(true);
   });
 

@@ -94,6 +94,9 @@ pub mod account;
 pub mod class;
 pub mod tracing_alphabet;
 
+/// Say It endpoints.
+pub mod say_it;
+
 /// Word Puzzles suggestion endpoints.
 pub mod word_puzzles;
 
@@ -108,6 +111,9 @@ pub mod agent;
 
 /// What admins hide from everybody else.
 pub mod visibility;
+
+/// How much, how large and how often: the limits that admins set.
+pub mod limits;
 
 /// AI Creator and Assess & Review (question bank) endpoints.
 pub mod ai_creator;

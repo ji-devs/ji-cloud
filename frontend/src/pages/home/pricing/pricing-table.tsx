@@ -141,7 +141,7 @@ function CellContent(props: { cell: Cell; table: PricingTableProps }): JSX.Eleme
   if (cell === "dash") return <FaIcon icon="fa-solid fa-dash" />;
   if ("text" in cell) {
     return (
-      <For each={cell.text.split("\n")}>
+      <For each={(typeof cell.text === "string" ? cell.text : cell.text()).split("\n")}>
         {(line, at) => (
           <>
             <Show when={at() > 0}>

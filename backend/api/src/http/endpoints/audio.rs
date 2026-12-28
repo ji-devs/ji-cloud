@@ -45,7 +45,7 @@ pub mod user {
         _claims: TokenUser,
         payload: Payload,
     ) -> Result<HttpResponse, error::Upload> {
-        let file = super::super::read_limited_payload(payload, FileKind::AudioMp3).await?;
+        let file = super::super::read_limited_payload(&**db, payload, FileKind::AudioMp3).await?;
         let id = db::audio::user::create(db.as_ref()).await?;
 
         let mut txn = db.begin().await?;
@@ -78,7 +78,8 @@ pub mod user {
             return Err(error::Upload::ResourceNotFound);
         }
 
-        let file = super::super::read_limited_payload(payload, FileKind::AudioMp3).await?;
+        let file =
+            super::super::read_limited_payload(&mut *txn, payload, FileKind::AudioMp3).await?;
 
         upload_service::process_user_audio_bytes(&mut txn, &s3, id.0, file).await?;
 

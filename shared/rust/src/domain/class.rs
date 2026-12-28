@@ -30,8 +30,6 @@ wrap_uuid! {
 pub const MAX_CLASS_NAME_CHARS: usize = 70;
 /// Longest student name, in characters
 pub const MAX_STUDENT_NAME_CHARS: usize = 60;
-/// Most students in one class. Far below the 9,000 passwords a class can hand out.
-pub const MAX_CLASS_STUDENTS: usize = 200;
 /// How many student characters (monsters) there are
 pub const STUDENT_CHARACTERS: i16 = 5;
 
@@ -105,8 +103,8 @@ pub enum ClassValidationError {
     ClassName,
     /// A student name is empty or too long
     StudentName,
-    /// More students than a class can hold
-    TooManyStudents,
+    /// More students than a class can hold, which is this many
+    TooManyStudents(u32),
     /// No modules, a repeated module, or one students can't use
     Modules,
     /// The instructions are too long
@@ -126,7 +124,7 @@ impl fmt::Display for ClassValidationError {
                     "A student name needs 1 to {MAX_STUDENT_NAME_CHARS} characters"
                 )
             }
-            Self::TooManyStudents => write!(f, "A class can hold {MAX_CLASS_STUDENTS} students"),
+            Self::TooManyStudents(most) => write!(f, "A class can hold {most} students"),
             Self::Instructions => {
                 write!(
                     f,

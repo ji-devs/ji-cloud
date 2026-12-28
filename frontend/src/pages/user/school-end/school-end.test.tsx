@@ -1,5 +1,6 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setLimits } from "../../../lib/limits";
 import { byText, click, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { hasCrashed, makeProfile, makeSummary, requests, SCHOOL, settle, signIn, stubApi, uuid, type Answers } from "../testing";
 import { SchoolEndPage } from "./school-end";
@@ -16,6 +17,7 @@ let sent: ReturnType<typeof stubApi>;
 
 beforeEach(async () => {
   stubBrowser();
+  setLimits({});
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:logo");
   mocks.upload.mockReset();

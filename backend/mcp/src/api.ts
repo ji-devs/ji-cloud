@@ -5,6 +5,7 @@ import {
   type CategoryId,
   type EndpointKey,
   type FetchError,
+  type LimitsResponse,
   type MetadataResponse,
   type PathParams,
   type Req,
@@ -80,6 +81,15 @@ function kept<Value>(read: () => Promise<{ readonly ok: true; readonly value: Va
     last = { value: result.value, until: Date.now() + KEPT_MS };
     return result.value;
   };
+}
+
+/**
+ * The limits that admins set, as they are now. An app keeps the descriptions of the tools for a long time, so a number
+ * belongs in an answer or an error instead. Empty where the API can't say, as one from before it had them.
+ */
+export async function getLimits(): Promise<LimitsResponse["limits"]> {
+  const { result } = await client(undefined).noAuthStatus("limits.Get", {});
+  return result.ok ? result.value.limits : {};
 }
 
 /** Ages, affiliations and types of resources by name. */

@@ -21,6 +21,7 @@ import {
   YEAR_MS,
 } from "./asset";
 import { newBody } from "./module-body/index";
+import { setLimits } from "./limits";
 import { goToUrl } from "./routes";
 import { refresh } from "./user";
 
@@ -120,6 +121,7 @@ describe("creating", () => {
 
   beforeEach(() => {
     signedIn.user = user({});
+    setLimits({});
     vi.mocked(refresh).mockClear();
     vi.mocked(api.withAuth).mockReset().mockResolvedValue(created as never);
     vi.mocked(api.withAuthStatus).mockReset().mockResolvedValue({ result: created, status: 201 } as never);
@@ -127,14 +129,15 @@ describe("creating", () => {
   afterEach(() => goToUrl("/"));
 
   it.each([
-    ["createJig", createJig, { total_jig_count: 3 }, "Wanting to create more than 3 JIGs? Upgrade to Pro to create UNLIMITED JIGs."],
+    ["createJig", createJig, { total_jig_count: 3 }, "Wanting to create more JIGs? Upgrade to Pro to create UNLIMITED JIGs."],
     ["createResource", createResource, { resource_count: 3 }, "Looking to add your own resources? Upgrade now for UNLIMITED access to Jigzi Studio."],
     ["createPlaylist", createPlaylist, { playlist_count: 0 }, "Looking to create a playlist? Upgrade now for UNLIMITED access to Jigzi Studio."],
     ["createCourse", createCourse, { course_count: 3 }, "Looking to create a course? Upgrade now for UNLIMITED access to Jigzi Studio."],
-  ])("%s: more than the free plan has asks for an upgrade instead", (_name, create, counts, message) => {
+  ])("%s: more than the free plan has asks for an upgrade instead", async (_name, create, counts, message) => {
     signedIn.user = user({ ...plan("Free"), ...counts });
     const dialogLimit = vi.fn<(message: string) => void>();
     create(dialogLimit);
+    await settle();
     expect(dialogLimit.mock.calls.map(([text]) => text.replace(/\s+/g, " ").trim())).toEqual([message]);
     expect(api.withAuth).not.toHaveBeenCalled();
     expect(api.withAuthStatus).not.toHaveBeenCalled();
@@ -164,7 +167,7 @@ describe("creating", () => {
     const dialogLimit = vi.fn();
     createJig(dialogLimit);
     await settle();
-    expect(dialogLimit.mock.calls).toEqual([["Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs."]]);
+    expect(dialogLimit).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Wanting to create more JIGs?"));
     expect(window.location.pathname).toBe("/");
   });
 

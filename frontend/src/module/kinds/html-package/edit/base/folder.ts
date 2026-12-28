@@ -3,9 +3,6 @@
 // Consumers: ./upload.ts, ./folder-button.tsx. Cases: folder.test.ts.
 import type { HtmlPackageFile } from "../../../../../contract/index";
 
-/** Most files in one package (MAX_FILES of shared/rust/src/domain/html_package.rs). */
-export const MAX_FILES = 500;
-
 export interface Folder {
   readonly name: string;
   readonly files: readonly FolderFile[];

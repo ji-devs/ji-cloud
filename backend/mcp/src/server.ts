@@ -2,7 +2,7 @@
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import type { AgentImage, AgentJig, AgentModule, AgentSourceResponse, Body, HtmlPackageResponse, JigId, ModuleId, TextDirection } from "../../../frontend/src/contract/index";
-import { createApi, type Api } from "./api";
+import { createApi, getLimits, type Api } from "./api";
 import { ACTIVITY_TYPE_NAMES, ACTIVITY_TYPES, activityTypeOf, typeOfKind } from "./content/index";
 import { parseTheme } from "./content/kind";
 import type { JigAround } from "./content/links";
@@ -46,6 +46,8 @@ const TEXT_FILES = {
   name: z.string().min(1).max(100),
   files: z.array(z.object({ path: z.string().describe('Such as "index.html" or "js/game.js"'), text: z.string() })).min(1).max(100),
 };
+
+const atMost = (mb: number | undefined): string => (mb === undefined ? "" : `, at most ${mb} MB`);
 
 const links = ({ editUrl, publishUrl, previewUrl }: AgentJig) => ({ editUrl, publishUrl, previewUrl });
 
@@ -428,10 +430,11 @@ export function createMcpServer(agentToken: string): McpServer {
     },
     (request) =>
       answer("start_image_upload", async () => {
+        const { pictureMb } = await getLimits();
         const { uploadUrl } = await api.call("agent.StartImageUpload", {}, request);
         return text({
           uploadUrl,
-          next: `Send the picture (PNG, JPG or GIF, at most 30 MB) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @picture.png "<uploadUrl>". The answer has "image", with its id, lib and kind: in activities it is called "<lib>/<id>.<kind>", such as User/….png.`,
+          next: `Send the picture (PNG, JPG or GIF${atMost(pictureMb)}) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @picture.png "<uploadUrl>". The answer has "image", with its id, lib and kind: in activities it is called "<lib>/<id>.<kind>", such as User/….png.`,
         });
       }),
   );
@@ -468,10 +471,11 @@ export function createMcpServer(agentToken: string): McpServer {
     },
     () =>
       answer("start_audio_upload", async () => {
+        const { soundMb } = await getLimits();
         const { uploadUrl } = await api.call("agent.StartAudioUpload", {});
         return text({
           uploadUrl,
-          next: `Send each MP3 file (at most 30 MB) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @voice.mp3 "<uploadUrl>". The answer has "recording", such as User/….mp3, to use in activities, and "url", where it can be heard.`,
+          next: `Send each file (MP3${atMost(soundMb)}) with one PUT request within an hour, such as: curl --fail-with-body -X PUT --data-binary @voice.mp3 "<uploadUrl>". The answer has "recording", such as User/….mp3, to use in activities, and "url", where it can be heard.`,
         });
       }),
   );
@@ -483,7 +487,7 @@ export function createMcpServer(agentToken: string): McpServer {
     {
       title: "Upload a Custom Activity",
       description: 'Gives an address to send the zip of a Custom Activity to, with one PUT request within an hour. Read get_guide("custom-activity") first, and upload only once it works on your own computer.',
-      inputSchema: z.object({ name: z.string().min(1).max(100), zipSize: z.int().min(1).describe("The exact size of the zip in bytes. At most 50 MB") }),
+      inputSchema: z.object({ name: z.string().min(1).max(100), zipSize: z.int().min(1).describe('The exact size of the zip in bytes. get_guide("custom-activity") says how large it can be') }),
       annotations: ADDS,
     },
     ({ name, zipSize }) =>
@@ -562,7 +566,7 @@ export function createMcpServer(agentToken: string): McpServer {
       title: "Upload the source of a Custom Activity",
       description:
         "Gives an address to send the zip of the source to: all that you made the activity from, for whoever changes it later. Do this after the activity is in the JIG, and again after each new version of it. Students never get it. It replaces the source from before once it passes its check.",
-      inputSchema: z.object({ jigId, activityId, name: z.string().min(1).max(100), zipSize: z.int().min(1).describe("The exact size of the zip in bytes. At most 50 MB") }),
+      inputSchema: z.object({ jigId, activityId, name: z.string().min(1).max(100), zipSize: z.int().min(1).describe('The exact size of the zip in bytes. get_guide("custom-activity") says how large it can be') }),
       annotations: CHANGES,
     },
     ({ jigId, activityId, name, zipSize }) =>

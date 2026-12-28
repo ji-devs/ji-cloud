@@ -26,6 +26,7 @@ use shared::domain::{
         HtmlPackageCreateRequest, HtmlPackageFile, HtmlPackageId, HtmlPackageStatus as Status,
     },
     jig::JigId,
+    limits::LimitName,
     module::StableModuleId,
     user::UserId,
 };
@@ -38,6 +39,7 @@ use std::{collections::BTreeMap, sync::Mutex, time::Duration};
 use crate::{
     fixture::Fixture,
     helpers::{initialize_server_and_get_db, LoginExt},
+    limits::set,
 };
 
 const USER: &str = "1f241e1b-b537-493f-a230-075cb16315be";
@@ -514,29 +516,23 @@ async fn bad_lists_and_too_many_uploads_are_refused(
         |is_admin| service::create(&pool, &store, user(), is_admin, None, request("index.html"));
 
     // The number has no limit until an admin sets one
-    let mut limits = db::limits(&pool).await?;
-    assert_eq!(limits.max_uploads, None);
     for _ in 0..31 {
         assert!(upload(false).await.is_ok());
     }
-    limits.max_uploads = Some(32);
-    db::save_limits(&pool, &limits).await?;
+    set(&pool, LimitName::PackageUploadsPerDay, 32).await?;
     let made = upload(false).await.unwrap();
     let refused = upload(false).await;
     assert!(matches!(refused, Err(Error::TooManyRequests(why)) if why.contains("Too many")));
     assert!(upload(true).await.is_ok());
 
     // What the checks cost has one too, for a person and for everybody
-    limits.max_uploads = None;
-    db::save_limits(&pool, &limits).await?;
+    set(&pool, LimitName::PackageUploadsPerDay, None).await?;
     db::add_cost(&pool, made.id, 5_000_000).await?;
     let refused = upload(false).await;
     assert!(matches!(refused, Err(Error::TooManyRequests(why)) if why.contains("your uploads")));
-    limits.max_user_dollars = 6;
-    db::save_limits(&pool, &limits).await?;
+    set(&pool, LimitName::PackageUserDollarsPerDay, 6).await?;
     assert!(upload(false).await.is_ok());
-    limits.max_total_dollars = 5;
-    db::save_limits(&pool, &limits).await?;
+    set(&pool, LimitName::PackageTotalDollarsPerDay, 5).await?;
     let refused = upload(false).await;
     assert!(matches!(refused, Err(Error::TooManyRequests(why)) if why.contains("everybody")));
     Ok(())
@@ -551,9 +547,7 @@ async fn checks_that_wait_count_for_the_budget(
     let (_app, pool) =
         initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
     let store = MemoryStore::default();
-    let mut limits = db::limits(&pool).await?;
-    limits.max_user_dollars = 1;
-    db::save_limits(&pool, &limits).await?;
+    set(&pool, LimitName::PackageUserDollarsPerDay, 1).await?;
     let request = HtmlPackageCreateRequest {
         name: "x".to_owned(),
         files: vec![HtmlPackageFile {
@@ -654,12 +648,9 @@ async fn routes(pool_opts: PgPoolOptions, conn_opts: PgConnectOptions) -> anyhow
     let body: Value = client.get(&limits).login().send().await?.json().await?;
     let standard = json!({ "maxUploads": null, "maxUserDollars": 5, "maxTotalDollars": 50 });
     assert_eq!(body["limits"], standard);
-    let put = |body: Value| client.put(&limits).login().json(&body).send();
-    let changed = json!({ "maxUploads": 40, "maxUserDollars": 0, "maxTotalDollars": 10_000 });
-    let body: Value = put(changed.clone()).await?.json().await?;
-    assert_eq!(body["limits"], changed);
-    let too_high = json!({ "maxUploads": null, "maxUserDollars": 5, "maxTotalDollars": 10_001 });
-    assert_eq!(put(too_high).await?.status(), StatusCode::BAD_REQUEST);
+    set(&pool, LimitName::PackageUploadsPerDay, 40).await?;
+    let body: Value = client.get(&limits).login().send().await?.json().await?;
+    assert_eq!(body["limits"]["maxUploads"], 40);
 
     handle.stop(true).await;
     Ok(())
@@ -759,6 +750,16 @@ async fn a_bad_zip_is_rejected_without_the_ai(
         let refused = service::create(&pool, &store, user(), false, None, zip_request(size)).await;
         assert!(matches!(refused, Err(Error::BadRequest(_))));
     }
+
+    // An admin allows less while a zip waits for its check
+    let id = upload_zip(&pool, &store, MAZE).await;
+    set(&pool, LimitName::PackageFiles, 1).await?;
+    run(&pool, &store, &FakeBrowser(None), &models, id)
+        .await
+        .unwrap();
+    let found = package(&pool, id).await;
+    assert_eq!(found.status, Status::Rejected);
+    assert!(found.report.reasons[0].contains("The most is 1."));
     Ok(())
 }
 

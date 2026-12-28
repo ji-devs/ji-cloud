@@ -4,19 +4,17 @@
 // Consumers: lib/asset (create), the galleries, the player, image and theme pickers, share, print, circles, codes.
 // Cases: paywall.test.ts.
 import type { AssetType, PlanTier } from "../contract/index";
+import { askLimit } from "./limits";
 import { getPlanTier } from "./user";
-
-/** shared/rust/src/domain/jig.rs:33. */
-export const FREE_BASIC_JIG_LIMIT = 3;
 
 const isPaid = (tier: PlanTier): boolean => tier === "Pro" || tier === "Basic";
 
-export function canCreateJig(totalExisting: number): boolean {
-  return getPlanTier() === "Pro" || totalExisting < FREE_BASIC_JIG_LIMIT;
+export async function canCreateJig(totalExisting: number): Promise<boolean> {
+  return getPlanTier() === "Pro" || totalExisting < (await askLimit("jigsWithoutPro"));
 }
 
 /** Legacy behavior: the published count has the same limit as the created one (checks.rs:10-12, PB-Q-user-account-53). */
-export function canPublishJig(publishedCount: number): boolean {
+export function canPublishJig(publishedCount: number): Promise<boolean> {
   return canCreateJig(publishedCount);
 }
 
@@ -24,9 +22,9 @@ export function canCreatePlaylist(): boolean {
   return isPaid(getPlanTier());
 }
 
-export function canCreateResource(totalExisting: number): boolean {
+export async function canCreateResource(totalExisting: number): Promise<boolean> {
   const tier = getPlanTier();
-  return tier === "Pro" || (tier === "Basic" && totalExisting < 3);
+  return tier === "Pro" || (tier === "Basic" && totalExisting < (await askLimit("resourcesOnBasic")));
 }
 
 export function canPlayJig(isPremium: boolean): boolean {

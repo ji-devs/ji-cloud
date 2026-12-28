@@ -9,15 +9,12 @@ use std::{collections::BTreeSet, sync::LazyLock};
 
 use regex::bytes::Regex;
 use shared::{
-    domain::{
-        html_package::{HtmlPackageFile, MAX_FILES},
-        image::ImageFileKind,
-    },
+    domain::{html_package::HtmlPackageFile, image::ImageFileKind},
     media::{media_key, FileKind, MediaLibrary, PngImageFile},
 };
 use uuid::Uuid;
 
-use super::rules;
+use super::rules::{self, Room};
 use crate::db::html_package::PackageKind;
 
 /// The folder that the pictures are in
@@ -117,21 +114,22 @@ pub fn not_found(pictures: &[Picture]) -> Vec<String> {
 }
 
 /// Why so many can't be put in.
-pub fn too_many(pictures: usize) -> String {
-    format!("The code names {pictures} pictures from Jigzi. With them, the folder has more than {MAX_FILES} files, which is the most.")
+pub fn too_many(pictures: usize, most: usize) -> String {
+    format!("The code names {pictures} pictures from Jigzi. With them, the folder has more than {most} files, which is the most.")
 }
 
 /// The list of files with these pictures, or why it is too much.
 pub fn with_pictures(
     files: &[HtmlPackageFile],
     pictures: &[(Picture, u64)],
+    room: &Room,
 ) -> Result<Vec<HtmlPackageFile>, Vec<String>> {
     let mut all = files.to_vec();
     all.extend(pictures.iter().map(|(picture, size)| HtmlPackageFile {
         path: picture.path(),
         size: *size,
     }));
-    let problems = rules::check_list(&all, PackageKind::Activity);
+    let problems = rules::check_list(&all, PackageKind::Activity, room);
     if problems.is_empty() {
         Ok(all)
     } else {

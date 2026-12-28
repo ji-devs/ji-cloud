@@ -31,12 +31,6 @@ wrap_uuid! {
 pub const MAX_CHAT_MESSAGES: usize = 40;
 /// Most characters in one chat message
 pub const MAX_CHAT_MESSAGE_CHARS: usize = 2_000;
-/// Most sources in one brief
-pub const MAX_SOURCES: usize = 5;
-/// Largest uploaded file, in bytes
-pub const MAX_SOURCE_BYTES: usize = 5 * 1024 * 1024;
-/// Largest total of PDF bytes in one brief
-pub const MAX_BRIEF_PDF_BYTES: usize = 10 * 1024 * 1024;
 
 make_path_parts!(ChatPath => "/v1/ai-creator/chat");
 

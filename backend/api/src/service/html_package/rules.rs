@@ -7,11 +7,11 @@ use std::{collections::HashSet, sync::LazyLock};
 
 use regex::Regex;
 use shared::domain::html_package::{
-    file_type, FileClass, HtmlPackageFile, ENTRY_FILE, MAX_FILES, MAX_FILE_BYTES,
-    MAX_PACKAGE_BYTES, MAX_PATH_BYTES, MAX_TEXT_BYTES,
+    file_type, FileClass, HtmlPackageFile, ENTRY_FILE, MAX_PATH_BYTES,
 };
+use shared::domain::limits::LimitName;
 
-use crate::db::html_package::PackageKind;
+use crate::db::{html_package::PackageKind, limits::Limits};
 
 /// Most problems told at once
 const MAX_PROBLEMS: usize = 5;
@@ -24,6 +24,61 @@ fn contains(bytes: &[u8], word: &[u8]) -> bool {
 }
 
 const MB: u64 = 1024 * 1024;
+
+/// How much a package can hold, which admins set.
+#[derive(Clone, Copy, Debug)]
+pub struct Room {
+    /// Most files
+    pub files: usize,
+    /// Largest file
+    pub file_mb: u64,
+    /// All files together
+    pub package_mb: u64,
+    /// The code and text in it
+    pub text_mb: u64,
+}
+
+impl Room {
+    /// The most bytes in one file
+    pub const fn file_bytes(&self) -> u64 {
+        self.file_mb * MB
+    }
+
+    /// The most bytes in all files together
+    pub const fn package_bytes(&self) -> u64 {
+        self.package_mb * MB
+    }
+
+    const fn text_bytes(&self) -> u64 {
+        self.text_mb * MB
+    }
+
+    fn too_much_text(&self) -> String {
+        format!(
+            "There is too much code and text to check. The most is {} MB.",
+            self.text_mb
+        )
+    }
+}
+
+/// By the limits that nobody changed
+impl Default for Room {
+    fn default() -> Self {
+        Self::from(&Limits::default())
+    }
+}
+
+impl From<&Limits> for Room {
+    fn from(limits: &Limits) -> Self {
+        let mb = |name| u64::from(limits.most(name));
+        Self {
+            files: limits.count(LimitName::PackageFiles),
+            file_mb: mb(LimitName::PackageFileMb),
+            package_mb: mb(LimitName::PackageMb),
+            text_mb: mb(LimitName::PackageTextMb),
+        }
+    }
+}
 
 /// A source can have files such as `.gitignore`, which no activity has a use for.
 fn is_safe_path(path: &str, kind: PackageKind) -> bool {
@@ -96,12 +151,13 @@ pub fn is_text(path: &str) -> bool {
 }
 
 /// What the list of files already shows.
-pub fn check_list(files: &[HtmlPackageFile], kind: PackageKind) -> Vec<String> {
+pub fn check_list(files: &[HtmlPackageFile], kind: PackageKind, room: &Room) -> Vec<String> {
     let mut problems = Vec::new();
-    if files.len() > MAX_FILES {
+    if files.len() > room.files {
         return vec![format!(
-            "The folder has {} files. The most is {MAX_FILES}.",
-            files.len()
+            "The folder has {} files. The most is {}.",
+            files.len(),
+            room.files
         )];
     }
     if files.is_empty() {
@@ -132,31 +188,24 @@ pub fn check_list(files: &[HtmlPackageFile], kind: PackageKind) -> Vec<String> {
             Some((_, FileClass::Text)) => text += size,
             Some(_) => {}
         }
-        if *size > MAX_FILE_BYTES {
+        if *size > room.file_bytes() {
             problems.push(format!(
                 "“{path}” is too large. The most for one file is {} MB.",
-                MAX_FILE_BYTES / MB
+                room.file_mb
             ));
         }
     }
-    if files.iter().map(|file| file.size).sum::<u64>() > MAX_PACKAGE_BYTES {
+    if files.iter().map(|file| file.size).sum::<u64>() > room.package_bytes() {
         problems.push(format!(
             "The folder is too large. The most is {} MB.",
-            MAX_PACKAGE_BYTES / MB
+            room.package_mb
         ));
     }
-    if text > MAX_TEXT_BYTES {
-        problems.push(too_much_text());
+    if text > room.text_bytes() {
+        problems.push(room.too_much_text());
     }
     problems.truncate(MAX_PROBLEMS);
     problems
-}
-
-fn too_much_text() -> String {
-    format!(
-        "There is too much code and text to check. The most is {} MB.",
-        MAX_TEXT_BYTES / MB
-    )
 }
 
 /// A page's own tags that would load from the internet. The browser stops them too, but then the
@@ -264,7 +313,7 @@ const REFUSED_STARTS: &[&[u8]] = &[
 
 /// What the files of a source show, or else their contents. Anything can be in it that can be read,
 /// looked at, or is of a type that an activity can have too.
-pub fn check_source(files: Vec<(String, Vec<u8>)>) -> Result<Contents, Vec<String>> {
+pub fn check_source(files: Vec<(String, Vec<u8>)>, room: &Room) -> Result<Contents, Vec<String>> {
     let mut problems = Vec::new();
     let mut contents = Contents::default();
     for (path, bytes) in files {
@@ -303,8 +352,8 @@ pub fn check_source(files: Vec<(String, Vec<u8>)>) -> Result<Contents, Vec<Strin
         }
     }
     let text: usize = contents.texts.iter().map(|(_, text)| text.len()).sum();
-    if text as u64 > MAX_TEXT_BYTES {
-        problems.push(too_much_text());
+    if text as u64 > room.text_bytes() {
+        problems.push(room.too_much_text());
     }
     problems.truncate(MAX_PROBLEMS);
     if problems.is_empty() {
@@ -326,7 +375,7 @@ pub struct Contents {
 }
 
 /// What the files themselves show, or else their contents.
-pub fn check_contents(files: Vec<(String, Vec<u8>)>) -> Result<Contents, Vec<String>> {
+pub fn check_contents(files: Vec<(String, Vec<u8>)>, room: &Room) -> Result<Contents, Vec<String>> {
     let mut problems = Vec::new();
     let mut contents = Contents::default();
     for (path, bytes) in files {
@@ -360,8 +409,8 @@ pub fn check_contents(files: Vec<(String, Vec<u8>)>) -> Result<Contents, Vec<Str
         }
     }
     let text: usize = contents.texts.iter().map(|(_, text)| text.len()).sum();
-    if text as u64 > MAX_TEXT_BYTES {
-        problems.push(too_much_text());
+    if text as u64 > room.text_bytes() {
+        problems.push(room.too_much_text());
     }
     problems.truncate(MAX_PROBLEMS);
     if problems.is_empty() {
@@ -404,7 +453,8 @@ mod tests {
     fn lists() {
         assert!(check_list(
             &list(&["index.html", "js/main.js", "תמונה 1.png"]),
-            PackageKind::Activity
+            PackageKind::Activity,
+            &Room::default()
         )
         .is_empty());
         for (paths, said) in [
@@ -417,7 +467,7 @@ mod tests {
             (&["index.html", "a.js", "a.js"], "twice"),
             (&["index.html", "film.mp4"], "isn't allowed"),
         ] {
-            let problems = check_list(&list(paths), PackageKind::Activity);
+            let problems = check_list(&list(paths), PackageKind::Activity, &Room::default());
             assert_eq!(problems.len(), 1, "{paths:?}: {problems:?}");
             assert!(problems[0].contains(said), "{problems:?}");
         }
@@ -435,21 +485,26 @@ mod tests {
             "f.wasm",
             "code.js",
         ]);
-        files[1].size = MAX_FILE_BYTES;
-        assert!(check_list(&files, PackageKind::Activity).is_empty());
+        let room = Room::default();
+        files[1].size = room.file_bytes();
+        assert!(check_list(&files, PackageKind::Activity, &room).is_empty());
         files[1].size += 1;
-        assert!(check_list(&files, PackageKind::Activity)[0].contains("one file"));
+        assert!(check_list(&files, PackageKind::Activity, &room)[0].contains("one file"));
         for file in &mut files[1..7] {
-            file.size = MAX_FILE_BYTES;
+            file.size = room.file_bytes();
         }
-        assert!(check_list(&files, PackageKind::Activity)[0].contains("too large"));
-        files[7].size = MAX_TEXT_BYTES;
-        assert!(check_list(&files, PackageKind::Activity)[1].contains("too much code"));
+        assert!(check_list(&files, PackageKind::Activity, &room)[0].contains("too large"));
+        files[7].size = room.text_bytes();
+        assert!(check_list(&files, PackageKind::Activity, &room)[1].contains("too much code"));
         assert!(check_list(
-            &list(&vec!["index.html"; MAX_FILES + 1]),
-            PackageKind::Activity
+            &list(&vec!["index.html"; room.files + 1]),
+            PackageKind::Activity,
+            &room
         )[0]
         .contains("501 files"));
+        // Admins can change all of it.
+        let room = Room { files: 7, ..room };
+        assert!(check_list(&files, PackageKind::Activity, &room)[0].contains("The most is 7."));
     }
 
     #[test]
@@ -461,7 +516,7 @@ mod tests {
             "src/a.tsx",
             ".env.example",
         ];
-        assert!(check_list(&list(&good), PackageKind::Source).is_empty());
+        assert!(check_list(&list(&good), PackageKind::Source, &Room::default()).is_empty());
         for (path, said) in [
             ("a/../b", "can't be used"),
             ("./a", "can't be used"),
@@ -472,17 +527,18 @@ mod tests {
             ("run.exe", "a program"),
             ("Guide.DOCX", "Save its text"),
         ] {
-            let problems = check_list(&list(&[path]), PackageKind::Source);
+            let problems = check_list(&list(&[path]), PackageKind::Source, &Room::default());
             assert_eq!(problems.len(), 1, "{path}");
             assert!(problems[0].contains(said), "{problems:?}");
         }
-        assert!(check_list(&[], PackageKind::Source)[0].contains("empty"));
+        assert!(check_list(&[], PackageKind::Source, &Room::default())[0].contains("empty"));
     }
 
     #[test]
     fn a_source_is_read_or_refused() {
-        let source =
-            |path: &str, bytes: &[u8]| check_source(vec![(path.to_owned(), bytes.to_vec())]);
+        let source = |path: &str, bytes: &[u8]| {
+            check_source(vec![(path.to_owned(), bytes.to_vec())], &Room::default())
+        };
         let rtc = b"import x from 'https://cdn.test/x.js'; new RTCPeerConnection()";
         assert_eq!(source("src/a.tsx", rtc).unwrap().texts.len(), 1);
         assert_eq!(source("a.png", b"read me").unwrap().texts.len(), 1);
@@ -506,7 +562,10 @@ mod tests {
     }
 
     fn contents(path: &str, text: &str) -> Result<Contents, Vec<String>> {
-        check_contents(vec![(path.to_owned(), text.as_bytes().to_vec())])
+        check_contents(
+            vec![(path.to_owned(), text.as_bytes().to_vec())],
+            &Room::default(),
+        )
     }
 
     #[test]
@@ -553,17 +612,20 @@ mod tests {
 
     #[test]
     fn files_are_sorted_by_what_can_be_done_with_them() {
-        let found = check_contents(vec![
-            ("index.html".to_owned(), b"<p>hi".to_vec()),
-            ("a.png".to_owned(), vec![0x89, 0xff]),
-            ("a.wasm".to_owned(), vec![0, 0x61, 0xff]),
-            ("hidden.bin".to_owned(), b"alert(1)".to_vec()),
-        ])
+        let found = check_contents(
+            vec![
+                ("index.html".to_owned(), b"<p>hi".to_vec()),
+                ("a.png".to_owned(), vec![0x89, 0xff]),
+                ("a.wasm".to_owned(), vec![0, 0x61, 0xff]),
+                ("hidden.bin".to_owned(), b"alert(1)".to_vec()),
+            ],
+            &Room::default(),
+        )
         .unwrap();
         let texts: Vec<_> = found.texts.iter().map(|(path, _)| path.as_str()).collect();
         assert_eq!(texts, ["index.html", "hidden.bin"]);
         assert_eq!(found.images, ["a.png"]);
         assert_eq!(found.unread, ["a.wasm"]);
-        assert!(check_contents(vec![("a.js".to_owned(), vec![0xff])]).is_err());
+        assert!(check_contents(vec![("a.js".to_owned(), vec![0xff])], &Room::default()).is_err());
     }
 }

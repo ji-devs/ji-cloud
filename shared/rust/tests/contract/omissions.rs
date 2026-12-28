@@ -170,7 +170,7 @@ fn feature_pairs() -> Vec<Pair> {
         pair::<shared::domain::admin::UpdateImageGenerationSettingsRequest>(
             "update-image-generation-settings-request",
             json!({}),
-            json!({"model": "Fast", "maxPerDay": 2, "maxTotalDollars": 3}),
+            json!({"model": "Fast"}),
         ),
         pair::<shared::domain::admin::UpdateSearchSettingsRequest>(
             "admin-update-search-settings-request",

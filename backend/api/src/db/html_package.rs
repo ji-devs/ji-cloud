@@ -9,6 +9,7 @@ use shared::domain::{
         AdminHtmlPackage, HtmlPackageFile, HtmlPackageId, HtmlPackageLimits,
         HtmlPackageLimitsResponse, HtmlPackagePromptVersion, HtmlPackageStatus,
     },
+    limits::LimitName,
     user::UserId,
 };
 use sqlx::{types::Json, PgConnection, PgPool};
@@ -155,17 +156,11 @@ from (
 
 /// What admins set as the limits of a day.
 pub async fn limits(db: &PgPool) -> sqlx::Result<HtmlPackageLimits> {
-    let row = sqlx::query!(
-        //language=SQL
-        r#"select max_uploads, max_user_dollars, max_total_dollars from html_package_limits where singleton"#
-    )
-    .fetch_one(db)
-    .await?;
-    // The table has no numbers below 0
+    let limits = crate::db::limits::all(db).await?;
     Ok(HtmlPackageLimits {
-        max_uploads: row.max_uploads.map(i32::unsigned_abs),
-        max_user_dollars: row.max_user_dollars.unsigned_abs(),
-        max_total_dollars: row.max_total_dollars.unsigned_abs(),
+        max_uploads: limits.get(LimitName::PackageUploadsPerDay),
+        max_user_dollars: limits.most(LimitName::PackageUserDollarsPerDay),
+        max_total_dollars: limits.most(LimitName::PackageTotalDollarsPerDay),
     })
 }
 
@@ -185,24 +180,6 @@ where updated_at > now() - interval '1 day'
         limits: limits(db).await?,
         recent_cost_micro_usd,
     })
-}
-
-/// Set the limits of a day, for every upload from now on.
-pub async fn save_limits(db: &PgPool, limits: &HtmlPackageLimits) -> sqlx::Result<()> {
-    sqlx::query!(
-        //language=SQL
-        r#"
-update html_package_limits
-set max_uploads = $1, max_user_dollars = $2, max_total_dollars = $3, updated_at = now()
-where singleton
-"#,
-        limits.max_uploads.map(u32::cast_signed),
-        limits.max_user_dollars.cast_signed(),
-        limits.max_total_dollars.cast_signed(),
-    )
-    .execute(db)
-    .await?;
-    Ok(())
 }
 
 /// The package. One whose check never came is failed first, so that it can be tried again.

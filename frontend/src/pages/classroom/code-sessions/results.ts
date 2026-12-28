@@ -32,6 +32,7 @@ const STR_HEARD = "Heard the recording ";
 const STR_YES = "Yes";
 const STR_NO = "No";
 const STR_EMPTY_SQUARES = "Empty squares dug ";
+const STR_SKIPPED = "Skipped: it couldn't be checked";
 const STR_NEVER_FINISHED = "—";
 const STR_UNKNOWN = "?";
 const STR_EMBED = "Embed";
@@ -168,6 +169,17 @@ export function sessionResults(module: ModuleResponse | undefined, session: JigP
     if (isOther("digSite")) return [];
     const { finds, empty_squares } = session.DigSite;
     return [...finds.map(findItem), { figures: [{ label: STR_EMPTY_SQUARES, value: String(empty_squares) }] }].map((item) => ({ items: [item] }));
+  }
+  if ("SayIt" in session) {
+    if (isOther("sayIt")) return [];
+    return session.SayIt.items.map((item) => ({
+      items: [
+        {
+          answer: { kind: "label", text: item.text },
+          figures: item.skipped ? [{ label: "", value: STR_SKIPPED }] : [best(item.best_score), { label: STR_TRIES, value: String(item.tries) }],
+        },
+      ],
+    }));
   }
   if (isOther("wordPuzzles")) return [];
   const { best_score, best_words_found, words_total, hints_used_on_best } = session.WordPuzzles;

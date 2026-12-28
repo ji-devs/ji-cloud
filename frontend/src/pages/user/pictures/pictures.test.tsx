@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { UserImageUse, UserImageUsesResponse } from "../../../contract/index";
+import { setLimits } from "../../../lib/limits";
 import { byText, click, mount, stubBrowser, unmountAll } from "../../../ui/overlay/testing";
 import { hasCrashed, makeProfile, requests, settle, signIn, stubApi, uuid, type Answers } from "../testing";
 import { PicturesPage } from "./pictures";
@@ -101,8 +102,10 @@ it("offers another try when the pictures can't be loaded", async () => {
 it("adds each picture under its name, and tells which file it couldn't add", async () => {
   mocks.upload.mockImplementation((_size: string, { name }: File) => Promise.resolve(name === "b.png" ? { ok: false, error: "Other" } : { ok: true, value: uuid(9) }));
   const large = new File(["x"], "d.png", { type: "image/png" });
-  Object.defineProperty(large, "size", { value: 40_000_000 });
+  Object.defineProperty(large, "size", { value: 21 * 1024 * 1024 });
+  setLimits({ pictureMb: 20 });
   await open();
+  expect(document.body.textContent).toContain("up to 20 MB each");
   await choose([new File(["x"], "a.png", { type: "image/png" }), new File(["x"], "b.png", { type: "image/png" }), new File(["x"], "c.pdf", { type: "application/pdf" }), large]);
   await settle();
   expect(mocks.upload.mock.calls.map(([size, file]) => [size, (file as File).name])).toEqual([
@@ -111,7 +114,7 @@ it("adds each picture under its name, and tells which file it couldn't add", asy
   ]);
   expect(mocks.toasts).toEqual([
     "error: We couldn’t add “c.pdf”. Check that it’s a JPG, PNG or GIF that opens on your computer, and try again.",
-    "error: “d.png” is too large. A picture can be up to 30 MB.",
+    "error: “d.png” is too large. A picture can have up to 20 MB.",
     "error: We couldn’t add “b.png”. Check that it’s a JPG, PNG or GIF that opens on your computer, and try again.",
     "success: Your picture is added.",
   ]);

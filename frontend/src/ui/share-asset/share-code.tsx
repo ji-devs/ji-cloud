@@ -27,9 +27,6 @@ const STR_SHOW_QR_CODE = "Show QR code";
 const STR_BACK = "Back";
 const STR_CLOSE = "×";
 
-/** shared/rust/src/config.rs:8 JIG_PLAYER_SESSION_VALID_DURATION_SECS. */
-const CODE_VALID_SECONDS = 60 * 60 * 24 * 365;
-
 const formatter = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "long", day: "numeric" });
 
 export function ShareCode(props: { state: ShareState }): JSX.Element {
@@ -87,11 +84,7 @@ function CreateCode(props: { state: ShareState }): JSX.Element {
 }
 
 function Code(props: { state: ShareState; code: number }): JSX.Element {
-  const validUntil = () => {
-    const date = new Date();
-    date.setSeconds(date.getSeconds() + CODE_VALID_SECONDS);
-    return formatter.format(date);
-  };
+  const validUntil = () => formatter.format(new Date(unwrapJi(props.state.codeExpiresAt.signal())));
   return (
     <>
       <div class={styles["fieldCode"]}>

@@ -84,39 +84,11 @@ it("keeps the text after a failed save", async () => {
 });
 
 const limits = (): HTMLElement => get('[data-testid="customActivities.limits"]', HTMLElement);
-const limitFields = (): HTMLInputElement[] => [...limits().querySelectorAll("input")];
-async function typeLimit(index: number, text: string): Promise<void> {
-  const field = limitFields()[index];
-  if (field === undefined) throw new Error("no such field");
-  field.value = text;
-  field.dispatchEvent(new Event("input", { bubbles: true }));
-  await settle();
-}
 
-it("sets a limit on uploads, and takes it away with an empty field", async () => {
+it("says what the checks cost, and links to the limits", async () => {
   await open();
-  expect(limitFields().map(({ value }) => value)).toEqual(["", "5", "50"]);
-  expect(limitFields()[0]?.placeholder).toBe("No limit");
-  expect(limits().textContent).toContain("Spent in the last 24 hours: about $1.23");
-  expect(buttonOf("Save", limits()).hasAttribute("disabled")).toBe(true);
-  await typeLimit(0, "1,000");
-  server.answers[`PUT ${LIMITS}`] = { ...UNLIMITED, limits: { ...UNLIMITED.limits, maxUploads: 1000 } };
-  await press(buttonOf("Save", limits()));
-  expect(toastTexts().at(-1)).toBe("Daily limits saved");
-  await typeLimit(0, "");
-  server.answers[`PUT ${LIMITS}`] = UNLIMITED;
-  await press(buttonOf("Save", limits()));
-  expect(server.sent).toEqual([
-    `PUT ${LIMITS} {"maxUploads":1000,"maxUserDollars":5,"maxTotalDollars":50}`,
-    `PUT ${LIMITS} {"maxUploads":null,"maxUserDollars":5,"maxTotalDollars":50}`,
-  ]);
-});
-
-it.each([[0, "many"], [0, "100001"], [1, ""], [2, "-1"], [2, "2.5"]])("saves no limit that can't be: field %i, %s", async (index, text) => {
-  await open();
-  await typeLimit(index, text);
-  expect(limits().textContent).toContain("Use whole numbers");
-  expect(buttonOf("Save", limits()).hasAttribute("disabled")).toBe(true);
+  expect(limits().textContent).toContain("Spent in the last 24 hours: about $1.23 of $50.00. Change the limits");
+  expect(limits().querySelector("a")?.getAttribute("href")).toBe("/admin/limits");
 });
 
 it("says which one is a source", async () => {

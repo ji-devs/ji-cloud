@@ -139,7 +139,7 @@ impl ApiEndpoint for ListOwnImages {
 ///
 /// # Errors
 /// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after
-///   [`AGENT_UPLOADS_PER_DAY`](crate::domain::agent::AGENT_UPLOADS_PER_DAY) new pictures.
+///   [`AppUploadsPerDay`](crate::domain::limits::LimitName::AppUploadsPerDay) new pictures.
 pub struct StartImageUpload;
 impl ApiEndpoint for StartImageUpload {
     type Path = AgentImageUploadPath;
@@ -168,7 +168,7 @@ impl ApiEndpoint for UploadImage {
 ///
 /// # Errors
 /// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after
-///   [`AGENT_IMAGES_PER_DAY`](crate::domain::agent::AGENT_IMAGES_PER_DAY) pictures, or when
+///   [`AppImagesPerDay`](crate::domain::limits::LimitName::AppImagesPerDay) pictures, or when
 ///   everybody's pictures together reached what they may cost in a day.
 /// * [`UnprocessableEntity`](http::StatusCode::UNPROCESSABLE_ENTITY) if it isn't suitable.
 pub struct GenerateImage;
@@ -184,7 +184,7 @@ impl ApiEndpoint for GenerateImage {
 ///
 /// # Errors
 /// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after
-///   [`AGENT_AUDIO_PER_DAY`](crate::domain::agent::AGENT_AUDIO_PER_DAY) of them.
+///   [`AppSoundsPerDay`](crate::domain::limits::LimitName::AppSoundsPerDay) of them.
 pub struct StartAudioUpload;
 impl ApiEndpoint for StartAudioUpload {
     type Path = AgentAudioUploadPath;

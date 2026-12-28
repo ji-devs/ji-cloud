@@ -16,9 +16,9 @@ afterEach(() => {
 });
 
 it("offers the kinds that are not hidden", () => {
-  expect(offeredKinds()).toHaveLength(17);
+  expect(offeredKinds()).toHaveLength(18);
   page.hidden = ["Memory", "Tracing"];
-  expect(offeredKinds()).toHaveLength(15);
+  expect(offeredKinds()).toHaveLength(16);
   expect(offeredKinds()).not.toContain("Memory");
 });
 

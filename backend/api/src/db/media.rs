@@ -2,23 +2,13 @@ use crate::image_ops::MediaKind;
 use crate::service::{s3, ServiceData};
 use actix_web::{http::StatusCode, web::Bytes};
 use anyhow::Context;
-use ji_core::config::{ANIMATION_BODY_SIZE_LIMIT, IMAGE_BODY_SIZE_LIMIT};
 use sha2::Digest;
 use shared::{
-    domain::image::ImageSize,
+    domain::{image::ImageSize, limits::LimitName},
     media::{FileKind, MediaLibrary},
 };
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
-
-#[inline]
-const fn max(a: usize, b: usize) -> usize {
-    if a > b {
-        a
-    } else {
-        b
-    }
-}
 
 pub async fn create(
     pool: &PgPool,
@@ -43,7 +33,12 @@ where media_url = $1"#,
         return Ok((record.media_id, record.kind, StatusCode::OK));
     }
 
-    let data: Vec<u8> = download_media_file(&url_string)
+    // Whether it's a picture or an animation shows only once it's here.
+    let limits = super::limits::all(pool).await?;
+    let most = limits
+        .bytes(LimitName::AnimationMb)
+        .max(limits.bytes(LimitName::PictureMb));
+    let data: Vec<u8> = download_media_file(&url_string, most)
         .await
         .context("failed to download web media")?;
 
@@ -134,9 +129,7 @@ async fn process_web_media_bytes(
     Ok(())
 }
 
-async fn download_media_file(url_string: &str) -> anyhow::Result<Vec<u8>> {
-    const MAX_RESPONSE_SIZE: usize = max(ANIMATION_BODY_SIZE_LIMIT, IMAGE_BODY_SIZE_LIMIT);
-
+async fn download_media_file(url_string: &str, most: usize) -> anyhow::Result<Vec<u8>> {
     // Download media file
     let client: reqwest::Client = reqwest::ClientBuilder::new()
         .user_agent(crate::image_search::USER_AGENT)
@@ -151,7 +144,7 @@ async fn download_media_file(url_string: &str) -> anyhow::Result<Vec<u8>> {
 
     while let Some(chunk) = response.chunk().await? {
         let chunk: Bytes = chunk;
-        if data.len() + chunk.len() < MAX_RESPONSE_SIZE {
+        if data.len() + chunk.len() <= most {
             data.extend_from_slice(&chunk[..]);
         } else {
             return Err(anyhow::anyhow!("todo: better error here (data too big)").into());

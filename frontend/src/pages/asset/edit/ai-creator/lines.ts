@@ -13,7 +13,7 @@ export interface Line {
 
 export const STR_TOPIC = "Sure. What should the JIG be about?";
 export const STR_RATE_LIMITED = "That's a lot of requests in a short time. Please try again in a little while.";
-export const STR_JIG_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs.";
+export const STR_JIG_LIMIT = "Wanting to create more JIGs? Upgrade to Pro to create unlimited JIGs.";
 const STR_TYPE = "What kind of JIG do you want to create?";
 const STR_PARSHA = "Great choice. Want to make one on this week's parsha, or something else?";
 const STR_AGE = "Which age group is it for?";

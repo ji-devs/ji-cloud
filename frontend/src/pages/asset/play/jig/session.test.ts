@@ -40,6 +40,23 @@ it("keeps the best report of a dig, and the latest of those", () => {
   expect(session.modules).toEqual([{ DigSite: { stable_module_id: id, finds: [{ ...find(true), heard_to_end: null }], empty_squares: 2 } }]);
 });
 
+it("keeps the best report of a Say It, also of one that does not count in the score", () => {
+  const item = (best_score: number | undefined, tries: number, skipped = false) => ({ item_id: "a", text: "שלום", best_score, tries, skipped });
+  for (const counts_in_score of [true, false]) {
+    const said = (...items: ReturnType<typeof item>[]) => ({ SayIt: { stable_module_id: id, counts_in_score, items } });
+    let session = newJigPlaySession();
+    // The student said the word twice, and then opened the activity again.
+    for (const report of [said(item(undefined, 0)), said(item(60, 1)), said(item(82, 2)), said(item(undefined, 0)), said(item(40, 1))]) session = addReport(session, reportFromFrame(report));
+    expect(session.modules).toEqual([said(item(82, 2))]);
+  }
+  const skipped = { SayIt: { stable_module_id: id, counts_in_score: true, items: [item(undefined, 0, true)] } };
+  expect(reportFromFrame(skipped)).toEqual({ SayIt: { stable_module_id: id, counts_in_score: true, items: [{ ...item(undefined, 0, true), best_score: null }] } });
+  // Without a microphone nothing counts, also when the activity is opened again.
+  const opened = reportFromFrame({ SayIt: { stable_module_id: id, counts_in_score: true, items: [item(undefined, 0)] } });
+  const unable = reportFromFrame(skipped);
+  expect([opened, unable, opened].reduce(addReport, newJigPlaySession()).modules).toEqual([unable]);
+});
+
 it("keeps a visited module once", () => {
   const session = addVisited(addVisited(newJigPlaySession(), id), id);
   expect(session.visited).toEqual([id]);

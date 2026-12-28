@@ -29,9 +29,9 @@ use futures::{stream, StreamExt, TryStreamExt};
 use shared::domain::{
     html_package::{
         HtmlPackageCreateRequest, HtmlPackageCreateResponse, HtmlPackageFile, HtmlPackageId,
-        HtmlPackageLimits, HtmlPackageStatus, HtmlPackageUpload, MAX_FILES, MAX_NAME_CHARS,
-        MAX_PACKAGE_BYTES, MAX_TEXT_BYTES, ZIP_FILE,
+        HtmlPackageLimits, HtmlPackageStatus, HtmlPackageUpload, MAX_NAME_CHARS, ZIP_FILE,
     },
+    limits::LimitName,
     user::UserId,
 };
 use sqlx::PgPool;
@@ -39,7 +39,7 @@ use sqlx::PgPool;
 use self::{
     browser::{BrowserFile, BrowserReport, TestBrowser},
     review::{Evidence, Reviewers, Subject, DEFAULT_PROMPT},
-    rules::Contents,
+    rules::{Contents, Room},
 };
 use crate::{
     db::{
@@ -93,6 +93,16 @@ fn clean_name(name: &str) -> String {
     name.trim().to_owned()
 }
 
+/// How much a package can hold, which admins set.
+async fn room(db: &PgPool) -> sqlx::Result<Room> {
+    Ok(Room::from(&crate::db::limits::all(db).await?))
+}
+
+/// The most bytes that admins can ever allow, of a limit in megabytes.
+fn highest_bytes(name: LimitName) -> u64 {
+    u64::from(name.rule().highest) * 1024 * 1024
+}
+
 /// Whether one more upload keeps to the limits of the day, which admins set.
 async fn check_usage(db: &PgPool, user: UserId, kind: PackageKind) -> Result<(), Error> {
     let limits = db::limits(db).await?;
@@ -143,7 +153,7 @@ pub async fn create_from_files<S: FileStore>(
     files: Vec<(String, Vec<u8>)>,
 ) -> Result<HtmlPackageId, Error> {
     let list = zip::list(&files);
-    let problems = rules::check_list(&list, kind_of(source_of));
+    let problems = rules::check_list(&list, kind_of(source_of), &room(db).await?);
     if !problems.is_empty() {
         return Err(Error::BadRequest(problems.join("\n")));
     }
@@ -218,13 +228,11 @@ pub async fn create<S: FileStore>(
         files,
         zip_size,
     } = request;
+    let room = room(db).await?;
     let problems = match zip_size {
-        Some(1..=MAX_PACKAGE_BYTES) if files.is_empty() => Vec::new(),
-        Some(_) => vec![format!(
-            "The zip can be at most {} MB.",
-            MAX_PACKAGE_BYTES >> 20
-        )],
-        None => rules::check_list(&files, kind_of(source_of)),
+        Some(size) if files.is_empty() && (1..=room.package_bytes()).contains(&size) => Vec::new(),
+        Some(_) => vec![format!("The zip can be at most {} MB.", room.package_mb)],
+        None => rules::check_list(&files, kind_of(source_of), &room),
     };
     if !problems.is_empty() {
         return Err(Error::BadRequest(problems.join("\n")));
@@ -411,8 +419,8 @@ pub async fn source_text<S: FileStore>(
         Error::BadRequest("The source has no such file. Use a path from its list.".to_owned())
     })?;
     let not_text = || Error::BadRequest("This file isn't text. It's in the zip.".to_owned());
-    // The check allows no more text than this in all files together.
-    if file.size > MAX_TEXT_BYTES {
+    // No check ever allowed more text than this in all files together.
+    if file.size > highest_bytes(LimitName::PackageTextMb) {
         return Err(not_text());
     }
     let key = key(SOURCE, package.id, &file.path);
@@ -543,8 +551,9 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             prompt_id,
         };
 
+        let room = room(self.db).await?;
         if package.files.is_empty() {
-            match self.unpack(id, package.kind).await? {
+            match self.unpack(id, package.kind, room).await? {
                 Ok(files) => package.files = files,
                 Err(problems) => return Ok(reject(problems)),
             }
@@ -553,12 +562,12 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         }
         let mut files = self.read_files(&package).await?;
         let checked = if is_source {
-            rules::check_source(files)
+            rules::check_source(files, &room)
         } else {
-            if let Err(problems) = self.add_pictures(&mut package, &mut files).await? {
+            if let Err(problems) = self.add_pictures(&mut package, &mut files, &room).await? {
                 return Ok(reject(problems));
             }
-            rules::check_contents(files)
+            rules::check_contents(files, &room)
         };
         let contents = match checked {
             Ok(contents) => contents,
@@ -676,15 +685,17 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         &self,
         id: HtmlPackageId,
         kind: PackageKind,
+        room: Room,
     ) -> anyhow::Result<Result<Vec<HtmlPackageFile>, Vec<String>>> {
         let zip = key(UPLOADS, id, ZIP_FILE);
         let size = self.store.size(Bucket::HtmlPackages, &zip).await?;
         anyhow::ensure!(
-            size <= MAX_PACKAGE_BYTES,
-            "the zip is larger than was allowed"
+            size <= highest_bytes(LimitName::PackageMb),
+            "the zip is larger than was ever allowed"
         );
         let bytes = self.store.get(Bucket::HtmlPackages, &zip).await?;
-        let files = match tokio::task::spawn_blocking(move || zip::unpack(&bytes, kind)).await? {
+        let unpack = move || zip::unpack(&bytes, kind, &room);
+        let files = match tokio::task::spawn_blocking(unpack).await? {
             Ok(files) => files,
             Err(problems) => return Ok(Err(problems)),
         };
@@ -699,14 +710,15 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
         &self,
         package: &mut Package,
         files: &mut Vec<(String, Vec<u8>)>,
+        room: &Room,
     ) -> anyhow::Result<Result<(), Vec<String>>> {
         let named = library::missing(files);
         if named.is_empty() {
             return Ok(Ok(()));
         }
         // Before each is looked up: a text can name tens of thousands
-        if package.files.len() + named.len() > MAX_FILES {
-            return Ok(Err(vec![library::too_many(named.len())]));
+        if package.files.len() + named.len() > room.files {
+            return Ok(Err(vec![library::too_many(named.len(), room.files)]));
         }
         let known = crate::db::image::usable(self.db, package.author_id, &named).await?;
         let unknown: Vec<_> = named
@@ -724,7 +736,7 @@ impl<S: FileStore, B: TestBrowser, M: ChatModel> Checker<'_, S, B, M> {
             .buffered(PARALLEL)
             .try_collect()
             .await?;
-        let list = match library::with_pictures(&package.files, &sizes) {
+        let list = match library::with_pictures(&package.files, &sizes, room) {
             Ok(list) => list,
             Err(problems) => return Ok(Err(problems)),
         };

@@ -7,7 +7,7 @@ use actix_web::{
 use argon2::{password_hash::SaltString, Argon2, PasswordHasher};
 use chrono::{Duration, Utc};
 use futures::try_join;
-use ji_core::{config::IMAGE_BODY_SIZE_LIMIT, settings::RuntimeSettings};
+use ji_core::settings::RuntimeSettings;
 use rand::{
     distributions::{Alphanumeric, DistString},
     thread_rng,
@@ -29,6 +29,7 @@ use shared::{
     domain::{
         billing::AccountType,
         image::{ImageId, ImageSize},
+        limits::LimitName,
         session::{NewSessionResponse, OAuthProvider},
         user::{
             ChangePasswordRequest, CreateProfileRequest, ResetEmailResponse, UserBrowseResponse,
@@ -627,11 +628,12 @@ async fn create_user_profile_image(
         .instrument(tracing::info_span!("fetch url"))
         .await?;
 
+    let most = db::limits::all(pool).await?.bytes(LimitName::PictureMb);
     let mut data = Vec::new();
 
     while let Some(chunk) = response.chunk().await? {
         let chunk: Bytes = chunk;
-        if data.len() + chunk.len() < IMAGE_BODY_SIZE_LIMIT {
+        if data.len() + chunk.len() <= most {
             data.extend_from_slice(&chunk[..]);
         } else {
             return Err(anyhow::anyhow!("todo: better error here (data too big)").into());

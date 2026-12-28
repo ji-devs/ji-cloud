@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use shared::{
-    domain::{class::StudentId, jig::JigId},
+    domain::{class::StudentId, jig::JigId, limits::LimitName},
     media::{FileKind, MediaLibrary, PngImageFile},
 };
 use sqlx::{PgConnection, PgPool};
@@ -14,9 +14,6 @@ use crate::{
     service::{s3, ServiceData},
 };
 
-/// Far more than a year of JIGs needs. It stops one student from filling the storage.
-const MAX_PER_STUDENT: i64 = 500;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, sqlx::Type)]
 #[repr(i16)]
 pub enum Kind {
@@ -25,6 +22,10 @@ pub enum Kind {
 }
 
 pub async fn create(db: &PgPool, student: StudentId, kind: Kind) -> Result<Uuid, Error> {
+    // It stops one student from filling the storage.
+    let most = crate::db::limits::all(db)
+        .await?
+        .most(LimitName::StudentFiles);
     sqlx::query_scalar!(
         r#"
 insert into student_media (student_id, kind)
@@ -33,7 +34,7 @@ returning id
 "#,
         student.0,
         kind as i16,
-        MAX_PER_STUDENT,
+        i64::from(most),
     )
     .fetch_optional(db)
     .await?

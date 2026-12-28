@@ -217,6 +217,27 @@ async fn session_instance_play_count_flow(port: u16) -> anyhow::Result<()> {
                             ],
                             "empty_squares": 3
                         }
+                    },
+                    {
+                        "SayIt": {
+                            "stable_module_id": "00000000-0000-0000-0000-000000000003",
+                            "counts_in_score": true,
+                            "items": [
+                                {
+                                    "item_id": "00000000-0000-0000-0000-0000000000e1",
+                                    "text": "שלום",
+                                    "best_score": 82,
+                                    "tries": 2,
+                                    "skipped": false
+                                },
+                                {
+                                    "item_id": "00000000-0000-0000-0000-0000000000e2",
+                                    "text": "תודה",
+                                    "tries": 0,
+                                    "skipped": true
+                                }
+                            ]
+                        }
                     }
                 ]
             }

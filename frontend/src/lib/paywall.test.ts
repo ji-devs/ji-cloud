@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanTier } from "../contract/index";
+import { setLimits } from "./limits";
 import * as paywall from "./paywall";
 import { getPlanTier } from "./user";
 
@@ -7,7 +8,7 @@ vi.mock("./user", () => ({ getPlanTier: vi.fn() }));
 
 const TIERS: readonly PlanTier[] = ["Free", "Basic", "Pro"];
 /** The answer for Free, Basic and Pro. */
-const answers = (check: () => boolean): boolean[] =>
+const answers = <T>(check: () => T): T[] =>
   TIERS.map((tier) => {
     vi.mocked(getPlanTier).mockReturnValue(tier);
     return check();
@@ -16,17 +17,18 @@ const answers = (check: () => boolean): boolean[] =>
 describe("plan checks (paywall/checks.rs)", () => {
   beforeEach(() => vi.mocked(getPlanTier).mockReset());
 
-  it("three JIGs, created or published, without Pro", () => {
-    expect(paywall.FREE_BASIC_JIG_LIMIT).toBe(3);
+  it("JIGs, created or published, up to the limit without Pro", async () => {
+    setLimits({ jigsWithoutPro: 4 });
     for (const check of [paywall.canCreateJig, paywall.canPublishJig]) {
-      expect(answers(() => check(2))).toEqual([true, true, true]);
-      expect(answers(() => check(3))).toEqual([false, false, true]);
+      expect(await Promise.all(answers(() => check(3)))).toEqual([true, true, true]);
+      expect(await Promise.all(answers(() => check(4)))).toEqual([false, false, true]);
     }
   });
 
-  it("resources: none on Free, three on Basic", () => {
-    expect(answers(() => paywall.canCreateResource(0))).toEqual([false, true, true]);
-    expect(answers(() => paywall.canCreateResource(3))).toEqual([false, false, true]);
+  it("resources: none on Free, up to the limit on Basic", async () => {
+    setLimits({ resourcesOnBasic: 4 });
+    expect(await Promise.all(answers(() => paywall.canCreateResource(0)))).toEqual([false, true, true]);
+    expect(await Promise.all(answers(() => paywall.canCreateResource(4)))).toEqual([false, false, true]);
   });
 
   it("what any paid plan may do", () => {

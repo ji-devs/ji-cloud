@@ -8,12 +8,13 @@
 import type { Answer, Client, EndpointKey, HtmlPackageCreateRequest, HtmlPackageId, HtmlPackageRef, HtmlPackageResponse } from "../../../../../contract/index";
 import { createAsyncLoader, type Run } from "../../../../../lib/async-loader";
 import { rethrowIfCrash } from "../../../../../lib/crash";
+import { limit } from "../../../../../lib/limits";
 import { createMutable, type Mutable } from "../../../../../lib/mutable";
 import { sideEffectStatusCode } from "../../../../../lib/side-effect-status-code";
-import { MAX_FILES, ZIP_FILE, type Folder, type FolderFile, type Zip } from "./folder";
+import { ZIP_FILE, type Folder, type FolderFile, type Zip } from "./folder";
 
 export const STR_NO_FILES = "The folder is empty.";
-export const STR_TOO_MANY_FILES = `The folder has more than ${MAX_FILES} files. Choose the folder with the finished activity, not the whole project it was made in.`;
+const STR_TOO_MANY_FILES = (most: number): string => `The folder has more than ${most} files. Choose the folder with the finished activity, not the whole project it was made in.`;
 export const STR_SWITCHED_OFF = "Jigzi has switched this activity off.";
 
 const POLL_MS = 3000;
@@ -212,7 +213,8 @@ export function createUpload(target: UploadTarget, saved: HtmlPackageId | null):
     id: upload,
     start: (picked) => {
       const count = "zip" in picked ? 1 : picked.files.length;
-      const problem = count === 0 ? STR_NO_FILES : count > MAX_FILES ? STR_TOO_MANY_FILES : undefined;
+      const most = limit("packageFiles");
+      const problem = count === 0 ? STR_NO_FILES : count > most ? STR_TOO_MANY_FILES(most) : undefined;
       if (problem === undefined) {
         loader.load((run, client, signal) => send(run, client, signal, picked));
       } else {

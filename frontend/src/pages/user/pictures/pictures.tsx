@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import type { UserImage } from "../../../contract/index";
 import { handleCrash } from "../../../lib/crash";
+import { limit } from "../../../lib/limits";
 import { onCapture, onWindowCapture } from "../../../lib/listen";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../ui/fa-icon/fa-icon";
@@ -22,7 +23,7 @@ import { createPicturesState, type PicturesState } from "./state";
 const STR_TITLE = "My pictures";
 const STR_NOTE = "Use them in any activity: choose “My pictures” where you pick an image. Claude can use them too, when it makes a JIG for you.";
 const STR_ADD = "Drop pictures here, or choose them";
-const STR_ADD_DETAILS = "JPG, PNG or GIF, up to 30 MB each";
+const STR_ADD_DETAILS = (mb: number): string => `JPG, PNG or GIF, up to ${mb} MB each`;
 const STR_ADDING = (done: number, total: number): string => (total === 1 ? "Adding your picture…" : `Adding picture ${done + 1} of ${total}…`);
 const STR_SEARCH = "Search my pictures";
 const STR_SEE_MORE = "See more";
@@ -79,7 +80,7 @@ function AddPictures(props: { readonly state: PicturesState }): JSX.Element {
         >
           <FaIcon icon="fa-light fa-image" host={{ class: styles["addIcon"] }} />
           <span class={styles["addText"]}>{STR_ADD}</span>
-          <span class={styles["addDetails"]}>{STR_ADD_DETAILS}</span>
+          <span class={styles["addDetails"]}>{STR_ADD_DETAILS(limit("pictureMb"))}</span>
         </InputFile>
       }
     >

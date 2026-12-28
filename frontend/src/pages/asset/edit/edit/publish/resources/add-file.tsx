@@ -14,7 +14,6 @@ import { saveFile, type AddResourceState } from "./state";
 
 const STR_UPLOAD_FILE = "Upload file";
 const STR_ERROR_MSG_TYPE = "Oh no! We don't accept that type of file. We accept all image, audio and PDF files.";
-const STR_ERROR_MSG_SIZE = "Oh no! This file is too heavy. Maximum file size: 5 MB.";
 
 export function AddFile(props: { /** Read once. */ readonly state: AddResourceState }): JSX.Element {
   const { state } = props;
@@ -39,7 +38,6 @@ export function AddFile(props: { /** Read once. */ readonly state: AddResourceSt
               <FileInput
                 accept="image/*,audio/*,application/pdf"
                 errorMsgType={STR_ERROR_MSG_TYPE}
-                errorMsgSize={STR_ERROR_MSG_SIZE}
                 testId="publish.resourceFile"
                 onChange={(chosen) => file.set(chosen)}
                 host={{ "data-slot": "input-file" }}

@@ -31,6 +31,7 @@ export function jigPlaySessionModuleStableId(module: JigPlaySessionModule): Stab
   if ("Tracing" in module) return module.Tracing.stable_module_id;
   if ("Wheel" in module) return module.Wheel.stable_module_id;
   if ("DigSite" in module) return module.DigSite.stable_module_id;
+  if ("SayIt" in module) return module.SayIt.stable_module_id;
   return module.WordPuzzles.stable_module_id;
 }
 
@@ -66,6 +67,11 @@ export function modulePoints(module: JigPlaySessionModule): PointsEarned {
   if ("DigSite" in module) {
     const { finds } = module.DigSite;
     return { available: finds.length, earned: finds.filter(({ collected }) => collected).length };
+  }
+  if ("SayIt" in module) {
+    const { counts_in_score, items } = module.SayIt;
+    const counted = counts_in_score ? items.filter(({ skipped }) => !skipped) : [];
+    return { available: counted.length, earned: counted.reduce((sum, item) => sum + scorePoints(item.best_score), 0) };
   }
   return { available: 1, earned: scorePoints(module.WordPuzzles.best_score) };
 }

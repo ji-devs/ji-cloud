@@ -1,0 +1,138 @@
+[
+ {
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "theme": "Blank",
+  "backgrounds": {
+   "layer_1": null,
+   "layer_2": null
+  },
+  "instructions": {
+   "text": null,
+   "audio": {
+    "id": "00000000-0000-4000-8000-0000000000a1",
+    "lib": "User"
+   }
+  },
+  "passed": {
+   "text": null,
+   "audio": null
+  },
+  "not_yet": {
+   "text": null,
+   "audio": null
+  },
+  "unit": "Words",
+  "pronunciation": "Israeli",
+  "items": [
+   {
+    "id": "00000000-0000-4000-8000-000000000501",
+    "text": "שַׁבָּת",
+    "transliteration": "Shabbat",
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000502",
+    "text": "שָׁלוֹם",
+    "transliteration": "Shalom",
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000503",
+    "text": "שַׁבָּת שָׁלוֹם",
+    "transliteration": "Shabbat shalom",
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000504",
+    "text": "חַלָּה",
+    "transliteration": "Challah",
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000505",
+    "text": "עֶרֶב שַׁבָּת",
+    "transliteration": "Erev Shabbat",
+    "audio": null
+   }
+  ],
+  "play_settings": {
+   "tries": 3,
+   "pass_mark": 70,
+   "counts_in_score": true
+  }
+ },
+ {
+  "editor_state": {
+   "step": "One",
+   "steps_completed": []
+  },
+  "theme": "ShabbatShalom",
+  "backgrounds": {
+   "layer_1": null,
+   "layer_2": null
+  },
+  "instructions": {
+   "text": null,
+   "audio": null
+  },
+  "passed": {
+   "text": "Yasher koach!",
+   "audio": {
+    "id": "00000000-0000-4000-8000-0000000000a1",
+    "lib": "User"
+   }
+  },
+  "not_yet": {
+   "text": null,
+   "audio": null
+  },
+  "unit": "Sentences",
+  "pronunciation": "Ashkenazi",
+  "items": [
+   {
+    "id": "00000000-0000-4000-8000-000000000506",
+    "text": "בָּרוּךְ אַתָּה ה׳ אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם",
+    "transliteration": "Baruch atah Hashem, Elokeinu melech ha'olam",
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000507",
+    "text": "Good morning! How are you today?",
+    "transliteration": "",
+    "audio": {
+     "id": "00000000-0000-4000-8000-0000000000a1",
+     "lib": "User"
+    }
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000508",
+    "text": "אֲנִי אוֹהֵב לֶאֱכֹל חַלָּה בְּשַׁבָּת",
+    "transliteration": "Ani ohev le'echol challah b'Shabbat",
+    "audio": null
+   }
+  ],
+  "play_settings": {
+   "tries": 1,
+   "pass_mark": null,
+   "counts_in_score": false
+  }
+ }
+]

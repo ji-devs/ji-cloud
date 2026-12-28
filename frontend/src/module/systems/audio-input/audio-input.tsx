@@ -5,7 +5,7 @@
 // Consumers: the instructions editor, the Audio tab of the cards editor, other editor sidebars.
 // Cases: audio-input.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { Show, untrack } from "solid-js";
+import { createUniqueId, Show, untrack } from "solid-js";
 import { emitted, routedEffect, routedMemo } from "../../../lib/routed";
 import { hostAttrs, type HostProps } from "../../../ui/host";
 import { setAudioExt } from "./actions";
@@ -18,6 +18,8 @@ import type { AudioInputMode, AudioInputState } from "./state";
 
 export interface AudioInputProps {
   state: AudioInputState;
+  /** A low box, for a sidebar with much more in it. */
+  isCompact?: boolean | undefined;
   host?: HostProps | undefined;
 }
 
@@ -31,6 +33,8 @@ const ELEMENT_MODES: Readonly<Record<AudioInputMode["kind"], "default" | "active
 
 export function AudioInput(props: AudioInputProps): JSX.Element {
   const state = untrack(() => props.state);
+  // A page can have several, and the two choices of each go together.
+  const group = createUniqueId();
   const { extAudio } = state.options;
   if (extAudio !== undefined) {
     // Boxed: the caller's audio is set again each time its source changes, also to an equal one.
@@ -43,10 +47,10 @@ export function AudioInput(props: AudioInputProps): JSX.Element {
   const shown = routedMemo(() => ({ mode: state.mode.signal(), addMethod: state.addMethod.signal() }));
   const root = hostAttrs("AudioInput", styles["host"], () => props.host);
   return (
-    <span {...root} data-mode={ELEMENT_MODES[state.mode.signal().kind]}>
+    <span {...root} data-mode={ELEMENT_MODES[state.mode.signal().kind]} data-compact={props.isCompact === true ? "true" : "false"}>
       <div class={styles["options"]}>
-        <AddMethod state={state} addMethod="Record" />
-        <AddMethod state={state} addMethod="Upload" />
+        <AddMethod state={state} group={group} addMethod="Record" />
+        <AddMethod state={state} group={group} addMethod="Upload" />
       </div>
       <div class={styles["mainContent"]}>
         <Show when={emitted(shown)} keyed>

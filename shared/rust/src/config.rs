@@ -4,9 +4,6 @@
 
 use std::env::VarError;
 
-/// currently set to 365 days
-pub const JIG_PLAYER_SESSION_VALID_DURATION_SECS: u32 = 60 * 60 * 24 * 365;
-
 /// Defines the range of possible values for JIG player session sharing codes
 /// means 0-999999 are possible. If this is changed then the DB's check constraint must also be updated.
 pub const JIG_PLAYER_SESSION_CODE_MAX: i32 = 999999;
@@ -74,6 +71,14 @@ impl RemoteTarget {
         }
     }
 
+    /// Whether Say It is offered in the module picker, and may listen to students.
+    pub const fn say_it_enabled(&self) -> bool {
+        match self {
+            Self::Local | Self::Sandbox => true,
+            Self::Release => false, // SAY IT: enable on release, after legal advice on children's voices
+        }
+    }
+
     /// Whether Custom Activities are offered in the module picker: uploaded folders of web files.
     pub const fn html_packages_enabled(&self) -> bool {
         match self {
@@ -111,6 +116,14 @@ impl RemoteTarget {
             Self::Local => None,
             Self::Sandbox => Some("ji-cloud-sandbox-uploads-origin-eu-001"),
             Self::Release => Some("ji-cloud-uploads-origin-eu-001"),
+        }
+    }
+
+    /// The Google Cloud project that the API works in
+    pub const fn google_project(&self) -> &'static str {
+        match self {
+            Self::Local | Self::Sandbox => "ji-cloud-developer-sandbox",
+            Self::Release => "ji-cloud",
         }
     }
 

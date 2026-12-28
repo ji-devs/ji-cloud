@@ -5,6 +5,7 @@
 // sidebar cards, the thumbnails. Cases: choose.test.tsx.
 import { digSiteIcon } from "./dig-site-icon";
 import { htmlPackageIcon } from "./html-package-icon";
+import { sayItIcon } from "./say-it-icon";
 import { alefBetWheelIcon, shoreshWheelIcon } from "./wheel-icons";
 
 export type ModuleKindSlug =
@@ -25,7 +26,8 @@ export type ModuleKindSlug =
   | "html-package"
   | "alef-bet-wheel"
   | "shoresh-wheel"
-  | "dig-site";
+  | "dig-site"
+  | "say-it";
 
 export const STR_MODULE_DISPLAY_NAME: Readonly<Record<ModuleKindSlug, string>> = {
   cover: "Cover",
@@ -46,6 +48,7 @@ export const STR_MODULE_DISPLAY_NAME: Readonly<Record<ModuleKindSlug, string>> =
   "alef-bet-wheel": "Alef-Bet Wheel",
   "shoresh-wheel": "Shoresh Wheel",
   "dig-site": "Dig Site",
+  "say-it": "Say It",
 };
 
 /** The covers have no choose page. */
@@ -68,6 +71,7 @@ export const STR_MODULE_CHOOSE_HEADER: Readonly<Record<ModuleKindSlug, string>> 
   "alef-bet-wheel": "Create an Alef-Bet Wheel",
   "shoresh-wheel": "Create a Shoresh Wheel",
   "dig-site": "Create a Dig Site",
+  "say-it": "Create a Say It activity",
 };
 
 /** The names by any kind id; undefined for "legacy", which the interface showed as nothing. */
@@ -77,12 +81,14 @@ export function moduleKindText(names: Readonly<Record<ModuleKindSlug, string>>, 
 
 /**
  * The icon to show while a module's own picker and sidebar icons are not on the CDN: Word Puzzles uses the icons of
- * Answer This (elements/src/module/_common/types.ts:83-92), and a Custom Activity, the two wheels and a Dig Site have their own here.
+ * Answer This (elements/src/module/_common/types.ts:83-92), and a Custom Activity, the two wheels, a Dig Site and a Say It have
+ * their own here.
  */
 export function moduleIconFallback(path: string): string | null {
   if (path.includes("/html-package")) return htmlPackageIcon(path);
   if (path.includes("/alef-bet-wheel")) return alefBetWheelIcon(path);
   if (path.includes("/shoresh-wheel")) return shoreshWheelIcon(path);
   if (path.includes("/dig-site")) return digSiteIcon(path);
+  if (path.includes("/say-it")) return sayItIcon(path);
   return path.includes("/word-puzzles") ? path.replace("/word-puzzles", "/find-answer") : null;
 }

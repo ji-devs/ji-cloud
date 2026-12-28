@@ -6,6 +6,7 @@ import { get, mount, stubBrowser, unmountAll } from "../../../../ui/overlay/test
 import { createSidebarState } from "../../../groups/design/edit/kind/base/sidebar/state";
 import { JIG_ASSET, JIG_ID, MODULE } from "../../../shell/edit/testing";
 import { createHistoryState, type HistoryState } from "../../../shell/edit/history/state";
+import { setLimits } from "../../../../lib/limits";
 import { createMutable } from "../../../../lib/mutable";
 import { htmlPackageBody, type RawData, type Step } from "../body";
 import { Main } from "./base/main/main";
@@ -49,6 +50,7 @@ function fakeApi(): Api {
 let api: Api;
 beforeEach(() => {
   stubBrowser();
+  setLimits({});
   vi.useFakeTimers();
   api = fakeApi();
 });

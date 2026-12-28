@@ -9,7 +9,7 @@ use sqlx::{postgres::PgConnectOptions, Executor, PgPool};
 use std::panic::{self, UnwindSafe};
 
 use crate::fixture::Fixture;
-use crate::service::{Service, TestServicesSettings};
+use crate::service::{storage_out_of_reach, Service, TestServicesSettings};
 
 pub trait LoginExt {
     fn login(self) -> Self;
@@ -115,7 +115,8 @@ pub async fn initialize_server_and_get_db(
             .expect("failed to execute fixture");
     }
 
-    let (mail, s3, algolia) = match services.is_empty() {
+    let s3 = services.contains(&Service::S3).then(storage_out_of_reach);
+    let (mail, _, algolia) = match services.iter().all(|service| *service == Service::S3) {
         true => (None, None, None),
         false => {
             let settings = TestServicesSettings::new().await;

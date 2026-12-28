@@ -25,24 +25,25 @@ Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Code de
 | Billing & accounts | 12 | user, admin | Stripe-backed |
 | Community | 10 | community | circles |
 | KidZone | 42 | classroom, kids | classes 23 (teachers), students 19 |
-| Admin & config | 36 | admin | admin 21, categories 4, locale 7, meta 1, visibility 3 |
+| Admin & config | 39 | admin | admin 21, categories 4, locale 7, meta 1, visibility 3, [limits](../../backend/limits.md) 3 |
 | Search | 2 | module editors (web images in the image picker) | the other one hands out Algolia search keys; the frontend doesn't use it |
 | Tracing alphabets | 8 | `module/tracing/edit` | shared by every teacher; only the creator or an admin edits; admins hide |
-| Generate with AI (images) | 5 | module editors (image picker), admin | any signed-in user, up to the daily limits that admins set; the settings (`/v1/admin/image-generation-settings`) are admin only; 429 when one is reached; 422 for unsuitable content; 501 without `RECRAFT_API_KEY` or `ANTHROPIC_API_KEY`; generating happens inside the request, usually in 10 to 20 seconds |
+| Generate with AI (images) | 5 | module editors (image picker), admin | any signed-in user, up to the daily [limits](../../backend/limits.md); the settings (`/v1/admin/image-generation-settings`) are admin only; 429 when one is reached; 422 for unsuitable content; 501 without `RECRAFT_API_KEY` or `ANTHROPIC_API_KEY`; generating happens inside the request, usually in 10 to 20 seconds |
 | Edit a copy with AI (images) | 10 | admin (Label Images) | `ManageImage`; Claude dispatches each change to Gemini (edits) or Recraft (brand-new pictures, optional), which fetch pictures by URL; 501 without S3, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`; `message` runs a whole assistant turn inside the request (8 MiB body for the mask); never writes to the source image |
 | AI Creator & Assess & Review | 16 | `asset/edit` (AI Creator chat, question bank, settings), `asset/play`, classroom | chat, sources (file, link), build (in an empty JIG or a new one), `advance`, `approve` (after the teacher checks the questions), build status, cancel and suggestions under `/v1/ai-creator`; the question bank (draft, live, update, regenerate, shorten) and the Assess & Review settings and theme under `/v1/jig/{id}`; the model routes return 501 without `ANTHROPIC_API_KEY` (unless `AI_CREATOR_MOCK=1`) and are rate-limited per user; the live bank is public but hides the brief and sources from non-owners |
-| Word Puzzles suggestions | 2 | `module/word-puzzles/edit` | call the Claude API; 501 without `ANTHROPIC_API_KEY`, 502 on upstream errors, 30 calls per user per hour (in memory) |
-| [Custom Activities](../how-it-runs/html-packages.md) | 16 | `module/html-package/edit`, admin | files go straight to storage with signed addresses; the check runs from a queue, so the editor asks for the status; admins set the limits of a day (uploads, dollars); a [source](../how-it-runs/html-packages.md#the-source) only for who can edit the JIG; 501 without `ANTHROPIC_API_KEY` |
+| Word Puzzles suggestions | 2 | `module/word-puzzles/edit` | call the Claude API; 501 without `ANTHROPIC_API_KEY`, 502 on upstream errors, [limited](../../backend/limits.md) per user and hour (in memory) |
+| Say It | 2 | `module/say-it/play`, `module/say-it/edit` | `listen` hears what a student said, through Google Speech-to-Text, for everybody, also without an account: nothing is stored or logged; 501 without access to Google or while Say It is hidden from the person, 429 past the limits per network and for all together, 502 when Google fails. `suggest` calls the Claude API, with the same answers as Word Puzzles |
+| [Custom Activities](../how-it-runs/html-packages.md) | 15 | `module/html-package/edit`, admin | files go straight to storage with signed addresses; the check runs from a queue, so the editor asks for the status; a [source](../how-it-runs/html-packages.md#the-source) only for who can edit the JIG; 501 without `ANTHROPIC_API_KEY` |
 
 ## How the route handlers check who's calling
 
-Counted over the API's 337 routes.
+Counted over the API's 339 routes.
 
 | Check | Handlers |
 |---|---:|
 | Signed in (`TokenUser`) | 163 |
-| Admin scope | 60 |
-| No sign-in (public) | 37 |
+| Admin scope | 61 |
+| No sign-in (public) | 38 |
 | Optional sign-in | 32 |
 | Other scopes (image, category…) | 24 |
 | Student in KidZone (`TokenStudent`) | 13 |

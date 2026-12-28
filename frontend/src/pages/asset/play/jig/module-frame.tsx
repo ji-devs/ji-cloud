@@ -42,5 +42,5 @@ export function ModuleFrame(props: ModuleFrameProps): JSX.Element {
       resetVideoPlayback(state);
     };
   });
-  return <iframe ref={(element) => (iframe = element)} allow="autoplay; fullscreen" data-slot="iframe" />;
+  return <iframe ref={(element) => (iframe = element)} allow="autoplay; fullscreen; microphone" data-slot="iframe" />;
 }

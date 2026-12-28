@@ -75,7 +75,8 @@ export type RouteModuleKind =
   | "HtmlPackage"
   | "AlefBetWheel"
   | "ShoreshWheel"
-  | "DigSite";
+  | "DigSite"
+  | "SayIt";
 /** shared::domain::image::ImageSize, by variant name. */
 export type RouteImageSize = "Canvas" | "Sticker" | "UserProfile";
 
@@ -218,7 +219,8 @@ export type AdminRoute =
   | "SearchSettings"
   | "ImageGeneration"
   | "CustomActivities"
-  | "Visibility";
+  | "Visibility"
+  | "Limits";
 
 export type JigEditRoute = "Landing" | { Module: ModuleId } | "Publish" | "AiCreator" | "QuestionBank" | "AssessReview";
 export type ResourceEditRoute = "Landing" | { Cover: ModuleId };

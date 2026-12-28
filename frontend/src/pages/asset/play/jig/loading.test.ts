@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtures } from "../../../../contract/index";
+import { setLimits } from "../../../../lib/limits";
 import { categoryLabels, loadData, STR_PREMIUM } from "./actions";
 import { STR_FREE_ACCOUNT_LIMIT } from "./restrictions";
 import { createSidebarState, loadAges } from "./sidebar/state";
@@ -12,6 +13,7 @@ const OTHER_USER = { ...fixtures.userProfile, id: "00000000-0000-4000-8000-00000
 let harness: Harness;
 beforeEach(async () => {
   localStorage.clear();
+  setLimits({});
   await signIn(null);
   harness = createHarness();
 });

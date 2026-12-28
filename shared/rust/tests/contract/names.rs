@@ -194,6 +194,20 @@ pub const RENAMES: &[(&str, &str)] = &[
         "DigSitePlaySettings",
     ),
     ("domain::module::body::dig_site::Step", "DigSiteStep"),
+    ("domain::module::body::say_it::Content", "SayItContent"),
+    (
+        "domain::module::body::say_it::EditorState",
+        "SayItEditorState",
+    ),
+    (
+        "domain::module::body::say_it::ModuleData",
+        "SayItModuleData",
+    ),
+    (
+        "domain::module::body::say_it::PlaySettings",
+        "SayItPlaySettings",
+    ),
+    ("domain::module::body::say_it::Step", "SayItStep"),
     (
         "domain::module::body::html_package::Content",
         "HtmlPackageContent",
@@ -464,13 +478,6 @@ const BACKEND_SKIP: &str = "skipped under `backend`, the exported form; a wasm b
 /// `scan::review_findings`): (type, position, attribute, why the generated type is still right,
 /// fixtures that prove it).
 pub const REVIEWED_SERDE_ATTRIBUTES: &[(&str, &str, &str, &str, &str)] = &[
-    (
-        "domain::admin::UpdateImageGenerationSettingsRequest",
-        "field max_per_day",
-        "serde(deserialize_with = \"super::deserialize_optional_field\")",
-        OPTION_OPTION,
-        "tri-state-*",
-    ),
     (
         "domain::agent::AgentJigUpdateRequest",
         "field background_music",

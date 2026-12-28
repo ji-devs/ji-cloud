@@ -6,6 +6,7 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtures, type JigResponse, type UserProfile } from "../../../contract/index";
 import { initUser, setUser } from "../../../lib/auth";
+import { setLimits } from "../../../lib/limits";
 import { goToUrl } from "../../../lib/routes";
 import { AssetEditRouter } from "./router";
 
@@ -294,17 +295,19 @@ it("shows the paywall for a 402 of the clone, and still reads the user again", a
   replies[`POST /v1/jig/${ids[0]}/clone`] = [[402, {}]];
   await open(JIGS);
   await menu("Duplicate");
-  expect(page.limits).toEqual(["Wanting to create more than 3 JIGs? Upgrade to Pro to create UNLIMITED JIGs."]);
+  expect(page.limits).toEqual(["Wanting to create more JIGs? Upgrade to Pro to create UNLIMITED JIGs."]);
   expect(shown()).toEqual([0]);
   expect(sent.at(-1)).toBe(PROFILE);
 });
 
 it("holds New and Duplicate to the free plan's limit before any request", async () => {
   replies[BROWSE] = [browsed([jig(0)], 1)];
+  setLimits({});
   await open(JIGS, { ...FREE, total_jig_count: 3 });
   const before = sent.length;
   find('[data-testid="gallery.create"]').click();
   await menu("Duplicate");
+  await settle();
   expect(page.limits).toHaveLength(2);
   expect(page.limits[0]).toContain("Upgrade to Pro to create UNLIMITED JIGs.");
   expect(sent).toHaveLength(before);

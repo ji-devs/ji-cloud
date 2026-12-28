@@ -14,7 +14,7 @@ import { createMutable } from "./mutable";
 /** VisibilityItem::is_visible_by_default */
 const DEFAULTS: HiddenItems =
   REMOTE_TARGET === "release"
-    ? { modules: ["Tracing", "WordPuzzles", "AlefBetWheel", "ShoreshWheel", "HtmlPackage", "DigSite"], features: ["aiCreator", "classMate"] }
+    ? { modules: ["Tracing", "WordPuzzles", "AlefBetWheel", "ShoreshWheel", "HtmlPackage", "DigSite", "SayIt"], features: ["aiCreator", "classMate"] }
     : { modules: [], features: ["classMate"] };
 
 const hidden = createMutable(DEFAULTS);

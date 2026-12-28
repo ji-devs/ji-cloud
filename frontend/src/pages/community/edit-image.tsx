@@ -20,7 +20,7 @@ const STR_PROFILE_PICTURE = "Profile picture";
 const STR_CIRCLE_PICTURE = "Circle picture";
 const STR_SAVE = "Save";
 const STR_DELETE = "Delete";
-const STR_IMAGE_HINT = "For best results, use a square image. Max 5 MB.";
+const STR_IMAGE_HINT = "For best results, use a square image.";
 
 export interface EditImageProps {
   /** The picture now; read once. */
@@ -54,7 +54,7 @@ export function EditImage(props: EditImageProps): JSX.Element {
           <Show
             when={image.signal()}
             keyed
-            fallback={<FileInput onChange={(file) => image.setNeq(file ?? null)} accept="image/*" previewImages labelSecondary={STR_IMAGE_HINT} />}
+            fallback={<FileInput onChange={(file) => image.setNeq(file ?? null)} accept="image/*" previewImages hint={STR_IMAGE_HINT} />}
           >
             {(chosen) => (
               <div class={styles["hasImage"]}>

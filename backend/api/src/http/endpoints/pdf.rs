@@ -45,7 +45,8 @@ pub mod user {
         claims: TokenUser,
         payload: Payload,
     ) -> Result<HttpResponse, error::Upload> {
-        let file = super::super::read_limited_payload(payload, FileKind::DocumentPdf).await?;
+        let file =
+            super::super::read_limited_payload(&**db, payload, FileKind::DocumentPdf).await?;
         let id = db::pdf::user::create(db.as_ref(), claims.0.user_id).await?;
 
         let mut txn = db.begin().await?;
@@ -78,7 +79,8 @@ pub mod user {
             return Err(error::Upload::ResourceNotFound);
         }
 
-        let file = super::super::read_limited_payload(payload, FileKind::DocumentPdf).await?;
+        let file =
+            super::super::read_limited_payload(&mut *txn, payload, FileKind::DocumentPdf).await?;
 
         upload_service::process_user_pdf_bytes(&mut txn, &s3, id.0, file).await?;
 

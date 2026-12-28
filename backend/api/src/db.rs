@@ -15,6 +15,7 @@ pub(crate) mod entry_code;
 pub mod html_package;
 pub mod image;
 pub(crate) mod jig;
+pub mod limits;
 pub(crate) mod locale;
 pub(crate) mod media;
 pub(crate) mod meta;

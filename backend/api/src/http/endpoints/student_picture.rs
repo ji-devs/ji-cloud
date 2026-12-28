@@ -11,6 +11,7 @@ use shared::{
     domain::{
         audio::AudioId,
         image::{ImageFileKind, ImageId, ImageSize},
+        limits::LimitName,
         module::body::{Audio, Image},
         student::StudentPicturesResponse,
     },
@@ -27,10 +28,6 @@ use crate::{
     service::{s3, ServiceData},
 };
 
-/// The studio makes pictures smaller before it sends them, so this is generous.
-const MAX_PICTURE_BYTES: usize = 10 * 1024 * 1024;
-/// The studio records for a minute at most, which is well under half of this
-const MAX_RECORDING_BYTES: usize = 3 * 1024 * 1024;
 /// A small file can unpack into an enormous picture
 const MAX_PICTURE_PIXELS: u64 = 16_000_000;
 const PICTURES_PER_PAGE: u32 = 40;
@@ -43,17 +40,23 @@ fn read_picture(file: Vec<u8>) -> Result<(Vec<u8>, Vec<u8>, Vec<u8>), Upload> {
         .into_dimensions()
         .map_err(|_| Upload::InvalidMedia)?;
     if u64::from(width) * u64::from(height) > MAX_PICTURE_PIXELS {
-        return Err(Upload::FileTooLarge);
+        return Err(Upload::TooManyPixels);
     }
     let picture = reader(&file)?.decode().map_err(|_| Upload::InvalidMedia)?;
     Ok(generate_images(&picture, ImageSize::Sticker)?)
 }
 
-async fn read_file(mut payload: Payload, max_bytes: usize) -> Result<Vec<u8>, Error> {
+async fn read_file(
+    db: &PgPool,
+    mut payload: Payload,
+    size_limit: LimitName,
+) -> Result<Vec<u8>, Error> {
+    let limits = db::limits::all(db).await?;
     let mut file = Vec::new();
     while let Some(chunk) = payload.try_next().await? {
-        if file.len() + chunk.len() > max_bytes {
-            return Err(Error::Upload(Upload::FileTooLarge));
+        if file.len() + chunk.len() > limits.bytes(size_limit) {
+            let most = limits.most(size_limit);
+            return Err(Error::Upload(Upload::FileTooLarge(most)));
         }
         file.extend_from_slice(&chunk);
     }
@@ -66,7 +69,7 @@ async fn upload(
     student: TokenStudent,
     payload: Payload,
 ) -> Result<HttpResponse, Error> {
-    let file = read_file(payload, MAX_PICTURE_BYTES).await?;
+    let file = read_file(&db, payload, LimitName::StudentPictureMb).await?;
     let (original, resized, thumbnail) = tokio::task::spawn_blocking(move || read_picture(file))
         .await?
         .map_err(Error::Upload)?;
@@ -102,7 +105,7 @@ async fn upload_recording(
     student: TokenStudent,
     payload: Payload,
 ) -> Result<HttpResponse, Error> {
-    let file = read_file(payload, MAX_RECORDING_BYTES).await?;
+    let file = read_file(&db, payload, LimitName::StudentRecordingMb).await?;
     if !is_mp3(&file) {
         return Err(Error::Upload(Upload::InvalidMedia));
     }

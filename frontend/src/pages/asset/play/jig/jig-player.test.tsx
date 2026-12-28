@@ -1,6 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtures, type JigPlayerOptions, type JigResponse } from "../../../../contract/index";
+import { setLimits } from "../../../../lib/limits";
 import { shoreshWheelBodyExt } from "../../../../lib/module-body/shoresh-wheel";
 import { OverlayContainer } from "../../../../ui/overlay-container/overlay-container";
 import { JigPlayer } from "./jig-player";
@@ -22,6 +23,7 @@ class NoResizeObserver {
 beforeEach(async () => {
   vi.stubGlobal("ResizeObserver", NoResizeObserver);
   localStorage.clear();
+  setLimits({});
   await signIn(null);
   harness = createHarness();
 });
@@ -83,7 +85,7 @@ describe("the module's frame", () => {
     const page = await open(makeJig(["Cover", "Memory"]));
     const first = frameOf(page);
     expect(moduleOf(page)).toBe(moduleId(0));
-    expect([first.getAttribute("allow"), first.dataset["slot"]]).toEqual(["autoplay; fullscreen", "iframe"]);
+    expect([first.getAttribute("allow"), first.dataset["slot"]]).toEqual(["autoplay; fullscreen; microphone", "iframe"]);
     await click(find(page, '[data-testid="player.forward"]'));
     await after();
     const second = frameOf(page);

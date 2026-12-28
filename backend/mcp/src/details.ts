@@ -13,8 +13,6 @@ import { parseRecordingRef, recordingRef } from "./recordings";
 
 export const MAX_NAME = 200;
 const MAX_DESCRIPTION = 2_000;
-/** AGENT_MAX_RESOURCES of the API */
-const MAX_RESOURCES = 30;
 const STR_TOO_SOON = "These settings can't be changed right now. Try again in a few minutes.";
 
 /** What a new JIG can have too. */
@@ -53,7 +51,6 @@ export const SETTING_FIELDS = {
     .describe("Who can find it once the person publishes it: everyone who searches, or only those who have the link. Only when the person asks for it"),
   resources: z
     .array(resourceSchema)
-    .max(MAX_RESOURCES)
     .optional()
     .describe("Links and files for the teacher, such as a lesson plan. Each has a title, a type, and one of `link` (https), `image` or `recording` (one that was uploaded: User/…). Replaces the whole list. A `pdf` stays if you send it back; only the person can add one"),
 };

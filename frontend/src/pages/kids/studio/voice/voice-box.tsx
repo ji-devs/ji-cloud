@@ -4,13 +4,14 @@
 // Consumers: say-step.tsx, the cards, the places and the poster. Cases: voice.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
+import { limit } from "../../../../lib/limits";
 import { onCapture } from "../../../../lib/listen";
 import { audioLibUrl } from "../../../../lib/path";
 import { emitted, routedMemo, routedOnCleanup } from "../../../../lib/routed";
 import { Icon } from "../../kidzone/icon";
 import styles from "../../kidzone/styles.module.css";
 import { isBusy, type Studio } from "../state";
-import { deleteRecording, failPlaying, play, SECONDS, startRecording, stopPlaying, stopRecording } from "./actions";
+import { deleteRecording, failPlaying, play, startRecording, stopPlaying, stopRecording } from "./actions";
 import { isRecorded, type Doing, type Voice } from "./state";
 
 const STR_STOP = "Stop";
@@ -55,7 +56,7 @@ function buttons(voice: Voice, studio: Studio, doing: Doing, recorded: boolean):
       return (
         <>
           <Choice class={styles["stop"]} icon="fa-solid fa-stop" label={STR_STOP} onClick={() => stopRecording(voice, studio)} />
-          <p class={styles["tip"]}>{`Recording… ${voice.seconds.signal()} of ${SECONDS} seconds`}</p>
+          <p class={styles["tip"]}>{`Recording… ${voice.seconds.signal()} of ${limit("studentRecordingSeconds")} seconds`}</p>
         </>
       );
     case "Playing":

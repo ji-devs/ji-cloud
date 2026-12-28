@@ -21,6 +21,7 @@ use shared::domain::{
         },
         ImageSize,
     },
+    limits::LimitName,
     user::UserId,
 };
 use sqlx::{
@@ -33,6 +34,7 @@ use uuid::Uuid;
 use crate::{
     fixture::Fixture,
     helpers::{initialize_server_and_get_db, LoginExt},
+    limits::set,
 };
 
 const USER: &str = "1f241e1b-b537-493f-a230-075cb16315be";
@@ -379,51 +381,31 @@ async fn limits(db: &PgPool, user: UserId) -> sqlx::Result<(Option<i64>, Option<
     Ok((amount.per_day, amount.total_cost))
 }
 
-/// Admins set the limits of everybody else. What a request leaves out stays as it is.
+/// Admins set the limits of everybody else.
 #[sqlx::test]
 async fn admins_set_the_daily_limits(
     pool_opts: PgPoolOptions,
     conn_opts: PgConnectOptions,
 ) -> anyhow::Result<()> {
     const DOLLAR: i64 = 1_000_000;
-    let (app, db) = initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
-    let handle = app.handle();
-    let url = format!(
-        "http://0.0.0.0:{}/v1/admin/image-generation-settings",
-        app.port()
-    );
-    let _join_handle = tokio::spawn(app.run_until_stopped());
-    let client = reqwest::Client::new();
-    let set = |body: Value| client.patch(&url).json(&body).login().send();
+    let (_app, db) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
     let teacher = UserId(Uuid::from_u128(1));
     assert_eq!(limits(&db, teacher).await?, (Some(25), Some(50 * DOLLAR)));
     assert_eq!(limits(&db, user()).await?, (None, None), "an admin");
     let app = service::Amount::app(&db).await?;
     assert_eq!(app.total_cost, Some(50 * DOLLAR), "an app, also an admin's");
+    assert_eq!(app.per_day, Some(40));
 
-    set(json!({ "model": "Pro" })).await?.error_for_status()?;
-    for too_much in [
-        json!({ "maxPerDay": 10_001 }),
-        json!({ "maxTotalDollars": 10_001 }),
-    ] {
-        assert_eq!(set(too_much).await?.status(), StatusCode::BAD_REQUEST);
-    }
-    assert_eq!(limits(&db, teacher).await?, (Some(25), Some(50 * DOLLAR)));
-
-    set(json!({ "maxTotalDollars": 3 }))
-        .await?
-        .error_for_status()?;
+    set(&db, LimitName::ImagesTotalDollarsPerDay, 3).await?;
     for max in [Some(0), None] {
-        let resp = set(json!({ "maxPerDay": max })).await?.error_for_status()?;
-        let body: Value = resp.json().await?;
-        assert_eq!(
-            (&body["model"], &body["maxPerDay"], &body["maxTotalDollars"]),
-            (&json!("Pro"), &json!(max), &json!(3))
-        );
-        assert_eq!(limits(&db, teacher).await?, (max, Some(3 * DOLLAR)));
+        set(&db, LimitName::ImagesPerDay, max).await?;
+        let expected = (max.map(i64::from), Some(3 * DOLLAR));
+        assert_eq!(limits(&db, teacher).await?, expected);
     }
-
-    handle.stop(true).await;
+    set(&db, LimitName::AppImagesPerDay, 7).await?;
+    let app = service::Amount::app(&db).await?;
+    assert_eq!((app.per_day, app.total_cost), (Some(7), Some(3 * DOLLAR)));
     Ok(())
 }
 

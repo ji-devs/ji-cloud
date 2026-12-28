@@ -2,9 +2,10 @@
 // page of a school and training are comments in the old table, so they are not here.
 //
 // Consumers: pricing-table. Cases: pricing.test.tsx.
+import { limit } from "../../../lib/limits";
 
-/** A mark, a slot of the table, nothing at all (a cell that a narrow screen leaves out), or a text, whose lines are parted by \n. */
-export type Cell = "check" | "dash" | "empty" | { readonly text: string } | { readonly slot: "basic" | "pro" | "school" | "free" };
+/** A mark, a slot of the table, nothing at all (a cell that a narrow screen leaves out), or a text, whose lines are parted by \n; a function reads a limit, tracked. */
+export type Cell = "check" | "dash" | "empty" | { readonly text: string | (() => string) } | { readonly slot: "basic" | "pro" | "school" | "free" };
 
 export interface TableRow {
   readonly color: "blue" | "white";
@@ -20,6 +21,12 @@ export interface TableRow {
   /** Free, Basic and Pro. */
   readonly individuals: readonly [Cell, Cell, Cell];
 }
+
+const count = (number: number, one: string): string => `${number} ${one}${number === 1 ? "" : "s"}`;
+const STR_FREE_CONTENT = (plays: number): string => `FREE content only\n(${count(plays, "JIG")} per day)`;
+const STR_LIMITED = (what: string): string => `Limited to ${what}`;
+const limitedJigs = { text: () => STR_LIMITED(count(limit("jigsWithoutPro"), "JIG")) };
+const limitedResources = { text: () => STR_LIMITED(count(limit("resourcesOnBasic"), "resource")) };
 
 const NOTHING = ["empty", "empty", "empty"] as const;
 const ALL = ["check", "check", "check"] as const;
@@ -45,16 +52,16 @@ export const TABLE_ROWS: readonly TableRow[] = [
     color: "white",
     header: "Unlimited access to JIGs (Jewish Interactive Games), playlists, & resources",
     school: "check",
-    individuals: [{ text: "FREE content only\n(5 JIGs per day)" }, "check", "check"],
+    individuals: [{ text: () => STR_FREE_CONTENT(limit("playsPerDayOnFree")) }, "check", "check"],
   },
   { color: "white", header: "Create a playlist of Jigzi content", school: "check", individuals: PAID },
   { color: "white", header: "Share content with students/children ", school: "check", individuals: PAID },
   { color: "white", end: true, header: "Scoring & Assessment - track progress with performance and reporting features", school: "check", individuals: PAID },
   { color: "blue", begin: true, header: "Creation", isTitle: true, school: "empty", individuals: NOTHING },
-  { color: "blue", header: "Create your own JIGs", school: "check", individuals: [{ text: "Limited to 3 JIGs" }, { text: "Limited to 3 JIGs" }, "check"] },
+  { color: "blue", header: "Create your own JIGs", school: "check", individuals: [limitedJigs, limitedJigs, "check"] },
   { color: "blue", header: "Full access to ALL images & themes", school: "check", individuals: [{ text: "FREE images & themes" }, { text: "FREE images & themes" }, "check"] },
   { color: "blue", header: "Print images, posters & flashcards", school: "check", individuals: PAID },
-  { color: "blue", header: "Upload & share your own resources", school: "check", individuals: ["dash", { text: "Limited to 3 resources" }, "check"] },
+  { color: "blue", header: "Upload & share your own resources", school: "check", individuals: ["dash", limitedResources, "check"] },
   { color: "white", begin: true, header: "Community", isTitle: true, school: "check", individuals: NOTHING },
   { color: "white", end: true, header: "A community profile page displaying your Jigzi creations", school: "check", individuals: ALL },
   { color: "white", end: true, header: "Follow favorite creators & join circles to build your personal community", school: "check", individuals: ALL },

@@ -1,7 +1,6 @@
 use chrono::{DateTime, Duration, Utc};
 use futures::future::join_all;
 use serde_json::value::Value;
-use shared::config::JIG_PLAYER_SESSION_VALID_DURATION_SECS;
 use shared::domain::additional_resource::{AdditionalResource, ResourceContent};
 use shared::domain::asset::DraftOrLive;
 use shared::domain::jig::codes::{
@@ -13,6 +12,7 @@ use shared::domain::jig::{
     player::JigPlayerSettings,
     AssessReviewSettings, JigId,
 };
+use shared::domain::limits::LimitName;
 use shared::domain::module::LiteModule;
 use shared::domain::user::UserId;
 use shared::domain::{
@@ -59,7 +59,10 @@ pub async fn insert(
     name: Option<&str>,
     settings: &JigPlayerSettings,
 ) -> Result<JigCodeResponse, error::JigCode> {
-    let expires_at = Utc::now() + Duration::seconds(JIG_PLAYER_SESSION_VALID_DURATION_SECS as i64);
+    let days = crate::db::limits::all(&mut *txn)
+        .await?
+        .most(LimitName::JigCodeDays);
+    let expires_at = Utc::now() + Duration::days(i64::from(days));
 
     if super::is_gated(&mut *txn, jig_id).await? {
         return Err(error::JigCode::ResourceNotFound);

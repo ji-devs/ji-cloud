@@ -14,7 +14,7 @@ const STR_REPLACE_BY_FILE = "Uploading a file replaces the audio you have now.";
 const STR_REPLACE_BY_RECORDING = "Recording replaces the audio you have now.";
 const STR_CONTINUE = "Continue";
 
-export function AddMethod(props: { state: AudioInputState; addMethod: AudioInputAddMethod }): JSX.Element {
+export function AddMethod(props: { state: AudioInputState; group: string; addMethod: AudioInputAddMethod }): JSX.Element {
   const { state, addMethod } = untrack(() => ({ state: props.state, addMethod: props.addMethod }));
   const choose = (): void => {
     chooseMethod(state, addMethod);
@@ -29,7 +29,7 @@ export function AddMethod(props: { state: AudioInputState; addMethod: AudioInput
   };
   return (
     <label data-slot="options" ref={[onCapture("click", (event) => void askFirst(event), { passive: false }), onCapture("change", choose)]}>
-      <input type="radio" name="type" value={addMethod === "Record" ? "record" : "upload"} checked={state.addMethod.signal() === addMethod} data-testid="audioInput.method" data-method={addMethod === "Record" ? "record" : "upload"} />
+      <input type="radio" name={props.group} value={addMethod === "Record" ? "record" : "upload"} checked={state.addMethod.signal() === addMethod} data-testid="audioInput.method" data-method={addMethod === "Record" ? "record" : "upload"} />
       {addMethod === "Record" ? STR_OPTION_RECORD : STR_OPTION_UPLOAD}
     </label>
   );

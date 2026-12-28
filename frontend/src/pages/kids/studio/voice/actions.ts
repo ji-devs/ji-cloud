@@ -2,6 +2,7 @@
 //
 // Consumer: voice-box.tsx. Cases: voice.test.tsx.
 import { rethrowIfCrash } from "../../../../lib/crash";
+import { askLimit } from "../../../../lib/limits";
 import { createAudioRecorder, type AudioRecorder } from "../../../../module/systems/audio-input/recorder";
 import { stopSpeech } from "../../kidzone/aloud";
 import { uploadRecording } from "../../kidzone/api";
@@ -9,9 +10,6 @@ import { spawn } from "../../kidzone/spawn";
 import type { Audio } from "../../../../contract/index";
 import { change, type Studio } from "../state";
 import type { Voice } from "./state";
-
-/** Longest recording (voice.rs:21) */
-export const SECONDS = 60;
 
 const STR_NO_MICROPHONE = "Jigzi can’t hear you. Let it use the microphone, or ask your teacher for help.";
 const STR_NOT_SAVED = "Your recording wasn’t saved. Check the internet and record it again.";
@@ -54,7 +52,8 @@ export function startRecording(voice: Voice, studio: Studio): void {
     const { stopped } = voice;
     voice.seconds.set(0);
     voice.doing.set("Recording");
-    while (voice.seconds.get() < SECONDS) {
+    const most = await askLimit("studentRecordingSeconds");
+    while (voice.seconds.get() < most) {
       await second();
       if (voice.stopped !== stopped || studio.left) return;
       voice.seconds.set(voice.seconds.get() + 1);

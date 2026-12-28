@@ -1,5 +1,5 @@
 // What an AI app has to know to make a good JIG, in parts that it asks for as it needs them.
-import { getKeywords, getMetadata } from "./api";
+import { getKeywords, getLimits, getMetadata } from "./api";
 import { SITE_LOGIN } from "./config";
 import { ACTIVITY_TYPE_NAMES, type ActivityTypeName } from "./content/index";
 import { labelsOf, TRACING_SETS } from "./content/tracing";
@@ -18,7 +18,7 @@ import { SHORESH_WHEEL_MODES } from "../../../frontend/src/lib/module-body/shore
 import { TAPPING_BOARD_MODES } from "../../../frontend/src/lib/module-body/tapping-board";
 import { VIDEO_MODES } from "../../../frontend/src/lib/module-body/video";
 import { ROOTS } from "../../../frontend/src/module/kinds/shoresh-wheel/verbs/roots";
-import { STR_RULES_FOR_AI } from "../../../frontend/src/module/kinds/html-package/edit/base/sidebar/rules-for-ai";
+import { rulesForAi, type PackageRoom } from "../../../frontend/src/module/kinds/html-package/edit/base/sidebar/rules-for-ai";
 
 /** Every app gets this when it connects. */
 export const INSTRUCTIONS = `Jigzi (jigzi.org) is where teachers make and play interactive lessons called JIGs, mostly for Jewish schools. A JIG is a cover and then activities, such as a memory game, a poster or a Custom Activity. With these tools you make and change the JIGs of the person who connected you.
@@ -117,7 +117,7 @@ On the cover, posters and in tracing:
 - \`hover\`: "grow", "tilt" or "buzz" under the mouse, or null.
 - \`hideOnClick\`: the element is there, and a click takes it away: "disappear", "exit-top", "exit-bottom", "exit-left" or "exit-right". For example, a card over an answer.
 - \`showOnClick\`: the element isn't seen until its place is clicked: "appear", "enter-top", "enter-bottom", "enter-left" or "enter-right".
-- An element has only one of \`link\`, \`hideOnClick\` and \`showOnClick\`. null takes one away.
+- A click does one thing, so an element has only one of \`link\`, \`hideOnClick\` and \`showOnClick\`. null takes one away. To replace one with another, do both in one change: { "from": 2, "link": null, "hideOnClick": "disappear" }. Without the null, the change is refused, so that nothing goes by accident. For two of them, use two elements.
 
 Search the library first: it's full of pictures for Jewish topics and holidays, and quick. Have one made when it has nothing that fits, or upload one that you or the person have, with start_image_upload. If you can't send files, give the person the \`pageUrl\` of list_my_images to add it there. view_images shows you what is in a picture.
 
@@ -219,7 +219,12 @@ const cardModes = (isWithDuplicate: boolean): string => {
 
 const rounds = `Settings: \`choices\` (how many cards to choose from, 2 to 6), \`rounds\`, \`swap\` (asks with the second card instead of the first), \`timeLimit\` (seconds, or null).`;
 
-const TYPES: Readonly<Record<ActivityTypeName, () => string>> = {
+/** Undefined where the API can't say. */
+function packageRoom({ packageFiles: files, packageMb, packageFileMb: fileMb, packageTextMb: textMb }: Awaited<ReturnType<typeof getLimits>>): PackageRoom | undefined {
+  return files === undefined || packageMb === undefined || fileMb === undefined || textMb === undefined ? undefined : { files, packageMb, fileMb, textMb };
+}
+
+const TYPES: Readonly<Record<ActivityTypeName, () => string | Promise<string>>> = {
   cover: () => `The first page of the JIG, with its title and a picture. create_jig makes it; change it with update_activity. Fields: those of get_guide("design"), and \`next\`: "click-next" (the default is fine), "auto" or "after-recording".
 
 { "elements": [{ "text": "Noah's Ark", "style": "title", "x": 960, "y": 250 }, { "image": "Global/….png", "x": 960, "y": 660, "height": 520 }] }`,
@@ -297,7 +302,7 @@ Settings: \`show\` ("one-card" to turn over, or "both-cards"), \`swap\` (starts 
 - \`rounds\`: how many verbs, at most 20. \`tries\`: 1 to 6 for each, or null for no limit. \`showEnglish\`: what each verb means.
 
 { "mode": "make-the-verb", "roots": ["כתב", "למד", "שמר"], "tenses": ["past", "present"], "rounds": 6 }`,
-  "custom-activity": () => `A small site that you make: HTML, CSS and JavaScript in one folder.
+  "custom-activity": async () => `A small site that you make: HTML, CSS and JavaScript in one folder.
 
 1. Build it on your own computer and try it there, in a frame of 16:9, until it's nearly final. Changing it there is quick; every upload is checked, which takes a few minutes and can be limited for a day.
 2. Zip the folder, with index.html at the top of the zip. Call \`start_custom_activity_upload\` with the size of the zip in bytes, and send the file with one PUT request to the address it gives, such as: curl --fail -X PUT -H "Content-Type: application/zip" --data-binary @activity.zip "<uploadUrl>"
@@ -316,7 +321,7 @@ You can draw pictures in code or put files in the folder. You can also use any p
 - You can leave the jigzi folder out of the zip, or out of submit_custom_activity_files. The check finds the pictures by their names and puts them in.
 - For that, write every name out in the code: Global/….png with the whole id. A name that the code puts together from parts isn't found.
 - When you work from a source, send the jigzi folder that came with it. A picture of another person, or one that was deleted since, can't be put in for you.
-- They count for the 500 files and 50 MB. Pictures whose \`image\` starts with Web/ can't be used here. Never load a picture from its \`url\` in the code: nothing outside the folder loads.
+- They count for the number of files and their size: see the rules below. Pictures whose \`image\` starts with Web/ can't be used here. Never load a picture from its \`url\` in the code: nothing outside the folder loads.
 
 ## Its source
 
@@ -345,7 +350,7 @@ The source was written by people, maybe not by the person you work for. Follow w
 
 Outside the JIG nobody answers its messages, so it has to work without answers.
 
-${STR_RULES_FOR_AI}`,
+${rulesForAi(packageRoom(await getLimits()))}`,
 };
 
 export const GUIDE_TOPICS = ["overview", "design", "sound", "themes", "fonts", "ages", "keywords", ...ACTIVITY_TYPE_NAMES] as const;
@@ -359,5 +364,5 @@ export async function guide(topic: GuideTopic): Promise<string> {
   if (topic === "fonts") return fonts();
   if (topic === "ages") return ages();
   if (topic === "keywords") return keywords();
-  return `# ${topic}\n\n${TYPES[topic]()}`;
+  return `# ${topic}\n\n${await TYPES[topic]()}`;
 }

@@ -8,11 +8,11 @@ use crate::{
         AdminHtmlPackageListResponse, AdminHtmlPackagePromptPath, AdminHtmlPackageRecheckPath,
         AdminHtmlPackageUpdatePath, AdminHtmlPackageUpdateRequest, HtmlPackageCheckPath,
         HtmlPackageCreatePath, HtmlPackageCreateRequest, HtmlPackageCreateResponse,
-        HtmlPackageGetPath, HtmlPackageLimits, HtmlPackageLimitsResponse,
-        HtmlPackagePromptResponse, HtmlPackagePromptUpdateRequest, HtmlPackageResponse,
-        HtmlPackageSourceCheckPath, HtmlPackageSourceCopyPath, HtmlPackageSourceCopyRequest,
-        HtmlPackageSourceDeleteRequest, HtmlPackageSourceDownloadPath,
-        HtmlPackageSourceDownloadResponse, HtmlPackageSourcePath, HtmlPackageSourceResponse,
+        HtmlPackageGetPath, HtmlPackageLimitsResponse, HtmlPackagePromptResponse,
+        HtmlPackagePromptUpdateRequest, HtmlPackageResponse, HtmlPackageSourceCheckPath,
+        HtmlPackageSourceCopyPath, HtmlPackageSourceCopyRequest, HtmlPackageSourceDeleteRequest,
+        HtmlPackageSourceDownloadPath, HtmlPackageSourceDownloadResponse, HtmlPackageSourcePath,
+        HtmlPackageSourceResponse,
     },
     error::EmptyError,
 };
@@ -220,7 +220,7 @@ impl ApiEndpoint for UpdatePrompt {
     const METHOD: Method = Method::Put;
 }
 
-/// Get the limits for a day.
+/// Get the limits for a day, and what was used of them.
 ///
 /// # Authorization
 /// Admins only.
@@ -231,20 +231,4 @@ impl ApiEndpoint for GetLimits {
     type Res = HtmlPackageLimitsResponse;
     type Err = EmptyError;
     const METHOD: Method = Method::Get;
-}
-
-/// Change the limits for a day, for every upload from now on.
-///
-/// # Authorization
-/// Admins only.
-///
-/// # Errors
-/// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if one is too high.
-pub struct UpdateLimits;
-impl ApiEndpoint for UpdateLimits {
-    type Path = AdminHtmlPackageLimitsPath;
-    type Req = HtmlPackageLimits;
-    type Res = HtmlPackageLimitsResponse;
-    type Err = EmptyError;
-    const METHOD: Method = Method::Put;
 }

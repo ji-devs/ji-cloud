@@ -1,4 +1,4 @@
-// The editor of an activity's instructions or feedback: a text of at most 250 characters and an audio
+// The editor of an activity's instructions or feedback: a text, of at most 250 characters unless its owner says so, and an audio
 // (components/src/instructions/editor/dom.rs).
 //
 // Owns: TextAudioEditor, the view of createTextAudioEditor (state.ts). Consumers: the Instructions and Feedback
@@ -52,8 +52,9 @@ type InstructionsAudio = ReturnType<TextAudioEditorState["instructions"]["get"]>
 function InstructionsTextInput(props: { state: TextAudioEditorState }): JSX.Element {
   const state = untrack(() => props.state);
   const text = (): string => state.instructions.signal().text ?? "";
+  const max = state.text.max ?? MAX_INSTRUCTION_TEXT_LEN;
   const changeText = (element: HTMLTextAreaElement, alsoHistory: boolean): void => {
-    const limited = limitText(MAX_INSTRUCTION_TEXT_LEN, element.value);
+    const limited = limitText(max, element.value);
     const isCut = limited !== element.value;
     save(state, { text: limited === "" ? null : limited }, alsoHistory);
     if (isCut) element.value = limited;
@@ -66,7 +67,7 @@ function InstructionsTextInput(props: { state: TextAudioEditorState }): JSX.Elem
   // undo or redo changes the label's count and the saved text but not what the textarea shows
   // (frontend/apps/crates/components/src/instructions/editor/dom.rs:64, PB-Q-shared-board-130).
   return (
-    <InputWrapper label={`${state.text.label} (${graphemeCount(text())}/${MAX_INSTRUCTION_TEXT_LEN})`} hebrewInputs={<HebrewButtons kind="reveal" host={{ "data-slot": "hebrew-inputs" }} />}>
+    <InputWrapper label={`${state.text.label} (${graphemeCount(text())}/${max})`} hebrewInputs={<HebrewButtons kind="reveal" host={{ "data-slot": "hebrew-inputs" }} />}>
       <textarea
         dir="auto"
         placeholder={state.text.placeholder}

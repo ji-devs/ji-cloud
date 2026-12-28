@@ -6,9 +6,9 @@ use std::any::TypeId;
 
 use shared::api::endpoints::{
     account, additional_resource, admin, agent, ai_creator, animation, audio, billing, category,
-    circle, class, connected_app, course, html_package, image, jig, locale, media, meta, module,
-    pdf, playlist, resource, search, session, student, tracing_alphabet, user, visibility,
-    word_puzzles,
+    circle, class, connected_app, course, html_package, image, jig, limits, locale, media, meta,
+    module, pdf, playlist, resource, say_it, search, session, student, tracing_alphabet, user,
+    visibility, word_puzzles,
 };
 use shared::api::{ApiEndpoint, PathParts};
 use ts_rs::TS;
@@ -451,15 +451,7 @@ pub fn all() -> Vec<Entry> {
         ep!(jig::Unlike, [0]),
         ep!(jig::UpdateDraftData, [0]),
         ep!(jig::UserPlay, [0]),
-        ep!(
-            jig::codes::Create,
-            [],
-            Flag::SuccessBodyDiffers(
-                201,
-                "JigCodeResponse",
-                "backend/api/src/http/endpoints/jig/codes.rs:28"
-            )
-        ),
+        ep!(jig::codes::Create, []),
         ep!(jig::codes::GetJigCode, [0]),
         ep!(jig::codes::JigCodeList, []),
         ep!(jig::codes::JigCodeSessions, [0]),
@@ -682,8 +674,17 @@ pub fn all() -> Vec<Entry> {
         ep!(html_package::GetLimits, []),
         ep!(html_package::GetPrompt, []),
         ep!(html_package::GetSource, [0, 1]),
-        ep!(html_package::UpdateLimits, []),
         ep!(html_package::UpdatePrompt, []),
+        // the handler also reads a `ListenQuery` from the query string, which `Req` does not say
+        ep!(
+            say_it::Listen,
+            [],
+            Flag::RawBody("backend/api/src/http/endpoints/say_it.rs:128")
+        ),
+        ep!(say_it::SuggestSayings, []),
+        ep!(limits::AdminGet, []),
+        ep!(limits::AdminUpdate, []),
+        ep!(limits::Get, []),
         ep!(visibility::AdminGet, []),
         ep!(visibility::AdminUpdate, []),
         ep!(visibility::GetHidden, []),

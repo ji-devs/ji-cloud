@@ -33,7 +33,7 @@ export const OUT = path.join(frontendDir, 'src/contract/client-meta.ts');
  * The query types of endpoints whose body is a raw file. Their Rust endpoint has `Req = ()` and names the query only in
  * its documentation (shared/rust/src/api/endpoints/ai_creator.rs:120-137); the old client was given it apart.
  */
-export const RAW_BODY_QUERIES = { 'ai_creator.SourceFile': 'SourceFileQuery' };
+export const RAW_BODY_QUERIES = { 'ai_creator.SourceFile': 'SourceFileQuery', 'say_it.Listen': 'ListenQuery' };
 
 /** The query type of an endpoint, or undefined. */
 function queryTypeOf(key, ep) {

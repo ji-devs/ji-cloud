@@ -12,17 +12,15 @@ import {
   STORAGE_KEY_PLAYED_WITHOUT_LOGIN_COUNT,
 } from "../../../../contract/index";
 import { rethrowIfCrash, unwrapOkJi } from "../../../../lib/crash";
+import { askLimit } from "../../../../lib/limits";
 import { getLocalStorage } from "../../../../lib/storage";
 import { getPlanTier, getUser, isUserSet } from "../../../../lib/user";
 import { logInfo } from "./log";
 import { readOr } from "./storage-value";
 
-export const PLAYED_WITHOUT_LOGIN_ALLOWED = 2;
-export const PLAYED_FREE_ACCOUNT_ALLOWED_DAILY = 5;
-
 /** The paywall dialog shows each line on its own, the empty first and last ones included. */
 export const STR_FREE_ACCOUNT_LIMIT = `
-    Looking to play more than ${PLAYED_FREE_ACCOUNT_ALLOWED_DAILY} JIGs in one day?
+    Looking to play more JIGs today?
     Upgrade now for UNLIMITED daily JIG plays.
 `;
 
@@ -35,18 +33,21 @@ export function initDailyPlayCount(): void {
   if (user !== null) setFreePlayedToday(user.daily_jig_play_count);
 }
 
-export function playRestricted(): Restricted | undefined {
+export async function playRestricted(): Promise<Restricted | undefined> {
   const userSet = isUserSet();
   logInfo(`play_restricted: is_user_set=${userSet}`);
   if (userSet) {
     const isFree = getPlanTier() === "Free";
+    if (!isFree) return undefined;
     const count = getFreePlayedToday();
-    logInfo(`play_restricted: is_free=${isFree}, free_count=${count}, limit=${PLAYED_FREE_ACCOUNT_ALLOWED_DAILY}`);
-    return isFree && count >= PLAYED_FREE_ACCOUNT_ALLOWED_DAILY ? "FreeAccountLimit" : undefined;
+    const most = await askLimit("playsPerDayOnFree");
+    logInfo(`play_restricted: free_count=${count}, limit=${most}`);
+    return count >= most ? "FreeAccountLimit" : undefined;
   }
   const count = getPlayedWithoutLogin();
-  logInfo(`play_restricted: no_login_count=${count}, limit=${PLAYED_WITHOUT_LOGIN_ALLOWED}`);
-  return count >= PLAYED_WITHOUT_LOGIN_ALLOWED ? "NoAccountLimit" : undefined;
+  const most = await askLimit("playsWithoutAccount");
+  logInfo(`play_restricted: no_login_count=${count}, limit=${most}`);
+  return count >= most ? "NoAccountLimit" : undefined;
 }
 
 /** Counts one play, at the first Start of a module. Only for a player with a quota that is no student's. */

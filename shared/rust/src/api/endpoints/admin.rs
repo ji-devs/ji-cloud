@@ -246,10 +246,6 @@ impl ApiEndpoint for GetImageGenerationSettings {
 }
 
 /// Update the settings of "Generate with AI". Returns the updated settings.
-///
-/// # Errors
-/// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if a limit is over
-///   [`MAX_IMAGE_GENERATION_LIMIT`](crate::domain::admin::MAX_IMAGE_GENERATION_LIMIT).
 pub struct UpdateImageGenerationSettings;
 impl ApiEndpoint for UpdateImageGenerationSettings {
     type Path = AdminImageGenerationSettingsPath;

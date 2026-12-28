@@ -26,8 +26,9 @@ describe("play session records", () => {
       { WordPuzzles: { stable_module_id: "word-puzzles", best_score: null, words_total: 0, best_words_found: 0, hints_used_on_best: 0, best_words: [] } },
       { Wheel: { stable_module_id: "wheel", items: [] } },
       { DigSite: { stable_module_id: "dig-site", finds: [], empty_squares: 0 } },
+      { SayIt: { stable_module_id: "say-it", counts_in_score: true, items: [] } },
     ];
-    expect(modules.map(jigPlaySessionModuleStableId)).toEqual(["matching", "card-quiz", "drag-drop", "find-answer", "tracing", "word-puzzles", "wheel", "dig-site"]);
+    expect(modules.map(jigPlaySessionModuleStableId)).toEqual(["matching", "card-quiz", "drag-drop", "find-answer", "tracing", "word-puzzles", "wheel", "dig-site", "say-it"]);
   });
 });
 
@@ -54,6 +55,13 @@ it("gives a point for each thing a wheel asked, or the part of it that was earne
 it("gives a point for each artifact of a dig that was collected", () => {
   const find = (uncovered: boolean, collected: boolean) => ({ artifact_id: "", name: "", uncovered, collected, heard_to_end: null });
   expect(shown({ DigSite: { stable_module_id, finds: [find(true, true), find(true, false), find(false, false)], empty_squares: 4 } })).toBe("1|3");
+});
+
+it("gives a point for each word that was said, or the part of it that its score is", () => {
+  const item = (best_score: number | null, skipped = false) => ({ item_id: "", text: "", best_score, tries: 1, skipped });
+  const items = [item(82), item(100), item(null), item(null, true)];
+  expect(shown({ SayIt: { stable_module_id, counts_in_score: true, items } })).toBe("1.82|3");
+  expect(shown({ SayIt: { stable_module_id, counts_in_score: false, items } })).toBe("");
 });
 
 it("shows points with at most two decimals", () => {
