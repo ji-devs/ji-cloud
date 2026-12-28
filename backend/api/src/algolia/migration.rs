@@ -45,7 +45,14 @@ pub(crate) async fn media_index(
         ]),
     };
 
-    client.set_settings(media_index, &settings).await?;
+    if let Err(error) = client.set_settings(media_index, &settings).await {
+        // As in `jig_index`: don't fail startup, retry on the next start.
+        log::error!(
+            "failed to apply media index settings (will retry on next start): {:?}",
+            error
+        );
+        return Ok(());
+    }
 
     sqlx::query!(r#"update algolia_index_settings set updated_at = now(), index_hash = $1 where index_name = $2"#, MEDIA_HASH, MEDIA_INDEX).execute(txn).await?;
 
