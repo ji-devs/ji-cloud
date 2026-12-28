@@ -93,11 +93,25 @@ it.each([
   await type(name, text);
   expect(rowOf(name)).toContain(problem);
   expect(field(name).getAttribute("aria-invalid")).toBe("true");
-  expect(bar()?.textContent).toContain("Check the numbers in red.");
+  expect(bar()?.textContent).toContain(`Check “${STR_LIMITS[name].name}”`);
   expect(buttonOf("Save").hasAttribute("disabled")).toBe(true);
   await press(buttonOf("Undo"));
   expect(rowOf(name)).not.toContain(problem);
   expect(bar()).toBeNull();
+});
+
+it("leads to the first number that is wrong", async () => {
+  await type("sayItTotalPerHour", "x");
+  await type("packageUploadsPerDay", "x");
+  await press(buttonOf(`Check “${STR_LIMITS.packageUploadsPerDay.name}” and 1 more`));
+  expect(document.activeElement).toBe(field("packageUploadsPerDay"));
+});
+
+it("the browser asks before a refresh loses what was typed", async () => {
+  const leave = (): boolean => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  expect(leave()).toBe(true);
+  await type("pictureMb", "20");
+  expect(leave()).toBe(false);
 });
 
 it("keeps what was typed when it could not be saved", async () => {

@@ -65,8 +65,14 @@
   column-gap: 12px;
   row-gap: 4px;
 }
+/* As high with the focus as without, so that the rows below stay where they are. */
+.input {
+  min-block-size: 46px;
+}
 .input input {
   min-block-size: 32px;
+  /* Above the bar with the button that leads here */
+  scroll-margin-block: 120px;
 }
 .unit {
   font-size: 14px;
@@ -100,6 +106,16 @@
 .bar .text {
   flex: 1;
   font-weight: 500;
+}
+.fix {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  color: var(--red-alert);
+  cursor: pointer;
 }
 @media (max-width: 1023px) {
   .main {

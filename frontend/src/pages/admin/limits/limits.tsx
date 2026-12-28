@@ -3,9 +3,9 @@
 //
 // Consumers: pages/admin/router. Cases: limits.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { For, Show } from "solid-js";
-import type { AdminLimit } from "../../../contract/index";
-import { onCapture } from "../../../lib/listen";
+import { For, Show, untrack } from "solid-js";
+import type { AdminLimit, LimitName } from "../../../contract/index";
+import { onCapture, onWindowCapture } from "../../../lib/listen";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
 import { RouteLink } from "../route-link";
@@ -23,17 +23,27 @@ const STR_OR_EMPTY = " Leave it empty for no limit.";
 const STR_SAVE = "Save";
 const STR_SAVING = "Saving…";
 const STR_UNDO = "Undo";
-const STR_FIX = "Check the numbers in red.";
 
 const number = (value: number): string => value.toLocaleString("en-US");
 const strRange = ({ lowest, highest }: AdminLimit): string => `${number(lowest)} to ${number(highest)}`;
 const strHint = (limit: AdminLimit): string => `${strRange(limit)} · Default: ${limit.default === null ? STR_NO_LIMIT.toLowerCase() : number(limit.default)}`;
 const strProblem = (limit: AdminLimit): string => `Use a whole number from ${strRange(limit)}.${limit.canBeUnlimited ? STR_OR_EMPTY : ""}`;
+const strFix = (name: string, more: number): string => `Check “${name}”${more === 0 ? "" : ` and ${more} more`}`;
 const strChanges = (count: number): string => (count === 1 ? "1 change" : `${count} changes`);
+
+const fieldId = (name: LimitName): string => `limit-${name}`;
 
 export function LimitsPage(): JSX.Element {
   const state = createLimitsState();
   load(state);
+  // The browser asks before a refresh or a closed tab loses what was typed.
+  onWindowCapture(
+    "beforeunload",
+    (event) => {
+      if (untrack(() => changedRows(state)).length > 0) event.preventDefault();
+    },
+    { passive: false },
+  );
   return (
     <div data-component="LimitsPage" class={styles["main"]}>
       <header class={styles["header"]}>
@@ -92,6 +102,7 @@ function LimitRow(props: { readonly row: Row }): JSX.Element {
       <div class={styles["field"]}>
         <InputWrapper error={isWrong()} host={{ class: styles["input"] }}>
           <input
+            id={fieldId(limit().name)}
             type="text"
             inputmode="numeric"
             aria-label={`${text().name}, ${text().unit}`}
@@ -111,17 +122,23 @@ function LimitRow(props: { readonly row: Row }): JSX.Element {
 /** At the bottom of the window while there is something to save. */
 function SaveBar(props: { readonly state: LimitsState }): JSX.Element {
   const changed = (): readonly Row[] => changedRows(props.state);
-  const isWrong = (): boolean => changed().some((row) => typedValue(row) === undefined);
+  const wrong = (): readonly LimitName[] => changed().flatMap((row) => (typedValue(row) === undefined ? row.saved.signal().name : []));
   return (
     <Show when={changed().length > 0}>
       <div class={styles["bar"]} data-testid="limits.save">
-        <p class={[styles["text"], isWrong() || props.state.error.signal() !== undefined ? styles["error"] : undefined]} role="status">
-          {isWrong() ? STR_FIX : (props.state.error.signal() ?? strChanges(changed().length))}
+        <p class={[styles["text"], props.state.error.signal() === undefined ? undefined : styles["error"]]} role="status">
+          <Show when={wrong()[0]} fallback={props.state.error.signal() ?? strChanges(changed().length)}>
+            {(first) => (
+              <button type="button" class={styles["fix"]} ref={onCapture("click", () => document.getElementById(fieldId(first()))?.focus())}>
+                {strFix(STR_LIMITS[first()].name, wrong().length - 1)}
+              </button>
+            )}
+          </Show>
         </p>
         <ButtonRect color="blue" kind="text" disabled={props.state.isSaving.signal()} host={{ ref: onCapture("click", () => undo(props.state)) }}>
           {STR_UNDO}
         </ButtonRect>
-        <ButtonRect color="blue" disabled={props.state.isSaving.signal() || isWrong()} host={{ ref: onCapture("click", () => save(props.state)) }}>
+        <ButtonRect color="blue" disabled={props.state.isSaving.signal() || wrong().length > 0} host={{ ref: onCapture("click", () => save(props.state)) }}>
           {props.state.isSaving.signal() ? STR_SAVING : STR_SAVE}
         </ButtonRect>
       </div>

@@ -53,7 +53,7 @@ export const STR_GROUPS: readonly LimitGroup[] = [
     limits: ["wordPuzzlesSuggestionsPerHour", "sayItSuggestionsPerHour", "sayItNetworkPerHour", "sayItTotalPerHour", "sayItRecordingMb"],
   },
   {
-    heading: "Classes and students",
+    heading: "KidZones and JIG codes",
     limits: ["classStudents", "studentFiles", "studentPictureMb", "studentRecordingMb", "studentRecordingSeconds", "jigCodeDays"],
   },
   {
@@ -68,7 +68,7 @@ export const STR_LIMITS: Readonly<Record<LimitName, LimitText>> = {
   soundMb: { name: "Largest sound file", unit: "MB" },
   pdfMb: { name: "Largest PDF", unit: "MB" },
   animationMb: { name: "Largest animation", unit: "MB", about: "Also counts for a picture from another website. A file from somebody’s computer can’t be larger than about 30 MB, whatever you choose here." },
-  uploadBoxMb: { name: "Largest file in an upload box", unit: "MB", about: "The boxes for resources, course units, sounds, profile pictures, and the pictures of circles and schools. The limits above count too." },
+  uploadBoxMb: { name: "Largest file in an upload box", unit: "MB", about: "The boxes for resources, course units, sounds, profile pictures, and the pictures of circles and schools. If a limit above is lower, that one counts." },
 
   jigsWithoutPro: { name: "JIGs without the Pro plan", unit: "JIGs", about: "How many JIGs a teacher on Free or Basic can have, and how many can be published. The same number counts for courses." },
   resourcesOnBasic: { name: "Resources on the Basic plan", unit: "resources" },
@@ -105,7 +105,7 @@ export const STR_LIMITS: Readonly<Record<LimitName, LimitText>> = {
   sayItTotalPerHour: { name: "Say It: recordings from everybody", unit: "an hour", about: "Google charges for every recording." },
   sayItRecordingMb: { name: "Say It: largest recording", unit: "MB" },
 
-  classStudents: { name: "Students in one class", unit: "students" },
+  classStudents: { name: "Students in one KidZone", unit: "students" },
   studentFiles: { name: "Pictures and recordings of one student", unit: "files", about: "How many a student can keep in all." },
   studentPictureMb: { name: "Largest picture from a student", unit: "MB" },
   studentRecordingMb: { name: "Largest recording from a student", unit: "MB" },

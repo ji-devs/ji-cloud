@@ -73,13 +73,13 @@ function SettingsForm(props: { state: ImageGenerationState }): JSX.Element {
           )}
         </For>
       </section>
+      <ButtonRect kind="filled" color="blue" disabled={state.saving.signal()} host={{ class: styles["save"], ref: onCapture("click", () => save(state)) }}>
+        {state.saving.signal() ? STR_SAVING : STR_SAVE}
+      </ButtonRect>
       <section class={page["section"]}>
         <h2 class={page["heading"]}>{STR_LIMITS_HEADING}</h2>
         <Show when={state.loaded.signal()}>{(loaded) => <SpentToday microUsd={loaded().dayCostMicroUsd} mostDollars={loaded().maxTotalDollars} />}</Show>
       </section>
-      <ButtonRect kind="filled" color="blue" disabled={state.saving.signal()} host={{ class: styles["save"], ref: onCapture("click", () => save(state)) }}>
-        {state.saving.signal() ? STR_SAVING : STR_SAVE}
-      </ButtonRect>
       <section class={page["section"]}>
         <h2 class={page["heading"]}>{STR_USE_HEADING}</h2>
         <dl class={page["stats"]}>
