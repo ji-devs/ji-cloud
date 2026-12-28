@@ -72,19 +72,18 @@ function seen(png, left, right, top, bottom, colors) {
 
 const LOOK = `
   const q = (s) => document.querySelector(s);
-  const bar = q('[data-component="JigPlayProgressBar"]'), frame = q('iframe[data-slot="iframe"]'), forward = q('[data-testid="player.forward"]');
+  const bar = q('[data-component="JigPlayProgressBar"]'), frame = q('iframe[data-slot="iframe"]');
   if (!bar) return { bar: null, body: document.body.innerText.slice(0, 200), href: location.href };
-  const r = bar.getBoundingClientRect(), f = forward && forward.getBoundingClientRect(), css = getComputedStyle(bar), fill = getComputedStyle(bar.firstElementChild);
+  const r = bar.getBoundingClientRect(), css = getComputedStyle(bar), fill = getComputedStyle(bar.firstElementChild);
   const rgb = (c) => c.match(/[\\d.]+/g).slice(0, 3).map(Number);
   let shown = true;
   for (let e = bar; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility !== 'visible' || Number(s.opacity) === 0) shown = false; }
   return {
     bar: { x: r.x, y: r.y, w: r.width, h: r.height }, shown, percent: bar.firstElementChild.style.width, colors: [rgb(css.backgroundColor), rgb(fill.backgroundColor)],
-    forward: f && { x: f.x + f.width / 2, y: f.y + f.height / 2 },
     module: frame && frame.src ? new URL(frame.src).pathname : null,
     done: !!q('[data-component="DialogOverlay"]'),
     view: { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, visual: visualViewport.height, page: document.documentElement.scrollHeight },
-    ua: navigator.userAgent, touch: navigator.maxTouchPoints,
+    ua: navigator.userAgent,
   };`;
 
 /** The first start of Safari on a new simulator can take longer than its driver waits. */
@@ -104,7 +103,6 @@ console.log("browser", JSON.stringify({ name: got.browserName, version: got.brow
 const s = `/session/${sessionId}`;
 const look = () => wd("POST", `${s}/execute/sync`, { script: LOOK, args: [] });
 const rows = [];
-let stuck = false;
 
 /**
  * Clicks an element with a script. Safari on the iPad Simulator does nothing with WebDriver's own clicks and touches,
@@ -138,7 +136,7 @@ async function startActivity() {
 async function check(step, phase) {
   const now = await look();
   if (!now.bar) { console.log("no bar in the page", JSON.stringify(now)); return undefined; }
-  if (rows.length === 0) console.log("view", JSON.stringify(now.view), now.ua, "touch points", now.touch);
+  if (rows.length === 0) console.log("view", JSON.stringify(now.view), now.ua);
   const name = `${String(step).padStart(2, "0")}-${phase}`;
   const { x, y, w, h } = now.bar, inset = h, line = y + h / 2;
   let inPage;
@@ -172,11 +170,11 @@ try {
   for (let i = 0; i < 40; i++) { await sleep(500); const now = await look(); if (now.bar && now.module) break; }
   for (let step = 1; step <= MAX_STEPS; step++) {
     await sleep(SETTLE);
-    const before = await check(step, "waiting");
+    const before = await check(step, "opened");
     if (before === undefined || before.done) break;
     if (await startActivity()) {
       await sleep(SETTLE);
-      const after = await check(step, "playing");
+      const after = await check(step, "started");
       if (after === undefined || after.done) break;
     }
     const hasMoved = await clickOn('[data-testid="player.forward"]', async () => {
@@ -185,7 +183,6 @@ try {
     });
     if (!hasMoved) {
       console.log("the forward arrow did nothing");
-      stuck = true;
       break;
     }
   }
@@ -194,6 +191,10 @@ try {
 }
 fs.writeFileSync(path.join(out, "result.json"), JSON.stringify(rows, null, 2));
 // At the end of the JIG a popup covers the player and dims the bar on purpose.
-const bad = rows.filter((row) => !row.done).filter((row) => !row.inDom || !row.inView || (row.onScreen ?? row.inPage) < 0.9);
-console.log(rows.length === 0 ? "nothing was checked" : bad.length ? `MISSING at ${bad.map((row) => `${row.step} (${row.module}, ${row.phase})`).join(", ")}` : `visible in all ${rows.length} checks`);
-process.exitCode = rows.length === 0 || stuck || bad.length ? 1 : 0;
+const checked = rows.filter((row) => !row.done);
+const missing = checked.filter((row) => !row.inDom || !row.inView || (row.onScreen ?? row.inPage) < 0.9);
+const hasFinished = rows.at(-1)?.done === true;
+if (missing.length > 0) console.log(`MISSING at ${missing.map((row) => `${row.step} (${row.module}, ${row.phase})`).join(", ")}`);
+else console.log(`visible in all ${checked.length} checks`);
+if (!hasFinished) console.log("the JIG was not played to its end");
+process.exitCode = missing.length > 0 || !hasFinished ? 1 : 0;

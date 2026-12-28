@@ -3,6 +3,7 @@ name: iPad check
 # A prototype: plays a JIG in Safari on Apple's iPad Simulator and checks at every activity that the player's progress
 # bar can be seen on the screen (frontend/dev/ipad/check-player-bar.mjs). It builds the player of this branch and uses
 # the JIGs of sandbox, as `task frontend:dev:iframe` does, so it needs no secret and nothing has to be deployed.
+# iPadOS 27 (the runner xcode-27) isn't here: its Safari driver doesn't find the simulator yet.
 
 on:
   workflow_dispatch:
@@ -35,10 +36,7 @@ jobs:
       matrix:
         include:
           - { name: iPadOS 26, os: 26, runner: macos-26 }
-          # Trial
-          - { name: iPadOS 27, os: 27, runner: xcode-27 }
-          - { name: iPadOS 27 with the fix, os: 27, runner: xcode-27, fix: true }
-          - { name: iPadOS 26 with the fix, os: 26, runner: macos-26, fix: true }
+          - { name: iPadOS 18, os: 18, runner: macos-15 }
     env:
       JIG: ${{ inputs.jig || '43dfad30-01e6-11f2-b899-7f430f3d4a8e' }}
       IPADOS: ${{ matrix.os }}
@@ -65,12 +63,6 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
 
-      - name: Try the fix
-        if: matrix.fix
-        run: |
-          perl -0pi -e 's/(\.controls \{\n  box-sizing: border-box;\n)/$1  will-change: transform;\n/' frontend/src/pages/asset/play/jig/jig-play-landing.module.css
-          git diff --exit-code && exit 1 || true
-
       - name: Build and serve the player
         run: |
           cp .env.sample .env
@@ -80,38 +72,14 @@ jobs:
           nohup task frontend:bundles:serve PORT=4105 > serve.log 2>&1 &
           for _ in $(seq 30); do curl -sf -o /dev/null http://localhost:4105/asset/play && break; sleep 1; done
 
-      - name: Open activities without the driver (trial)
-        if: matrix.os == 27
-        run: |
-          mkdir -p pictures
-          xcrun simctl bootstatus "$UDID" -b
-          for _ in $(seq 15); do xcrun simctl openurl "$UDID" http://localhost:4105/static/head.css && break; sleep 10; done
-          sleep 15
-          for i in 0 1 2 3 5 6; do
-            module=$(curl -s "https://api.sandbox.jigzi.org/v1/jig/$JIG/live" | jq -r ".jigData.modules[$i].id")
-            xcrun simctl openurl "$UDID" "http://localhost:4105/asset/play/jig/$JIG/$module"
-            sleep 12
-            xcrun simctl io "$UDID" screenshot "pictures/activity-$((i + 1))-screen.png"
-          done
-          sudo safaridriver --enable
-          nohup safaridriver -p 4445 --diagnose > driver.log 2>&1 &
-          sleep 3
-          for extra in '{}' '{"safari:deviceType":"iPad"}' '{"safari:platformVersion":"27.2"}' '{"safari:deviceName":"iPad (A16)"}'; do
-            body=$(jq -nc --argjson extra "$extra" '{capabilities: {alwaysMatch: ({browserName: "Safari", platformName: "iOS", "safari:useSimulator": true} + $extra)}}')
-            answer=$(curl -s -m 60 -X POST localhost:4445/session -d "$body")
-            echo "DRIVER $extra: $(head -c 400 <<< "$answer")"
-            id=$(jq -r '.value.sessionId // empty' <<< "$answer"); [ -z "$id" ] || curl -s -X DELETE "localhost:4445/session/$id"
-          done
-
       - name: Play the JIG
-        if: matrix.os != 27
         run: |
           xcrun simctl bootstatus "$UDID" -b
           # A new iPad says that it has started long before it can open Safari.
           for _ in $(seq 15); do xcrun simctl openurl "$UDID" http://localhost:4105/static/head.css && break; sleep 10; done
           sleep 15
           sudo safaridriver --enable
-          nohup safaridriver -p 4444 --diagnose > driver.log 2>&1 &
+          nohup safaridriver -p 4444 > driver.log 2>&1 &
           sleep 3
           capabilities=$(jq -nc --arg udid "$UDID" '{browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": $udid}')
           node frontend/dev/ipad/check-player-bar.mjs "http://localhost:4105/asset/play/jig/$JIG/" pictures http://localhost:4444 "$capabilities" \
@@ -122,15 +90,6 @@ jobs:
         run: |
           xcrun simctl io "$UDID" screenshot at-the-end.png || true
           tail -20 serve.log driver.log || true
-
-      - name: Print small pictures (trial)
-        if: always()
-        run: |
-          for picture in pictures/*-screen.png at-the-end.png; do
-            [ -f "$picture" ] || continue
-            sips -Z 420 -s format jpeg -s formatOptions 55 "$picture" --out small.jpg > /dev/null
-            echo "PICTURE $(basename "$picture" .png) $(base64 -i small.jpg | tr -d '\n')"
-          done
 
       - uses: actions/upload-artifact@v4
         if: always()
