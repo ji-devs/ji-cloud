@@ -101,8 +101,8 @@ it("shows what a wheel asked, with the points and the mistakes, for both wheels"
   const items = [{ label: "\u05d1\u05bc\u05b8 · ba", points: 2, max_points: 2, mistakes: 0 }, { label: "\u05d2\u05b4 · gi", points: 1, max_points: 2, mistakes: 1 }];
   const session: JigPlaySessionModule = { Wheel: { stable_module_id, items } };
   const shown = [
-    { items: [{ answer: { kind: "label", text: items[0]?.label }, figures: [{ label: "Points ", value: "2 / 2" }] }] },
-    { items: [{ answer: { kind: "label", text: items[1]?.label }, figures: [{ label: "Points ", value: "1 / 2" }, { label: "Mistakes ", value: "1" }] }] },
+    { items: [{ answer: { kind: "lines", lines: ["\u05d1\u05bc\u05b8", "ba"] }, figures: [{ label: "Points ", value: "2 / 2" }] }] },
+    { items: [{ answer: { kind: "lines", lines: ["\u05d2\u05b4", "gi"] }, figures: [{ label: "Points ", value: "1 / 2" }, { label: "Mistakes ", value: "1" }] }] },
   ];
   expect([results({ alefBetWheel: { content: null } }, session), results({ shoreshWheel: { content: null } }, session), sessionResults(undefined, session)]).toEqual([shown, shown, shown]);
   expect(results(wordPuzzlesBody({ content: null }), session)).toEqual([]);

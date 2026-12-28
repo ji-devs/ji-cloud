@@ -31,6 +31,8 @@ const STR_EMBED = "Embed";
 export type Answer =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "label"; readonly text: string }
+  /** Hebrew, and what it means under it. */
+  | { readonly kind: "lines"; readonly lines: readonly string[] }
   | { readonly kind: "paragraph"; readonly text: string }
   | { readonly kind: "image"; readonly image: Image }
   /** A card without an image. */
@@ -141,7 +143,7 @@ export function sessionResults(module: ModuleResponse | undefined, session: JigP
     return session.Wheel.items.map(({ label, points, max_points, mistakes }) => ({
       items: [
         {
-          answer: { kind: "label", text: label },
+          answer: { kind: "lines", lines: label.split(" · ") },
           figures: [{ label: STR_POINTS, value: `${points} / ${max_points}` }, ...(mistakes === 0 ? [] : [{ label: STR_MISTAKES, value: String(mistakes) }])],
         },
       ],
