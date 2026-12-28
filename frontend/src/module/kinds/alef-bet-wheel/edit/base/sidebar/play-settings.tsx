@@ -101,7 +101,7 @@ const trickyLine = (base: Base, label: string, easy: string, tricky: string): Mo
   switchLine(base, label, "tricky", drawn("easier", STR_EASIER, () => <PairIcon>{easy}</PairIcon>), drawn("trickier", STR_TRICKIER, () => <PairIcon>{tricky}</PairIcon>));
 const trickyStartLine = (base: Base, label: string): ModuleSettingsLine => trickyLine(base, label, "\u05e9\u05c1\u05b8 \u05d1\u05bc\u05b7", "\u05e9\u05c1\u05b8 \u05e9\u05c1\u05b6");
 
-/** The starter words have no recording. */
+/** The starter words of the balloons have no recording. */
 const recordingLines = (base: Base, label: string): readonly ModuleSettingsLine[] =>
   base.words.get().some(({ audio }) => audio !== null) ? [switchLine(base, label, "play_words", customKind("mute", STR_DO_NOT_PLAY), playIt)] : [];
 
@@ -124,15 +124,17 @@ function linesOf(base: Base): readonly ModuleSettingsLine[] {
         englishLine(base),
         switchLine(base, STR_SAID_SOUNDS, "play_sounds", customKind("mute", STR_DO_NOT_PLAY), playIt),
       ];
-    case "WordBuilder":
+    case "WordBuilder": {
+      const usesStarter = !base.words.get().some(({ parts }) => parts.length > 0);
       return [
-        ...(base.words.get().some(({ parts }) => parts.length > 0) ? [] : [roundsLine(base, STR_HOW_MANY_WORDS, STR_STARTER, BANK_SIZE, ["word", "words"])]),
+        ...(!usesStarter ? [] : [roundsLine(base, STR_HOW_MANY_WORDS, STR_STARTER, BANK_SIZE, ["word", "words"])]),
         switchLine(base, STR_BLEND, "blend_slider", drawn("blend-button", STR_BUTTON, ButtonIcon), drawn("blend-slider", STR_SLIDER, SliderIcon)),
-        // The starter words have no recording.
-        ...(base.words.get().some(({ audio }) => audio !== null) ? [switchLine(base, STR_WORDS, "play_words", customKind("mute", STR_ON_TAP), playIt)] : []),
+        // The starter words all have a recording.
+        ...(usesStarter || base.words.get().some(({ audio }) => audio !== null) ? [switchLine(base, STR_WORDS, "play_words", customKind("mute", STR_ON_TAP), playIt)] : []),
         englishLine(base),
         soundsLine(base),
       ];
+    }
     case "LetterBalloons":
       return [
         ...(base.sounds.get().length === 0 ? [balloonRoundsLine(base)] : []),

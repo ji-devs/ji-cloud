@@ -99,6 +99,21 @@ it("has a button in place of the slider, which blends by itself", () => {
   expect(text()).toContain("You read it!");
 });
 
+it("ends a starter word with its recording, which can be heard again", () => {
+  const game = open({ settings: { rounds: 1 } });
+  const [starter] = game.words.get();
+  for (const sound of starter === undefined ? [] : soundsIn(starter)) {
+    turnTo(game.wheel, { letter: sound.letter, vowel: sound.vowel ?? "Kamatz" });
+    press("Check");
+  }
+  slideTo(game, 1);
+  flush();
+  expect(played.at(-1)).toMatch(/^word\/(dag|yad|gal|bat)\.mp3$/);
+  played.length = 0;
+  press("Hear the word");
+  expect(played).toHaveLength(1);
+});
+
 it("draws starter words of every stage, the easy ones first", () => {
   const draw = (count: number) => drawStarterWords(count, createRandom(() => 0.5));
   expect(draw(5).map(({ stage }) => stage)).toEqual([1, 1, 2, 2, 3]);
