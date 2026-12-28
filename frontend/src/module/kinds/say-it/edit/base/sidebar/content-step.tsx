@@ -176,8 +176,14 @@ function Details(props: DetailsProps): JSX.Element {
     onDelete: () => setAudio(null),
   });
   routedOnCleanup(() => leaveInput(input));
+  /** Of the text above, so it stands right under it. */
+  const status = (): string | undefined => {
+    const { audio, text } = props.item;
+    if (audio !== null && recorded !== "" && recorded !== lettersOf(text)) return STR_CHECK_RECORDING;
+    return [...text].length >= SAY_IT_MAX_TEXT ? STR_LONGEST : undefined;
+  };
   const note = (): string | undefined => {
-    if (props.item.audio !== null) return recorded === "" || recorded === lettersOf(props.item.text) ? undefined : STR_CHECK_RECORDING;
+    if (props.item.audio !== null) return undefined;
     return HAS_VOWEL_MARKS.test(props.item.text) ? `${STR_CHECK_VOWELS} ${STR_WITHOUT_RECORDING}` : STR_WITHOUT_RECORDING;
   };
   return (
@@ -191,8 +197,8 @@ function Details(props: DetailsProps): JSX.Element {
           <Icon name="down" class={styles["icon"]} />
         </button>
       </div>
-      <p class={styles["status"]} role="status" data-testid="sayIt.longest">
-        <Show when={[...props.item.text].length >= SAY_IT_MAX_TEXT}>{STR_LONGEST}</Show>
+      <p class={styles["status"]} role="status" data-testid="sayIt.status">
+        {status()}
       </p>
       <TextField
         label={STR_TRANSLITERATION}

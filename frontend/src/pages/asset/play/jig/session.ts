@@ -67,16 +67,20 @@ function part(report: JigPlaySessionModule): number {
   return available === 0 ? 0 : earned / available;
 }
 
+/** What a Say It reports when it is opened, before the student did anything. */
+const isOpened = (report: JigPlaySessionModule): boolean => "SayIt" in report && report.SayIt.items.every(({ tries, skipped }) => tries === 0 && !skipped);
+
 /**
  * Tracing reports after every try, so its latest report replaces the earlier ones. A wheel reports every finished attempt,
- * a dig every step of each round and a Say It every try, and only the best one stays. Any other report is added.
+ * a dig every step of each round and a Say It every try, and only the best one stays. To open a Say It again changes
+ * nothing. Any other report is added.
  * Legacy behavior: a Tracing report also removes another kind's report with the same module id
  * (frontend/apps/crates/entry/asset/play/src/jig/actions.rs:543-549, PB-T070-play-tracing-replaces-any).
  */
 export function addReport(session: JigPlaySession, report: JigPlaySessionModule): JigPlaySession {
   const id = jigPlaySessionModuleStableId(report);
   const keepsBest = "Wheel" in report || "DigSite" in report || "SayIt" in report;
-  if (keepsBest && session.modules.some((module) => jigPlaySessionModuleStableId(module) === id && part(module) > part(report))) return session;
+  if (keepsBest && session.modules.some((module) => jigPlaySessionModuleStableId(module) === id && (isOpened(report) || part(module) > part(report)))) return session;
   const kept = "Tracing" in report || keepsBest ? session.modules.filter((module) => jigPlaySessionModuleStableId(module) !== id) : session.modules;
   return { ...session, modules: [...kept, report] };
 }

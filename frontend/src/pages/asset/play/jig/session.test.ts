@@ -51,6 +51,10 @@ it("keeps the best report of a Say It, also of one that does not count in the sc
   }
   const skipped = { SayIt: { stable_module_id: id, counts_in_score: true, items: [item(undefined, 0, true)] } };
   expect(reportFromFrame(skipped)).toEqual({ SayIt: { stable_module_id: id, counts_in_score: true, items: [{ ...item(undefined, 0, true), best_score: null }] } });
+  // Without a microphone nothing counts, also when the activity is opened again.
+  const opened = reportFromFrame({ SayIt: { stable_module_id: id, counts_in_score: true, items: [item(undefined, 0)] } });
+  const unable = reportFromFrame(skipped);
+  expect([opened, unable, opened].reduce(addReport, newJigPlaySession()).modules).toEqual([unable]);
 });
 
 it("keeps a visited module once", () => {

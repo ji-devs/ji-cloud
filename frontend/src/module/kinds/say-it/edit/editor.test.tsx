@@ -125,7 +125,7 @@ it("takes a list of words one after the other, with Enter between them", async (
   expect(all("row")).toHaveLength(2);
   write(field(1), "x".repeat(200));
   expect(texts()[1]).toHaveLength(150);
-  expect(one("longest").textContent).toBe("This is as long as it can be: 150 characters.");
+  expect(one("status").textContent).toBe("This is as long as it can be: 150 characters.");
   await enter(0);
   expect(document.activeElement).toBe(field(1));
   // The picture shows the chosen one.
@@ -179,7 +179,7 @@ it("keeps what belongs to a word, and says what is missing", async () => {
   click(one("add"));
   select(base, item?.id ?? "");
   flush();
-  const asks = (): boolean => page().includes("If your recording doesn't say this, record it again.");
+  const asks = (): boolean => one("status").textContent.startsWith("You changed the text.");
   write(field(0), "שלום!");
   expect(asks()).toBe(false);
   write(field(0), "שבת שלום");
