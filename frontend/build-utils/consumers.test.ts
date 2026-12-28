@@ -42,9 +42,9 @@ describe("the deploy workflow", () => {
     const built = (names: string[]): string[] => names.map((bundle) => `task frontend:build ENV=\${{ env.ENVIRONMENT }} APP="${bundle}"`).sort();
     expect(commands("build-app", /^task frontend:build /).sort()).toEqual(built(apps));
     expect(commands("build-module", /^task frontend:build /).sort()).toEqual(built(modules));
-    // cp puts the directory js into its target, rsync makes the target equal to it.
+    // cp puts the directory js into its target. A job of the modules builds one, so it uploads all of dist/module.
     expect(commands("build-app", /gsutil/).sort()).toEqual(apps.map((bundle) => `gsutil -m cp -Z -r frontend/dist/${bundle}/js ${BUCKET}/${bundle}`).sort());
-    expect(commands("build-module", /gsutil/).sort()).toEqual(modules.map((bundle) => `gsutil -m rsync -d -r frontend/dist/${bundle}/js ${BUCKET}/${bundle}/js`).sort());
+    expect(new Set(commands("build-module", /gsutil/))).toEqual(new Set([`gsutil -m cp -Z -r frontend/dist/module ${BUCKET}`]));
   });
 
   it("uploads the static files the build writes, after it wrote them", () => {

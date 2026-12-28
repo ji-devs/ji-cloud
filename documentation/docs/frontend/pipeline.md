@@ -15,11 +15,11 @@ How a frontend change travels from your editor to the live site.
 |---|---|---|
 | `<app>/js/index.js` | the entry of a bundle; the name never changes | |
 | `<app>/js/<name>-<hash>.js`, `.css` | its lazy parts and its styles; a change gives a new name | |
-| `home`, `user`, `community`, `classroom`, `kids`, `admin`, `asset/edit`, `asset/play` | the page bundles | `gsutil cp`: files of earlier builds stay |
-| `module/<kind>/edit`, `module/<kind>/play` | the module bundles | `gsutil rsync -d`: files that are not in the new build are deleted |
+| `home`, `user`, `community`, `classroom`, `kids`, `admin`, `asset/edit`, `asset/play` | the page bundles | `gsutil cp -Z`: compressed; files of earlier builds stay |
+| `module/<kind>/edit`, `module/<kind>/play` | the module bundles | the same |
 | `static/` | `head.css`, `vmsg.wasm`, the icons, `manifest.json`, `service-worker.js` | `gsutil rsync -d` |
 
-A module page that loaded its entry just before a deploy, and asks for a hashed file just after, does not find it. Reloading the page repairs that. A page bundle does not have this gap, because its old files stay. Both kinds have a smaller one: `gsutil -m` uploads files side by side, so for a moment the new entry can be there before its stylesheet or lazy file. Reloading repairs that too.
+A page that is open during a deploy still finds the hashed files of its own version, because old files stay. There is one small gap: `gsutil -m` uploads files side by side, so for a moment the new entry can be there before its stylesheet or lazy file. Reloading the page repairs that.
 
 ## Build targets
 
