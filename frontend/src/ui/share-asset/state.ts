@@ -70,6 +70,8 @@ export function createShareState(asset: Asset) {
   const urls = initialUrls(asset);
   const activePopup = createMutable<ActivePopup | undefined>(undefined);
   const studentCode = createMutable<number | undefined>(undefined);
+  /** When the last code that was made stops working. */
+  const codeExpiresAt = createMutable<string | undefined>(undefined);
   const copiedStudentUrl = createMutable(false);
   const copiedStudentCode = createMutable(false);
   const copiedEmbed = createMutable(false);
@@ -113,6 +115,7 @@ export function createShareState(asset: Asset) {
     asset,
     activePopup,
     studentCode,
+    codeExpiresAt,
     copiedStudentUrl,
     copiedStudentCode,
     copiedEmbed,
@@ -143,7 +146,10 @@ export function createShareState(asset: Asset) {
           settings: { direction: direction.get(), scoring: scoring.get(), dragAssist: false },
         };
         const answer = toastOnErr(await run(client.withAuth("jig.codes.Create", {}, request)));
-        if (answer.ok) studentCode.set(answer.value.index);
+        if (answer.ok) {
+          codeExpiresAt.set(answer.value.expires_at);
+          studentCode.set(answer.value.index);
+        }
         isCodeLoading.set(false);
       });
     },

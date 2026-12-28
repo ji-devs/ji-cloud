@@ -32,7 +32,7 @@ export function loadMade(zone: KidZone, home: Home): void {
   });
 }
 
-/** The session ended: an hour without a tap, a new password, or an archived class. Nothing to say once the page is another. */
+/** The session ended: too long without a tap, a new password, or an archived class. Nothing to say once the page is another. */
 function showSignedOut(zone: KidZone, home: Home): void {
   const screen = zone.screen.get();
   if (screen.kind !== "Home" || screen.home !== home) return;

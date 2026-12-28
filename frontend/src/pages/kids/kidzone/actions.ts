@@ -21,7 +21,7 @@ export const PASSWORD_DIGITS = 4;
 const STR_WRONG_CODE = "That code didn’t work. Check your card and try again.";
 const STR_WRONG_PASSWORD = "That’s not it. Check your card and try again.";
 const STR_WRONG_CARD = "This card doesn’t work any more. Ask your teacher for a new one.";
-const STR_STUDENT_WAIT = "Too many tries. Wait one minute, or ask your teacher.";
+const STR_STUDENT_WAIT = "Too many tries. Wait a little, or ask your teacher.";
 const STR_NETWORK_WAIT = "Too many wrong tries here. Wait a few minutes, or scan your card.";
 const STR_FAILED = "That didn’t work. Check the internet and try again.";
 
