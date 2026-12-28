@@ -28,7 +28,7 @@ It asks for the secrets that are missing, makes the MCP server's account, checks
 ### Decide
 
 - [x] **Should the AI Creator's page be closed on the live site until its launch?** Yes. While the AI Creator is hidden, its page says "not found" to everybody except admins, as the API already refused them.
-- [ ] **Which switched-off features go live with this release?** See [Switched off on the live site](#switched-off-on-the-live-site). None of them has to.
+- [x] **Which switched-off features go live with this release?** None. See [Switched off on the live site](#switched-off-on-the-live-site).
 
 ### Secrets
 
@@ -36,18 +36,18 @@ These are new since the last release. The API reads them from Secret Manager in 
 
 To see which names exist: `gcloud secrets list --project ji-cloud --format='value(name)'`
 
-- [ ] **`CLASS_PASSWORD_KEY`** (script): ClassMate and KidZone. Without it, their routes answer 501. Make a new one for production, not a copy of sandbox's. It must be 32 bytes as hex, or the API doesn't start. Never change it later: that makes every student password and printed card unreadable.
-- [ ] **`ANTHROPIC_API_KEY`** (script): "Generate with AI" in the image picker, "Edit a copy with AI" for admins, the AI Creator, suggestions in Word Puzzles, and the check of Custom Activities. Without it, all of these answer 501.
-- [ ] **`RECRAFT_API_KEY`** (script): draws the pictures of "Generate with AI", which answers 501 without it. Teachers see "Generate with AI" even if one of the two keys is missing, so hide "AI pictures" on [Admin → Visibility](../backend/visibility.md) until both are there. "Edit a copy with AI" also uses it for brand-new pictures, but works without.
-- [ ] **`GEMINI_API_KEY`** (script): "Edit a copy with AI", which answers 501 without it. The Google account behind the key may need a prepaid balance.
-- [ ] **Spending limits** at Anthropic, Recraft and Google for the keys above (to confirm, in each one's console). Once `ANTHROPIC_API_KEY` and `RECRAFT_API_KEY` are set, every signed-in user can generate pictures: 100 a day each (25 times 4), unless an admin changes that in **Admin → AI images**. When a limit is reached, all the AI features stop for everybody.
-- [ ] **The API and the pages server may read every secret in the project** (script). The new versions of both ask for all these names when they start. A name that doesn't exist is fine, but one that they aren't allowed to read stops them from starting. Their account needs `Secret Manager Secret Accessor` on the whole project, not only on single secrets: look under IAM in the Google Cloud console.
+- [x] **`CLASS_PASSWORD_KEY`** (script): ClassMate and KidZone. Without it, their routes answer 501. Make a new one for production, not a copy of sandbox's. It must be 32 bytes as hex, or the API doesn't start. Never change it later: that makes every student password and printed card unreadable.
+- [x] **`ANTHROPIC_API_KEY`** (script): "Generate with AI" in the image picker, "Edit a copy with AI" for admins, the AI Creator, suggestions in Word Puzzles, and the check of Custom Activities. Without it, all of these answer 501.
+- [x] **`RECRAFT_API_KEY`** (script): draws the pictures of "Generate with AI", which answers 501 without it. Teachers see "Generate with AI" even if one of the two keys is missing, so hide "AI pictures" on [Admin → Visibility](../backend/visibility.md) until both are there. "Edit a copy with AI" also uses it for brand-new pictures, but works without.
+- [x] **`GEMINI_API_KEY`** (script): "Edit a copy with AI", which answers 501 without it. The Google account behind the key may need a prepaid balance.
+- [x] **Spending limits.** Every signed-in user can generate pictures once `ANTHROPIC_API_KEY` and `RECRAFT_API_KEY` are set. **Admin → AI images** limits that to 100 a day each (25 times 4), and to $50 a day for everybody together; an admin can change both. Limits at Anthropic, Recraft and Google are the last safeguard: when one is reached, all the AI features that use it stop for everybody.
+- [x] **The API and the pages server may read every secret in the project** (script). The new versions of both ask for all these names when they start. A name that doesn't exist is fine, but one that they aren't allowed to read stops them from starting. Their account needs `Secret Manager Secret Accessor` on the whole project, not only on single secrets: look under IAM in the Google Cloud console.
 
 `ANTHROPIC_MODEL` and `GEMINI_IMAGE_MODEL` are new too, but optional: without them, the defaults in the code count. `AI_CREATOR_MOCK` is for local development only.
 
 ### Google Cloud
 
-- [ ] **The API's time limit and memory** (script). The new AI features work inside a request, for up to 4 minutes. Compare production with sandbox, where they already run. The time limit should be at least 300 seconds, and the memory no less than sandbox's:
+- [x] **The API's time limit and memory** (script). The new AI features work inside a request, for up to 4 minutes. Compare production with sandbox, where they already run. The time limit should be at least 300 seconds, and the memory no less than sandbox's:
 
     ```sh
     format='yaml(spec.template.spec.timeoutSeconds, spec.template.spec.containers[0].resources)'
@@ -57,9 +57,9 @@ To see which names exist: `gcloud secrets list --project ji-cloud --format='valu
 
     The check of a Custom Activity or of its [source](../architecture/how-it-runs/html-packages.md#the-source) takes an estimated 120–180 MB for a big one, and up to 5 run at once. So give the API 1 GB or more before those go live.
 
-- [ ] **The `media-clean` job runs in production** (script). It isn't new, but now it also deletes the pictures and recordings of students that no JIG uses. The jobs are listed under Cloud Scheduler in the Google Cloud console; see [Scheduled jobs](google-cloud.md#scheduled-jobs).
+- [x] **The `media-clean` job runs in production** (script). It isn't new, but now it also deletes the pictures and recordings of students that no JIG uses. The jobs are listed under Cloud Scheduler in the Google Cloud console; see [Scheduled jobs](google-cloud.md#scheduled-jobs).
 
-- [ ] **Make the MCP server's account** (script): steps 1 and 2 [below](#mcp-server). Without it, the server's first deploy fails.
+- [x] **Make the MCP server's account** (script): steps 1 and 2 [below](#mcp-server). Without it, the server's first deploy fails.
 
 Custom Activities need a setup of their own, but only when they go live: see [below](#custom-activities).
 
@@ -67,13 +67,13 @@ Custom Activities need a setup of their own, but only when they go live: see [be
 
 The API runs its migrations by itself when it starts, before it answers any request. 27 are new. None of them deletes data.
 
-- [ ] **Postgres 13 or newer** (script). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
+- [x] **Postgres 13 or newer** (script). The new migrations use `gen_random_uuid()`, which older versions don't have built in; the API then wouldn't start.
 
     ```sh
     gcloud sql instances describe ji-cloud-003 --project ji-cloud --format='value(databaseVersion)'
     ```
 
-- [ ] **Try the migrations on a copy of the production database** (script), and time them. It also checks that every migration that ran on the live site is still in the code, unchanged, because the API doesn't start otherwise, and counts old activities that the new code reads in another way. These depend on how much data there is, and sandbox may have less:
+- [x] **Try the migrations on a copy of the production database** (script), and time them. It also checks that every migration that ran on the live site is still in the code, unchanged, because the API doesn't start otherwise, and counts old activities that the new code reads in another way. These depend on how much data there is, and sandbox may have less:
 
     | Migration | What takes time |
     |---|---|
@@ -84,10 +84,12 @@ The API runs its migrations by itself when it starts, before it answers any requ
 
     `20261228090000_student_jigs` also locks the `jig` table while it checks every row, which should be short.
 
+    On 28 December 2026, the 26 migrations until `20270112090000_site_visibility` took 18 seconds together on a copy of the live database, and the slowest 11 seconds. The one after them only adds two columns to a table with one row.
+
     If they take minutes, Cloud Run may give up on the new API before it's ready. Those that finished stay, and the next start goes on from there. But a single one that takes longer than Cloud Run waits (4 minutes, unless the service has a start probe of its own) begins again from nothing each time, and never finishes. If the script measures more than a minute for one, run the migrations from Cloud Shell right after the merge, while the API's workflow is still building.
 
-- [ ] **Room at Algolia** (to confirm, in its dashboard). After the release, every published image and JIG is sent to the search index again. Compare their number with what the plan includes.
-- [ ] **`ALGOLIA_MANAGEMENT_KEY` may read settings** (script; or in Algolia's dashboard: the key needs the `settings` permission as well as `editSettings`). New: the API reads the order of the JIG search before it changes it. Without the permission, the API starts and only logs an error, and the new order isn't set.
+- [x] **Room at Algolia.** After the release, every published image and JIG is sent to the search index again: 11,641 images and 20,935 JIGs on 28 December 2026. They replace the entries that are there. If the plan had too little room for so many changes, this would only take longer, and search would work as before meanwhile.
+- [x] **`ALGOLIA_MANAGEMENT_KEY` may read settings** (script; or in Algolia's dashboard: the key needs the `settings` permission as well as `editSettings`). New: the API reads the order of the JIG search before it changes it. Without the permission, the API starts and only logs an error, and the new order isn't set.
 
 ### Testing
 
@@ -205,8 +207,8 @@ It takes an owner of the Google Cloud project `ji-cloud`, in [Cloud Shell](#one-
 
 **Before the merge**
 
-- [ ] **1. Decide whether AI apps may name what is hidden.** The server tells apps about Tracing, Word Puzzles and Custom Activities whatever is hidden. The API refuses to add a hidden activity, and the app passes that on. To not name them at all, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
-- [ ] **2. Make the server's account.** The [script](#one-script-for-most-of-it) does it, by running `backend/mcp/setup.sh release`. This makes `mcp-server`, an account without any rights, and lets GitHub deploy with it. It ends with `Next: run the workflow "MCP - Backend"`: the merge does that. If it says that a person was the last to deploy or change both the API and the pages server, run the workflow of one of them on `master` first, and then the script again.
+- [x] **1. Decide whether AI apps may name what is hidden.** The server tells apps about Tracing, Word Puzzles and Custom Activities whatever is hidden. The API refuses to add a hidden activity, and the app passes that on. It stays so for this release. To not name them at all, leave them out of `ACTIVITY_TYPES` in `backend/mcp/src/content/index.ts`.
+- [x] **2. Make the server's account.** The [script](#one-script-for-most-of-it) does it, by running `backend/mcp/setup.sh release`. This makes `mcp-server`, an account without any rights, and lets GitHub deploy with it. It ends with `Next: run the workflow "MCP - Backend"`: the merge does that. If it says that a person was the last to deploy or change both the API and the pages server, run the workflow of one of them on `master` first, and then the script again.
 
 **After the merge**
 
