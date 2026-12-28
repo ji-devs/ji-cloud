@@ -10,17 +10,19 @@ use serde::{Deserialize, Serialize};
 use crate::{
     api::endpoints::PathPart,
     domain::{
+        additional_resource::{AdditionalResource, ResourceContent},
+        asset::PrivacyLevel,
         category::CategoryId,
         html_package::{HtmlPackageFile, HtmlPackageId, HtmlPackageResponse, HtmlPackageSource},
         image::{
             generate::{ImageGenerationShape, ImageGenerationStyle},
             ImageId,
         },
-        jig::{AudioBackground, JigId, JigPlayerSettings},
-        meta::{AffiliationId, AgeRangeId},
+        jig::{AudioBackground, AudioEffects, JigId, JigPlayerSettings},
+        meta::{AffiliationId, AgeRangeId, ResourceTypeId},
         module::{
             body::{Image, ThemeId},
-            ModuleBody, ModuleId, ModuleKind,
+            ModuleBody, ModuleId, ModuleKind, StableModuleId,
         },
     },
 };
@@ -29,6 +31,8 @@ use crate::{
 pub const AGENT_JIGS_PER_PAGE: u32 = 20;
 /// Most activities in a JIG that an AI app adds to
 pub const AGENT_MAX_MODULES: usize = 50;
+/// Most files and links for the teacher in a JIG that an AI app changes
+pub const AGENT_MAX_RESOURCES: usize = 30;
 /// Pictures made for a user in a day, after which AI apps can have no more made. Those that the
 /// person made in the editor count too.
 pub const AGENT_IMAGES_PER_DAY: i64 = 40;
@@ -108,6 +112,12 @@ pub struct AgentJig {
     pub player_settings: JigPlayerSettings,
     /// The music that plays in the background, on the cover too. `None` for no music.
     pub background_music: Option<AudioBackground>,
+    /// The sounds after a right and a wrong answer. An empty list stands for the usual ones.
+    pub audio_effects: AudioEffects,
+    /// Who can find it once it is published
+    pub privacy_level: PrivacyLevel,
+    /// Files and links for the teacher, next to the activities
+    pub additional_resources: Vec<AdditionalResource>,
     /// When it was first published; `None` if it never was
     pub published_at: Option<DateTime<Utc>>,
     /// Whether it is an Assess & Review JIG, whose questions come from its question bank
@@ -129,6 +139,8 @@ pub struct AgentJig {
 pub struct AgentModule {
     /// Its id
     pub id: ModuleId,
+    /// Its id in the links of texts and pictures. The published JIG and copies have the same one.
+    pub stable_id: StableModuleId,
     /// What kind it is
     pub kind: ModuleKind,
     /// Its content; `None` if it can't be read
@@ -170,6 +182,10 @@ pub struct AgentJigUpdateRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub affiliations: Option<Vec<AffiliationId>>,
+    /// Its subjects
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub categories: Option<Vec<CategoryId>>,
     /// How it plays
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -182,6 +198,32 @@ pub struct AgentJigUpdateRequest {
     )]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub background_music: Option<Option<AudioBackground>>,
+    /// The sounds after a right and a wrong answer. An empty list stands for the usual ones.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub audio_effects: Option<AudioEffects>,
+    /// Who can find it once it is published
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub privacy_level: Option<PrivacyLevel>,
+    /// All the files and links for the teacher, in place of those that are there
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub additional_resources: Option<Vec<AgentResource>>,
+}
+
+/// A file or a link for the teacher.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AgentResource {
+    /// Its name
+    pub display_name: String,
+    /// What it is, such as a lesson plan
+    pub resource_type_id: ResourceTypeId,
+    /// The file or the link
+    #[serde(flatten)]
+    pub resource_content: ResourceContent,
 }
 
 make_path_parts!(AgentModuleCreatePath => "/v1/agent/jig/{}/module" => JigId);

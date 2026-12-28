@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from jig_data_additional_resource where jig_data_id = $1 and not id = any($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e410b65768ed474bdcd142b28f4a85bd1309a7dd0a857b974335eb42e7ee014e"
+}
