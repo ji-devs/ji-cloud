@@ -15,11 +15,17 @@ export function loadNames(state: SchoolNameState): void {
   });
 }
 
+/** The name is saved: back to the table. */
+function leave(state: SchoolNameState): void {
+  state.parent.editingName.set(null);
+  navigateTo(null);
+}
+
 export function saveName(state: SchoolNameState, change: NameChange): void {
   if (change.kind === "New") createName(state, change.name);
   else
     state.parent.tasks.run(async (client) => {
-      if (toastOnAccountErr(await client.withAuth("admin.UpdateSchoolName", { school_name_id: change.id }, change.name)).ok) navigateTo(null);
+      if (toastOnAccountErr(await client.withAuth("admin.UpdateSchoolName", { school_name_id: change.id }, change.name)).ok) leave(state);
     });
 }
 
@@ -32,12 +38,12 @@ function createName(state: SchoolNameState, name: string): void {
       state.made = { id: created.value, name };
     }
     const set = await client.withAuth("admin.SetInternalSchoolName", { school_id: state.parent.schoolId }, state.made.id);
-    if (toastOnAccountErr(set).ok) navigateTo(null);
+    if (toastOnAccountErr(set).ok) leave(state);
   });
 }
 
 export function useName(state: SchoolNameState, id: SchoolNameId): void {
   state.parent.tasks.run(async (client) => {
-    if (toastOnAccountErr(await client.withAuth("admin.SetInternalSchoolName", { school_id: state.parent.schoolId }, id)).ok) navigateTo(null);
+    if (toastOnAccountErr(await client.withAuth("admin.SetInternalSchoolName", { school_id: state.parent.schoolId }, id)).ok) leave(state);
   });
 }

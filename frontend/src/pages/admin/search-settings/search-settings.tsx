@@ -5,7 +5,8 @@
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { ModalConfirm } from "../../../ui/modal-confirm/modal-confirm";
-import { load, resetCharsUsed } from "./actions";
+import { askBeforeLosing } from "../unsaved";
+import { hasChanges, load, resetCharsUsed } from "./actions";
 import styles from "./search-settings.module.css";
 import { SettingsForm } from "./settings-form";
 import { createSearchSettingsState } from "./state";
@@ -25,6 +26,7 @@ const STR_CANCEL = "Cancel";
 export function SearchSettingsPage(): JSX.Element {
   const state = createSearchSettingsState();
   load(state);
+  askBeforeLosing(() => hasChanges(state));
   return (
     <div data-component="SearchSettingsPage">
       <div class={styles["main"]}>

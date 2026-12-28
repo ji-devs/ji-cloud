@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fixtures, type AccountUser, type AdminSchool, type AdminSchoolsRoute, type GetAdminSchoolAccountResponse, type UserProfile } from "../../../contract/index";
-import { routeFromUrl, routerUrlSignal, routeToString } from "../../../lib/routes";
+import { goToUrl, routeFromUrl, routeToString } from "../../../lib/routes";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
+import { createGuardedUrl, hasUnsaved } from "../unsaved";
 import { Answer, buttonOf, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
 import { SchoolsPage } from "./schools";
 
@@ -48,18 +49,22 @@ const isDisabled = (text: string): boolean => buttonOf(text).hasAttribute("disab
 const isTable = (): boolean => document.querySelector('[data-component="SchoolTable"]') !== null;
 
 /** The page as the router of the admin pages shows it: another address of the schools is the same page. */
-async function open(route: AdminSchoolsRoute): Promise<void> {
-  window.history.replaceState(null, "", routeToString({ Admin: { Schools: route } }));
-  window.dispatchEvent(new PopStateEvent("popstate"));
-  const url = routerUrlSignal();
+function Schools() {
+  const url = createGuardedUrl();
   const shown = (): AdminSchoolsRoute => {
     const now = routeFromUrl(url());
     return typeof now === "object" && "Admin" in now && typeof now.Admin === "object" && "Schools" in now.Admin ? now.Admin.Schools : "Table";
   };
+  return <SchoolsPage route={shown()} />;
+}
+
+async function open(route: AdminSchoolsRoute): Promise<void> {
+  window.history.replaceState(null, "", routeToString({ Admin: { Schools: route } }));
+  window.dispatchEvent(new PopStateEvent("popstate"));
   const root = document.createElement("div");
   root.id = "root";
   document.body.appendChild(root);
-  mount(() => <SchoolsPage route={shown()} />);
+  mount(() => <Schools />);
   await settle();
 }
 
@@ -196,7 +201,7 @@ it("saves only what was changed, without the spaces at the ends", async () => {
   expect(isDisabled("Save school")).toBe(true);
   await fill("School name", " School 1 ", "change");
   expect(field("School name").value).toBe("School 1");
-  expect(isDisabled("Save school")).toBe(true);
+  expect([isDisabled("Save school"), hasUnsaved()]).toEqual([true, false]);
   await fill("Website", "  ", "change");
   expect(field("Website").value).toBe("");
   await fill("Description", "Big", "change");
@@ -209,11 +214,31 @@ it("saves only what was changed, without the spaces at the ends", async () => {
   server.answers[put] = new Answer(500, "InternalServerError");
   await press(buttonOf("Save school"));
   expect(toastTexts().at(-1)).toBe("Internal server error");
-  expect(isTable()).toBe(false);
+  expect([isTable(), hasUnsaved()]).toEqual([false, true]);
   server.answers[put] = null;
   await press(buttonOf("Save school"));
   const body = '{"school_name":"Elm","description":"Big","website":null}';
   expect(takeSent(server)).toEqual([`${put} ${body}`, `${put} ${body}`, FIRST]);
+  expect([isTable(), hasUnsaved()]).toEqual([true, false]);
+});
+
+it("Cancel and a saved name leave without a question; what is typed is asked about otherwise", async () => {
+  await openEditor([]);
+  await fill("New school name", "Elm", "input");
+  expect(hasUnsaved()).toBe(true);
+  server.answers["POST /v1/admin/school-names"] = OAK.id;
+  server.answers[SET_NAME] = null;
+  await press(buttonOf("Save internal name"));
+  expect([isTable(), document.querySelector("dialog")]).toEqual([true, null]);
+  goToUrl(`/admin/schools/${idOf(1)}`);
+  await settle();
+  await fill("School name", "Elm", "change");
+  goToUrl("/admin/schools");
+  await settle();
+  expect(isTable()).toBe(false);
+  await press(buttonOf("Keep editing"));
+  await press(buttonOf("Cancel"));
+  expect([isTable(), document.querySelector("dialog")]).toEqual([true, null]);
 });
 
 it("verifies from the school", async () => {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { UserResponse } from "../../../contract/index";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { Answer, buttonOf, choose, cleanUp, makeUser, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "./testing";
+import { hasUnsaved } from "../unsaved";
 import { UsersPage } from "./users";
 
 const SELF = makeUser(9);
@@ -187,9 +188,10 @@ it("saves an email address, and shows it once it is saved", async () => {
   await press(cell(0, COLUMN.blocked).querySelector("button"));
   server.answers[profileOf(1)] = new Answer(400, null);
   await press(buttonOf("Save"));
-  expect(get("input", HTMLInputElement, cell(0, COLUMN.email)).value).toBe("new@example.test");
+  expect([get("input", HTMLInputElement, cell(0, COLUMN.email)).value, hasUnsaved()]).toEqual(["new@example.test", true]);
   server.answers[profileOf(1)] = null;
   await press(buttonOf("Save"));
+  expect(hasUnsaved()).toBe(false);
   const save = `${profileOf(1)} {"email":"new@example.test"}`;
   expect(takeSent(server)).toEqual([`${profileOf(1)} {"email":"user1@example.test","blocked":true}`, save, save]);
   expect(cell(0, COLUMN.email).textContent).toBe("new@example.test");

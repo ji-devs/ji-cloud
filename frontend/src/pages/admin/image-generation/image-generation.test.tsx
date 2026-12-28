@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ImageGenerationSettingsResponse } from "../../../contract/index";
 import { mount, stubBrowser } from "../../../ui/overlay/testing";
 import { Answer, buttonOf, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
+import { hasUnsaved } from "../unsaved";
 import { ImageGenerationPage } from "./image-generation";
 
 const LOAD = "GET /v1/admin/image-generation-settings";
@@ -43,7 +44,9 @@ it("saves the chosen model once, and shows the figures of the answer", async () 
   mount(() => <ImageGenerationPage />);
   await settle();
   takeSent(server);
+  expect(hasUnsaved()).toBe(false);
   await press(radios()[0]);
+  expect(hasUnsaved()).toBe(true);
   let answer: () => void = () => undefined;
   server.answers[SAVE] = new Answer(200, { ...SETTINGS, model: "Fast", recentCount: 1235 }, new Promise<void>((resolve) => (answer = resolve)));
   await press(buttonOf("Save"));
@@ -52,6 +55,7 @@ it("saves the chosen model once, and shows the figures of the answer", async () 
   await settle();
   expect(server.sent).toEqual([`${SAVE} {"model":"Fast"}`]);
   expect([toastTexts().at(-1), figures()[0], radios()[0]?.checked]).toEqual(["Settings saved", "1,235", true]);
+  expect(hasUnsaved()).toBe(false);
   expect(buttonOf("Save").hasAttribute("disabled")).toBe(false);
 });
 

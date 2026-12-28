@@ -5,8 +5,9 @@ import type { Account, AccountUser, AdminSchool, InviteSchoolUserFailure, School
 import { createAsyncLoader, type AsyncLoader } from "../../../../lib/async-loader";
 import { createEditableField, createNullableEditableField, type EditableField } from "../../../../lib/editable-field";
 import { createMutable, type Mutable } from "../../../../lib/mutable";
+import { trim } from "../../../../lib/trim";
 import { createTasks, type Tasks } from "../../tasks";
-import type { SchoolNameState } from "./school-name/state";
+import { nameChange, type SchoolNameState } from "./school-name/state";
 
 /** What the section of the members shows above their table. */
 export type CurrentAction = "Viewing" | "AddUsers" | { readonly failures: readonly InviteSchoolUserFailure[] };
@@ -73,6 +74,24 @@ export function adminSchoolToEditableAdminSchool(school: AdminSchool): EditableA
 export function isSchoolChanged(school: EditableAdminSchool): boolean {
   const { schoolName, email, description, website, organizationType } = school;
   return [schoolName, email, description, website, organizationType].some((field) => field.changedSignal());
+}
+
+/** `school` with what is typed as what the server has. */
+export function savedSchool(school: EditableAdminSchool): EditableAdminSchool {
+  return {
+    ...school,
+    schoolName: createEditableField(school.schoolName.get()),
+    email: createEditableField(school.email.get()),
+    description: createNullableEditableField(school.description.get()),
+    website: createNullableEditableField(school.website.get()),
+    organizationType: createNullableEditableField(school.organizationType.get()),
+  };
+}
+
+/** Whether leaving the school would lose something: a field, its internal name, or addresses to add. */
+export function isUnsaved({ school, editingName, currentAction, addresses }: SchoolDetailsState): boolean {
+  const [fields, name] = [school.get(), editingName.get()];
+  return (fields !== null && isSchoolChanged(fields)) || (name !== null && nameChange(name) !== null) || (currentAction.get() === "AddUsers" && trim(addresses.get()) !== "");
 }
 
 /** Only what was changed; null empties a field. */

@@ -15,6 +15,7 @@ How to build a screen: which components exist, how they fit together, and how th
 | Dropdown, checkbox, switch, search | `InputSelect`, `InputCheckbox`, `InputSwitch`, `InputSearch` |
 | Popup | `PopupBody` inside `Dialog` or an overlay |
 | "Are you sure?" | `await confirm({ ... })` from `ui/confirm` |
+| "Leave without saving?" on an admin page | `askBeforeLosing(() => ...)` from `pages/admin/unsaved`, with whether something is unsaved |
 | Menu, tabs | `MenuKebab` with `MenuLine`, `MenuTabs` |
 | Hint or error next to something | `OverlayTooltipInfo`, `OverlayTooltipError` |
 | Short message | `ui/toasts` |

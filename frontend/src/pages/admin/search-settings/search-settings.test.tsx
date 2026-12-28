@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fixtures, type SearchSettingsResponse } from "../../../contract/index";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { Answer, buttonOf, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
+import { hasUnsaved } from "../unsaved";
 import { SearchSettingsPage } from "./search-settings";
 
 const LOAD = "GET /v1/admin/search-settings";
@@ -68,19 +69,23 @@ it("saves only what changed, and shows the answer", async () => {
   await open();
   await press(buttonOf("Save"));
   expect([server.sent, toastTexts().at(-1)]).toEqual([[], "Nothing to save"]);
+  expect(hasUnsaved()).toBe(false);
   await press(language("French"));
   await press(language("English"));
+  expect(hasUnsaved()).toBe(true);
   await type("3,000");
   server.answers[SAVE] = { ...SETTINGS, contentTranslationLanguages: ["iw", "fr"], contentTranslationCharBudget: 3000 };
   await press(buttonOf("Save"));
   const [sent = ""] = takeSent(server);
   expect(JSON.parse(sent.slice(SAVE.length))).toEqual({ contentTranslationLanguages: ["iw", "fr"], contentTranslationCharBudget: 3000 });
   expect([toastTexts().at(-1), budget().value]).toEqual(["Search settings saved", "3000"]);
+  expect(hasUnsaved()).toBe(false);
 });
 
 it("refuses a budget that is no whole number, below the form and below the field", async () => {
   await open();
   await type("many");
+  expect(hasUnsaved()).toBe(true);
   await press(buttonOf("Save"));
   expect([...document.querySelectorAll("p")].filter((text) => text.textContent === "The character budget must be a whole number, zero or more.")).toHaveLength(2);
   expect(server.sent).toEqual([]);

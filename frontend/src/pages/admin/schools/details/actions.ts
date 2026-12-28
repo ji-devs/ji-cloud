@@ -6,7 +6,7 @@ import { trim } from "../../../../lib/trim";
 import { toastOnAccountErr } from "../../../../ui/payment-toasts/payment-toasts";
 import { error, success, toastOnErr } from "../../../../ui/toasts/toasts";
 import { navigateTo } from "../actions";
-import { adminSchoolToEditableAdminSchool, editableAdminSchoolToRequest, type SchoolDetailsState } from "./state";
+import { adminSchoolToEditableAdminSchool, editableAdminSchoolToRequest, savedSchool, type SchoolDetailsState } from "./state";
 
 const STR_NO_NAME = "Give the school a name first";
 const STR_NO_EMAIL = "Give the school a contact email first";
@@ -66,6 +66,7 @@ export function saveSchool(state: SchoolDetailsState): void {
     const answer = await client.withAuth("account.UpdateSchoolAccount", { school_id: school.id }, editableAdminSchoolToRequest(school));
     if (!toastOnAccountErr(answer).ok) return;
     success(STR_SAVED);
+    state.school.set(savedSchool(school));
     navigateTo(null);
   });
 }

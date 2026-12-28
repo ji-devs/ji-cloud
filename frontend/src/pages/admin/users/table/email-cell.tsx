@@ -9,6 +9,7 @@ import { routedOnSettled } from "../../../../lib/routed";
 import { trim } from "../../../../lib/trim";
 import type { EditableUser } from "../editable-user";
 import type { UsersState } from "../state";
+import { askBeforeLosing } from "../../unsaved";
 import { saveAdminData } from "./actions";
 import styles from "./users-table.module.css";
 
@@ -45,6 +46,7 @@ function EmailField(props: EmailCellProps & { onClose: () => void }): JSX.Elemen
   const { state, user } = props;
   let input: HTMLInputElement | undefined;
   routedOnSettled(() => input?.focus());
+  askBeforeLosing(() => input !== undefined && trim(input.value) !== user.email.get());
   // The browser itself refuses what is empty or no address, and says so.
   const save = (event: Event): void => {
     event.preventDefault();

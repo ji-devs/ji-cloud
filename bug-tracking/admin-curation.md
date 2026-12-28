@@ -71,4 +71,4 @@
 
 - [ ] **[#3251](https://github.com/ji-devs/ji-cloud/issues/3251)** Admin: change the creator of a JIG (especially for Ji Tap Library games). **Value: 2**
 - [x] **[#3536](https://github.com/ji-devs/ji-cloud/issues/3536)** Curation: add the Keywords field, with the whole path of each keyword. **Value: 2**<br>Related: PB-Q-admin-curation-35
-- [ ] **[#2048](https://github.com/ji-devs/ji-cloud/issues/2048)** JIG curation: show reports and comments, and warn about unsaved changes. **Value: 1**
+- [ ] **[#2048](https://github.com/ji-devs/ji-cloud/issues/2048)** JIG curation: show reports and comments. The page already warns about unsaved changes. **Value: 1**

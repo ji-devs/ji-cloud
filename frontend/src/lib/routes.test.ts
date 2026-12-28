@@ -513,6 +513,15 @@ describe("the router URL and navigation (dominator 0.5.31 routing.rs, routes.rs:
     expect(routes.getParamIndex("page")).toBe(5);
   });
 
+  it("knows whether the visitor came by the browser's Back or by a link", async () => {
+    const { routes } = await load("/start");
+    expect(routes.cameByBrowserStep()).toBe(false);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(routes.cameByBrowserStep()).toBe(true);
+    routes.goToUrl("/next");
+    expect(routes.cameByBrowserStep()).toBe(false);
+  });
+
   /** Makes the next history.pushState calls throw `error`, as a cross-origin URL does. */
   function failPush(error: unknown): void {
     vi.spyOn(window.history, "pushState").mockImplementation(() => {

@@ -13,7 +13,7 @@ import { createMutable } from "../../../../lib/mutable";
 import { emitted, routedMemo } from "../../../../lib/routed";
 import { goToUrl, routeToString, urlLinkProps } from "../../../../lib/routes";
 import { aiCreatorAvailable } from "../../../../ui/ai-creator/ai-creator";
-import { AssetCard } from "../../../../ui/asset-card/asset-card";
+import { AssetCard, isOnCardButton } from "../../../../ui/asset-card/asset-card";
 import { assetId, firstResource } from "../../../../ui/asset-card/asset-fields";
 import { ButtonRect } from "../../../../ui/button-rect/button-rect";
 import { FaIcon } from "../../../../ui/fa-icon/fa-icon";
@@ -185,11 +185,9 @@ function VisibleFilter(props: { state: GalleryState }): JSX.Element {
 
 function GalleryCard(props: { state: GalleryState; asset: Asset }): JSX.Element {
   const id = (): AssetId => assetId(props.asset);
-  // The listener is in the capture phase, so it also sees the clicks in the card's menu, which open nothing.
   // The page is not loaded again, so what waits unsaved in the editor is still there.
   const cardClicked = (event: MouseEvent): void => {
-    const { target } = event;
-    if (target instanceof Element && target.closest('[data-slot="menu"]') !== null) return;
+    if (isOnCardButton(event)) return;
     analyticsEvent("Asset Gallery Edit", { "Asset ID": assetIdUuid(id()) });
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
