@@ -109,7 +109,19 @@ function notReady(why) {
   process.exit(NOT_READY);
 }
 
-const { sessionId, capabilities: got } = await wd("POST", "/session", { capabilities: { alwaysMatch: JSON.parse(capabilities) } }).catch((error) => notReady(`the browser did not start: ${error.message.slice(0, 160)}`));
+/** The first start of Safari on a new simulator can take longer than its driver waits. */
+async function openBrowser(triesLeft = 4) {
+  try {
+    return await wd("POST", "/session", { capabilities: { alwaysMatch: JSON.parse(capabilities) } });
+  } catch (error) {
+    if (triesLeft === 0) notReady(`the browser did not start: ${error.message.slice(0, 160)}`);
+    console.log(`the browser did not start, trying again: ${error.message.slice(0, 160)}`);
+    await sleep(10_000);
+    return openBrowser(triesLeft - 1);
+  }
+}
+
+const { sessionId, capabilities: got } = await openBrowser();
 console.log("browser", JSON.stringify({ name: got.browserName, version: got.browserVersion, platform: got.platformName, device: got["safari:deviceName"], os: got["safari:platformVersion"] }));
 const s = `/session/${sessionId}`;
 const look = () => wd("POST", `${s}/execute/sync`, { script: LOOK, args: [] });

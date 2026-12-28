@@ -76,15 +76,15 @@ The last job, **`CI`**, always runs, and passes if none of those checks failed. 
 
 ### The player on an iPad
 
-`ipad-check.yml` plays a JIG of sandbox in Safari on Apple's iPad Simulator, on one of GitHub's Macs, and checks on a photograph of the screen that the player's progress bar shows at every activity. It uses the player of the branch, so nothing has to be deployed first. It runs for a pull request that changes the player, takes 5 to 15 minutes, and keeps the pictures under **Artifacts** for 14 days. `CI` doesn't wait for it.
+`ipad-check.yml` plays a JIG of sandbox in Safari on Apple's iPad Simulator, on one of GitHub's Macs, and checks on a photograph of the screen that the player's progress bar shows at every activity. It's for debugging: it takes 5 to 15 minutes, runs only when somebody starts it, and never holds up a merge.
 
-- **To try another JIG**, start **iPad check** on GitHub's Actions page with the id of a published JIG on sandbox.
+- **To start it**, choose **iPad check** on GitHub's Actions page, then a branch, and if you like the id of another published JIG on sandbox. It uses the player of that branch, so nothing has to be deployed first. The pictures stay under **Artifacts** for 14 days.
 - **It covers** iPadOS 26 and 18. The Safari driver of iPadOS 27 didn't find the simulator yet (December 2026).
 - **It can't tell** whether a tap works: the simulator ignores the driver's taps, so the script presses the buttons itself. It also doesn't go through the pages server, so it sees nothing of [signed play links](../backend/auth.md#signed-play-links).
-- **If it's red**, look at the log first. `MISSING at ...` means that the bar isn't there. If the iPad or Safari didn't start, run the job again. It also needs its JIG, whose id is in the workflow, to stay published on sandbox.
+- **If it's red**, look at the log first. `MISSING at ...` means that the bar isn't there. `NOT READY` says nothing about the bar: run the job again. That happens a lot on iPadOS 18, which often puts Safari's windows to choose from over the page. The check also needs its JIG, whose id is in the workflow, to stay published on sandbox.
 
 !!! note "What CI does not test"
-    The Rust tests are commented out in `backend-api-pr.yml`, and `backend-pages-pr.yml` has none: run the API's by hand (`task api:test`). The pages server has no tests of its own yet; `task pages:test` only compiles it. Only the JIG player is tested in a real browser, and only for [one thing](#the-player-on-an-ipad).
+    The Rust tests are commented out in `backend-api-pr.yml`, and `backend-pages-pr.yml` has none: run the API's by hand (`task api:test`). The pages server has no tests of its own yet; `task pages:test` only compiles it. Nothing tests the pages in a real browser, except [the player on an iPad](#the-player-on-an-ipad) when somebody starts that.
 
 ## GitHub secrets
 
