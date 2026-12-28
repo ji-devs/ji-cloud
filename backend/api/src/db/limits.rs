@@ -1,8 +1,11 @@
 //! The limits that admins set: see [`shared::domain::limits`].
 
+use chrono::Utc;
 use shared::domain::limits::{AdminLimit, LimitChange, LimitName};
 use sqlx::{PgExecutor, PgPool};
 use std::collections::HashMap;
+
+use super::student;
 
 /// The limits as they are now: what admins changed, and otherwise the defaults.
 #[derive(Clone, Debug, Default)]
@@ -83,6 +86,17 @@ pub async fn for_admins(db: &PgPool) -> sqlx::Result<Vec<AdminLimit>> {
 /// Change some limits, from now on and for everybody.
 pub async fn update(db: &PgPool, changes: &[LimitChange]) -> sqlx::Result<()> {
     let mut txn = db.begin().await?;
+    if changes
+        .iter()
+        .any(|it| it.name == LimitName::StudentIdleMinutes)
+    {
+        // Who was signed out by the time of before stays signed out: another child may be at that
+        // tablet by now.
+        let before = Utc::now() - student::idle_time(&all(&mut *txn).await?);
+        sqlx::query!("delete from student_session where last_used < $1", before)
+            .execute(&mut *txn)
+            .await?;
+    }
     for LimitChange { name, value } in changes {
         sqlx::query!(
             //language=SQL

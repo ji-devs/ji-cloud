@@ -274,11 +274,11 @@ impl LimitName {
 
             // These guard the accounts of children: too low locks a school out, and too high lets
             // somebody guess passwords
-            Self::StudentPasswordTries => rule(5, 3, 20),
+            Self::StudentPasswordTries => rule(5, 3, 10),
             Self::StudentPasswordWaitMinutes => rule(1, 1, 60),
-            // Generous, because a whole school can share one address, but it keeps guessing a
-            // password to about a day's work
-            Self::StudentNetworkMisses => rule(100, 50, 1_000),
+            // Generous, because a whole school can share one address. At its highest, guessing one
+            // student's password from one network takes hours of tries
+            Self::StudentNetworkMisses => rule(100, 50, 300),
             Self::StudentIdleMinutes => rule(60, 20, 480),
             Self::StudentSignedInHours => rule(8, 1, 24),
         }

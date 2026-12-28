@@ -2,7 +2,7 @@
 //!
 //! - Not configured (no `ANTHROPIC_API_KEY`), or hidden by an admin: 501, and the editor hides its suggestion controls.
 //! - The API fails or times out: 502.
-//! - More than 30 calls by one user in an hour: 429. The counter is in memory, per instance.
+//! - More calls by one user in an hour than admins allow: 429. The counter is in memory, per instance.
 //! - Answers are cleaned up and checked with the shared word rules; when too few words survive,
 //!   one more call asks for the missing number.
 

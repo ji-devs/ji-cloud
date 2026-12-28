@@ -836,7 +836,7 @@ impl Into<actix_web::Error> for Class {
 pub enum Student {
     /// Wrong password or card, or signed out
     Wrong,
-    /// Five wrong passwords in a row, this one being the last: 423
+    /// Too many wrong passwords in a row, this one being the last: 423
     StudentWaitStarts,
     /// This student has to wait before the next try: 423
     StudentWait,

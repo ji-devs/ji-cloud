@@ -218,5 +218,10 @@ async fn the_sign_in_guards_follow_their_settings(
         .await?;
     let body: Value = who().await?.json().await?;
     assert_eq!(body["student"], Value::Null);
+
+    // More time doesn't bring back who was signed out already.
+    set(&api.db, LimitName::StudentIdleMinutes, 480).await?;
+    let body: Value = who().await?.json().await?;
+    assert_eq!(body["student"], Value::Null);
     Ok(())
 }
