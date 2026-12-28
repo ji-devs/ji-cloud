@@ -1,7 +1,7 @@
 // The server as an app meets it: signing in, the list of tools, and tools that call the API. The API is a fake.
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import type { AgentJig, AgentModule, Body } from "../../../frontend/src/contract/index";
+import type { AgentJig, AgentModule, Body, LimitsResponse } from "../../../frontend/src/contract/index";
 import { API_URL, MCP_URLS, SCREENSHOT_URL } from "./config";
 import { GUIDE_TOPICS } from "./guide";
 
@@ -67,6 +67,7 @@ function answerOf({ route, token, body }: Asked): Response {
     const category = (id: string, name: string, children: object[] = []) => ({ id, name, children, user_scopes: [], created_at: "", updated_at: null });
     return Response.json({ categories: [category(HOLIDAYS, "Holidays", [category(PURIM, "Purim")]), category(STORIES, "Stories", [category(PURIM_STORY, "Purim")])] });
   }
+  if (route === "GET /v1/limits") return limits === undefined ? new Response(null, { status: 404 }) : Response.json({ limits });
   if (route === "GET /v1/agent/image/own") return Response.json({ hasMore: true, pageUrl: "https://pages/user/pictures", images: [{ image: { id: PICTURE.slice(7, -4), lib: "User", kind: "png" }, name: "dog.png", thumbnailUrl: "" }] });
   if (route === "POST /v1/agent/image/upload") return Response.json({ uploadUrl: "https://api/upload?ticket=t" });
   if (route === "POST /v1/agent/audio/upload") return Response.json({ uploadUrl: "https://api/audio?ticket=t" });
@@ -83,6 +84,8 @@ function answerOf({ route, token, body }: Asked): Response {
   else if (route.includes("/html-package/")) return Response.json({ id: JIG, name: "Ark", status: packageStatuses.shift() ?? "approved", reasons: [] });
   return Response.json({ ...jig(), ...changesToJig });
 }
+/** What admins set; undefined for an API from before it had limits. */
+let limits: LimitsResponse["limits"] | undefined;
 /** For an API that answers something else. */
 let changesToJig: object = {};
 
@@ -117,6 +120,7 @@ beforeEach(() => {
   packageStatuses = [];
   sources = [];
   changesToJig = {};
+  limits = undefined;
 });
 after(() => {
   // The server would keep the process alive
@@ -183,6 +187,24 @@ test("the guide has every topic", async () => {
     assert.ok(text.length > 150, topic);
     assert.ok(!/undefined|\[object/.test(text), topic);
   }
+});
+
+test("the limits of now are in the answers, and none in what an app keeps", async () => {
+  const { tools } = (await result(await post("tools/list", {}))) as { tools: object[] };
+  // How much text fits in one request is no limit that admins set.
+  assert.deepEqual(new Set(JSON.stringify(tools).match(/\d+ (?:[KMG]B|files)/g)), new Set(["256 KB"]));
+  const answers = async (): Promise<string[]> => [
+    (await call("start_image_upload", { name: "dog.png" })).text,
+    (await call("start_audio_upload", {})).text,
+    (await call("get_guide", { topic: "custom-activity" })).text,
+  ];
+  limits = { pictureMb: 11, soundMb: 12, packageFiles: 130, packageMb: 14, packageFileMb: 15, packageTextMb: 2 };
+  const [picture = "", sound = "", guide = ""] = await answers();
+  assert.match(picture, /GIF, at most 11 MB\)/);
+  assert.match(sound, /MP3, at most 12 MB\)/);
+  assert.match(guide, /At most 130 files and 14 MB, with at most 15 MB in one file and 2 MB of code and text\./);
+  limits = undefined;
+  for (const text of await answers()) assert.ok(!/undefined|\d MB/.test(text), text);
 });
 
 test("a JIG gets its details and a cover with its name", async () => {
