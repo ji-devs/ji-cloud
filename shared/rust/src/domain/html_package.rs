@@ -17,14 +17,6 @@ wrap_uuid! {
 
 /// The page that a package starts with, at the top of its folder
 pub const ENTRY_FILE: &str = "index.html";
-/// Most files in one package
-pub const MAX_FILES: usize = 500;
-/// Largest file, in bytes. Fastly, which gives them out, can't hold more than 20 MB in one piece.
-pub const MAX_FILE_BYTES: u64 = 10 * 1024 * 1024;
-/// Largest package, in bytes
-pub const MAX_PACKAGE_BYTES: u64 = 50 * 1024 * 1024;
-/// Most code and text in one package, in bytes: all of it is read by the check
-pub const MAX_TEXT_BYTES: u64 = 3 * 1024 * 1024;
 /// The name of a folder's zip, wherever the folder is. No file in a folder can have it.
 pub const ZIP_FILE: &str = "package.zip";
 /// Longest path of a file, in bytes
@@ -33,10 +25,6 @@ pub const MAX_PATH_BYTES: usize = 200;
 pub const MAX_NAME_CHARS: usize = 100;
 /// Longest Safety Prompt, in characters
 pub const MAX_PROMPT_CHARS: usize = 20_000;
-/// Most uploads a day that admins can set as the limit; for more there is "no limit"
-pub const MAX_UPLOAD_LIMIT: u32 = 100_000;
-/// Most dollars a day that admins can set as a limit
-pub const MAX_DOLLAR_LIMIT: u32 = 10_000;
 
 /// What the check does with a file.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -381,7 +369,7 @@ pub struct HtmlPackagePromptUpdateRequest {
 
 make_path_parts!(AdminHtmlPackageLimitsPath => "/v1/admin/html-package-limits");
 
-/// How much people can upload in a day. Admins have no limits.
+/// How much people can upload in a day, as set in [`limits`](super::limits). Admins have no limits.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

@@ -8,8 +8,6 @@ use crate::domain::module::body::{
 use macros::make_path_parts;
 use serde::{Deserialize, Serialize};
 
-/// Largest recording of a student, in bytes. The longest one that the player makes is far smaller.
-pub const MAX_RECORDING_BYTES: usize = 1024 * 1024;
 /// Longest description of what to suggest, in characters
 pub const MAX_DESCRIPTION_CHARS: usize = 200;
 /// Most suggestions in one answer

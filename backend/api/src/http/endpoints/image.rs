@@ -95,8 +95,8 @@ for share of image_metadata
 
     let size = size.ok_or(error::Upload::ResourceNotFound)?;
 
-    let file =
-        super::read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original)).await?;
+    let kind = FileKind::ImagePng(PngImageFile::Original);
+    let file = super::read_limited_payload(&mut *txn, payload, kind).await?;
 
     upload_service::process_image_bytes(&mut txn, &s3, id.0, size, file).await?;
 

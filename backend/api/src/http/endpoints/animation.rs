@@ -97,7 +97,7 @@ async fn upload(
     path: Path<AnimationId>,
     payload: Payload,
 ) -> Result<HttpResponse, error::Upload> {
-    let file = super::read_limited_payload(payload, FileKind::AnimationGif).await?;
+    let file = super::read_limited_payload(&**db, payload, FileKind::AnimationGif).await?;
     let mut txn = db.begin().await?;
 
     let id = path.into_inner();

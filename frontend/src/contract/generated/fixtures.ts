@@ -6608,8 +6608,6 @@ export const omitUnitCourseUnitUpdateRequestPresent = {
 export const omitUpdateImageGenerationSettingsRequestAbsent = {} satisfies UpdateImageGenerationSettingsRequest;
 
 export const omitUpdateImageGenerationSettingsRequestPresent = {
-  "maxPerDay": 2,
-  "maxTotalDollars": 3,
   "model": "Fast"
 } satisfies UpdateImageGenerationSettingsRequest;
 

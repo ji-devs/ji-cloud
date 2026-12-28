@@ -27,8 +27,8 @@ use shared::{
     domain::{
         ai_creator::{
             AiCreatorJobId, BuildError, BuildRequest, BuildResponse, BuildStatus, ChatMessage,
-            ChatRequest, ChatResponse, ChatStep, LatestQuestion, ProposedBank, MAX_BRIEF_PDF_BYTES,
-            MAX_CHAT_MESSAGES, MAX_CHAT_MESSAGE_CHARS, MAX_SOURCES,
+            ChatRequest, ChatResponse, ChatStep, LatestQuestion, ProposedBank, MAX_CHAT_MESSAGES,
+            MAX_CHAT_MESSAGE_CHARS,
         },
         asset::DraftOrLive,
         jig::{
@@ -40,6 +40,7 @@ use shared::{
             },
             JigId, JigPlayerSettings, TextDirection,
         },
+        limits::LimitName,
         meta::AgeRangeId,
         module::{
             body::{
@@ -190,6 +191,7 @@ pub fn sanitize_brief(
     mut brief: AssessReviewBrief,
     age_range_ids: &[Uuid],
     hidden: &[ModuleKind],
+    max_sources: usize,
 ) -> AssessReviewBrief {
     if brief.jig_type.as_deref() != Some(JIG_TYPE_ASSESS_REVIEW) {
         brief.jig_type = None;
@@ -199,8 +201,8 @@ pub fn sanitize_brief(
     brief
         .age_ranges
         .retain(|id| age_range_ids.contains(&id.0) && seen.insert(*id));
-    brief.sources.truncate(MAX_SOURCES);
-    brief.source_ids.truncate(MAX_SOURCES);
+    brief.sources.truncate(max_sources);
+    brief.source_ids.truncate(max_sources);
     brief.question_count = brief
         .question_count
         .map(|count| count.clamp(MIN_QUESTION_COUNT, MAX_QUESTION_COUNT));
@@ -463,7 +465,10 @@ pub async fn chat<M: ChatModel>(
 
     let age_ranges = db::ai_creator::age_ranges(db).await?;
     let age_ids: Vec<Uuid> = age_ranges.iter().map(|(id, _)| *id).collect();
-    let mut brief = sanitize_brief(req.brief, &age_ids, hidden);
+    let max_sources = db::limits::all(db)
+        .await?
+        .count(LimitName::CreatorSourcesPerJig);
+    let mut brief = sanitize_brief(req.brief, &age_ids, hidden, max_sources);
     if turn_needs_model(&brief, req.typed, &user_text) {
         allow_model()?;
     }
@@ -605,7 +610,9 @@ pub async fn build(
     } = req;
     let age_ranges = db::ai_creator::age_ranges(db).await?;
     let age_ids: Vec<Uuid> = age_ranges.iter().map(|(id, _)| *id).collect();
-    let mut brief = sanitize_brief(brief, &age_ids, hidden);
+    let limits = db::limits::all(db).await?;
+    let max_sources = limits.count(LimitName::CreatorSourcesPerJig);
+    let mut brief = sanitize_brief(brief, &age_ids, hidden, max_sources);
     if brief.jig_type.as_deref() != Some(JIG_TYPE_ASSESS_REVIEW) || !brief.missing().is_empty() {
         return Err(Error::BadRequest("The brief isn't complete".into()));
     }
@@ -620,7 +627,7 @@ pub async fn build(
                 "A source has expired or isn't yours; add it again".into(),
             ));
         }
-        if pdf_bytes as usize > MAX_BRIEF_PDF_BYTES {
+        if pdf_bytes as usize > limits.bytes(LimitName::CreatorPdfsMb) {
             return Err(Error::FileTooLarge);
         }
     }
@@ -1771,7 +1778,7 @@ mod tests {
         ];
         brief.language = "fr".into();
         brief.age_ranges.push(AgeRangeId(Uuid::from_u128(77)));
-        let brief = sanitize_brief(brief, &[Uuid::from_u128(1)], &[ModuleKind::WordPuzzles]);
+        let brief = sanitize_brief(brief, &[Uuid::from_u128(1)], &[ModuleKind::WordPuzzles], 5);
         assert_eq!(brief.jig_type, None);
         assert_eq!(brief.question_count, Some(50));
         // no Drag & Drop ever; no Word Puzzles where they're hidden

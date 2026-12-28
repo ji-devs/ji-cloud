@@ -70,6 +70,7 @@ pub async fn access(
 
     let allowed = match pass.viewer {
         Viewer::Student(session) => {
+            let limits = crate::db::limits::all(db).await?;
             sqlx::query_scalar!(
                 r#"
 select exists (
@@ -81,7 +82,7 @@ select exists (
 "#,
                 jig.0,
                 session,
-                Utc::now() - crate::db::student::IDLE,
+                Utc::now() - crate::db::student::idle_time(&limits),
             )
             .fetch_one(db)
             .await?

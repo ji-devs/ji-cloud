@@ -10,6 +10,7 @@ import type {
   AdminHtmlPackageListQuery,
   AdminHtmlPackageListResponse,
   AdminHtmlPackageUpdateRequest,
+  AdminLimitsResponse,
   AdminUpgradeSubscriptionPlanRequest,
   AdminUserExportRequest,
   AdminVisibilityResponse,
@@ -146,7 +147,6 @@ import type {
   HtmlPackageCreateRequest,
   HtmlPackageCreateResponse,
   HtmlPackageId,
-  HtmlPackageLimits,
   HtmlPackageLimitsResponse,
   HtmlPackagePromptResponse,
   HtmlPackagePromptUpdateRequest,
@@ -222,6 +222,7 @@ import type {
   JigUpdateAdminDataRequest,
   JigUpdateDraftDataRequest,
   JigsWithCodesResponse,
+  LimitsResponse,
   ListBundleResponse,
   ListEntryQuery,
   ListEntryResponse,
@@ -340,6 +341,7 @@ import type {
   UpdateCategoryRequest,
   UpdateEntryRequest,
   UpdateImageGenerationSettingsRequest,
+  UpdateLimitsRequest,
   UpdateNullable,
   UpdateSchoolAccountRequest,
   UpdateSearchSettingsRequest,
@@ -2177,17 +2179,6 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
-  "html_package.UpdateLimits": {
-    method: "PUT";
-    path: "/v1/admin/html-package-limits";
-    pathParts: readonly [];
-    pathParams: { [key: string]: never };
-    req: HtmlPackageLimits;
-    reqIn: "json";
-    res: HtmlPackageLimitsResponse;
-    err: EmptyError;
-    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
-  };
   "html_package.UpdatePrompt": {
     method: "PUT";
     path: "/v1/admin/html-package-prompt";
@@ -2999,6 +2990,39 @@ export type Endpoints = {
     req: null;
     reqIn: "none";
     res: JigReport;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "limits.AdminGet": {
+    method: "GET";
+    path: "/v1/admin/limits";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: null;
+    reqIn: "none";
+    res: AdminLimitsResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "limits.AdminUpdate": {
+    method: "PATCH";
+    path: "/v1/admin/limits";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: UpdateLimitsRequest;
+    reqIn: "json";
+    res: AdminLimitsResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "limits.Get": {
+    method: "GET";
+    path: "/v1/limits";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: null;
+    reqIn: "none";
+    res: LimitsResponse;
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
@@ -4667,7 +4691,6 @@ export const endpoints = {
   "html_package.GetLimits": { method: "GET", path: "/v1/admin/html-package-limits", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.GetPrompt": { method: "GET", path: "/v1/admin/html-package-prompt", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.GetSource": { method: "GET", path: "/v1/jig/{jig_id}/module/{module_id}/source", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
-  "html_package.UpdateLimits": { method: "PUT", path: "/v1/admin/html-package-limits", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "html_package.UpdatePrompt": { method: "PUT", path: "/v1/admin/html-package-prompt", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Browse": { method: "GET", path: "/v1/image/browse", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "image.Create": { method: "POST", path: "/v1/image", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4742,6 +4765,9 @@ export const endpoints = {
   "jig.curation.UpdateCuration": { method: "PATCH", path: "/v1/jig/{jig_id}/curation", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.report.Create": { method: "POST", path: "/v1/jig/{jig_id}/report", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "jig.report.Get": { method: "GET", path: "/v1/jig/{jig_id}/report/{report_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "report_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "limits.AdminGet": { method: "GET", path: "/v1/admin/limits", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "limits.AdminUpdate": { method: "PATCH", path: "/v1/admin/limits", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "limits.Get": { method: "GET", path: "/v1/limits", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "locale.bundle.List": { method: "GET", path: "/v1/locale/bundle", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "locale.entry.Create": { method: "POST", path: "/v1/locale/entry", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "locale.entry.Delete": { method: "DELETE", path: "/v1/locale/entry/{u_32}", pathParts: [{ name: "u_32", format: "decimal" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4880,7 +4906,7 @@ export const endpoints = {
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 372 endpoint keys, sorted. */
+/** All 374 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -5043,7 +5069,6 @@ export const endpointKeys = [
   "html_package.GetLimits",
   "html_package.GetPrompt",
   "html_package.GetSource",
-  "html_package.UpdateLimits",
   "html_package.UpdatePrompt",
   "image.Browse",
   "image.Create",
@@ -5118,6 +5143,9 @@ export const endpointKeys = [
   "jig.curation.UpdateCuration",
   "jig.report.Create",
   "jig.report.Get",
+  "limits.AdminGet",
+  "limits.AdminUpdate",
+  "limits.Get",
   "locale.bundle.List",
   "locale.entry.Create",
   "locale.entry.Delete",

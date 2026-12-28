@@ -18,6 +18,7 @@ use serde::Deserialize;
 use shared::{
     api::{endpoints::say_it, ApiEndpoint, PathParts},
     domain::{
+        limits::LimitName,
         module::{
             body::{
                 say_it::{SayItPronunciation, SayItUnit, MAX_TEXT_CHARS},
@@ -27,7 +28,7 @@ use shared::{
         },
         say_it::{
             ListenQuery, ListenResponse, SuggestSayingsRequest, SuggestSayingsResponse,
-            SuggestedSaying, MAX_DESCRIPTION_CHARS, MAX_RECORDING_BYTES, MAX_SUGGESTIONS,
+            SuggestedSaying, MAX_DESCRIPTION_CHARS, MAX_SUGGESTIONS,
         },
         visibility::SiteFeature,
     },
@@ -53,29 +54,32 @@ use crate::{
 };
 
 const WINDOW: Duration = Duration::from_secs(60 * 60);
-/// Recordings from one network. A whole school is one network: a class of 30 that says 10 words
-/// twice makes 600.
-const NETWORK_LIMIT: usize = 3_000;
-/// Recordings from everybody
-const TOTAL_LIMIT: usize = 20_000;
 /// A longer recording counts once for each time that this fits in it.
 const SECONDS_EACH: u32 = 10;
-/// Suggestion calls of one user
-const SUGGEST_LIMIT: usize = 30;
 /// The most texts that a request can name as those not to suggest: the activity's own, and the
 /// suggestions so far.
 const MAX_EXCLUDE: usize = 100;
 
-static NETWORKS: Lazy<RateLimiter<[u8; 32]>> =
-    Lazy::new(|| RateLimiter::new(NETWORK_LIMIT, WINDOW));
-static TOTAL: Lazy<RateLimiter<()>> = Lazy::new(|| RateLimiter::new(TOTAL_LIMIT, WINDOW));
-static SUGGESTIONS: Lazy<RateLimiter> = Lazy::new(|| RateLimiter::new(SUGGEST_LIMIT, WINDOW));
+/// Recordings from one network. A whole school is one network: a class of 30 that says 10 words
+/// twice makes 600.
+static NETWORKS: Lazy<RateLimiter<[u8; 32]>> = Lazy::new(|| RateLimiter::new(WINDOW));
+/// Recordings from everybody
+static TOTAL: Lazy<RateLimiter<()>> = Lazy::new(|| RateLimiter::new(WINDOW));
+/// Suggestion calls
+static SUGGESTIONS: Lazy<RateLimiter> = Lazy::new(|| RateLimiter::new(WINDOW));
 
-async fn read_recording(mut payload: Payload) -> Result<Vec<u8>, Error> {
+/// The most recordings in an hour
+#[derive(Clone, Copy)]
+struct Most {
+    from_network: usize,
+    in_total: usize,
+}
+
+async fn read_recording(mut payload: Payload, max_bytes: usize) -> Result<Vec<u8>, Error> {
     let mut recording = Vec::new();
     while let Some(chunk) = payload.next().await {
         let chunk: Bytes = chunk.map_err(|err| Error::BadRequest(err.to_string()))?;
-        if recording.len() + chunk.len() > MAX_RECORDING_BYTES {
+        if recording.len() + chunk.len() > max_bytes {
             return Err(Error::TooLarge);
         }
         recording.extend_from_slice(&chunk);
@@ -90,11 +94,15 @@ async fn read_recording(mut payload: Payload) -> Result<Vec<u8>, Error> {
 async fn hear<K: Hash + Eq + Copy>(
     listener: &impl Listener,
     (networks, total): (&RateLimiter<K>, &RateLimiter<()>),
+    most: Most,
     network: K,
     recording: Vec<u8>,
     language: WordLanguage,
 ) -> Result<String, Error> {
-    let count = || networks.allow(network, Instant::now()) && total.allow((), Instant::now());
+    let count = || {
+        networks.allow(network, Instant::now(), most.from_network)
+            && total.allow((), Instant::now(), most.in_total)
+    };
     if !count() {
         return Err(Error::TooManyRequests);
     }
@@ -136,10 +144,23 @@ async fn listen(
     if hidden.modules.contains(&ModuleKind::SayIt) {
         return Err(disabled());
     }
-    let recording = read_recording(payload).await?;
+    let limits = db::limits::all(&**db).await?;
+    let recording = read_recording(payload, limits.bytes(LimitName::SayItRecordingMb)).await?;
     let listener = GoogleSpeech::new(target, gcp.fetch_token().await?).ok_or_else(disabled)?;
-    let limits = (&*NETWORKS, &*TOTAL);
-    let heard = hear(&listener, limits, network.0, recording, query.language).await?;
+    let limiters = (&*NETWORKS, &*TOTAL);
+    let most = Most {
+        from_network: limits.count(LimitName::SayItNetworkPerHour),
+        in_total: limits.count(LimitName::SayItTotalPerHour),
+    };
+    let heard = hear(
+        &listener,
+        limiters,
+        most,
+        network.0,
+        recording,
+        query.language,
+    )
+    .await?;
     Ok(Json(ListenResponse { heard }))
 }
 
@@ -313,7 +334,9 @@ async fn suggest(
         .filter(|_| is_visible)
         .ok_or(Error::DisabledService(ServiceKindError::Claude))?;
     validate(&req)?;
-    if !SUGGESTIONS.allow(user, Instant::now()) {
+    let limits = db::limits::all(&**db).await?;
+    let most = limits.count(LimitName::SayItSuggestionsPerHour);
+    if !SUGGESTIONS.allow(user, Instant::now(), most) {
         return Err(Error::TooManyRequests);
     }
     let sayings = suggest_sayings(&model, &req).await?;
@@ -336,6 +359,8 @@ mod tests {
     use super::*;
     use crate::service::claude::ModelError;
     use std::cell::{Cell, RefCell};
+
+    type Limits = ((RateLimiter<u8>, RateLimiter<()>), Most);
 
     /// Hears the same in every recording.
     struct FakeListener {
@@ -362,22 +387,31 @@ mod tests {
         }
     }
 
-    fn limiters(network: usize, total: usize) -> (RateLimiter<u8>, RateLimiter<()>) {
-        (
-            RateLimiter::new(network, WINDOW),
-            RateLimiter::new(total, WINDOW),
-        )
+    fn limiters(from_network: usize, in_total: usize) -> Limits {
+        let limiters = (RateLimiter::new(WINDOW), RateLimiter::new(WINDOW));
+        let most = Most {
+            from_network,
+            in_total,
+        };
+        (limiters, most)
     }
 
     async fn say(
         listener: &FakeListener,
-        (networks, total): &(RateLimiter<u8>, RateLimiter<()>),
+        ((networks, total), most): &Limits,
         network: u8,
     ) -> Result<String, u16> {
         let language = WordLanguage::Hebrew;
-        hear(listener, (networks, total), network, vec![1], language)
-            .await
-            .map_err(|err| err.status().as_u16())
+        hear(
+            listener,
+            (networks, total),
+            *most,
+            network,
+            vec![1],
+            language,
+        )
+        .await
+        .map_err(|err| err.status().as_u16())
     }
 
     #[actix_rt::test]

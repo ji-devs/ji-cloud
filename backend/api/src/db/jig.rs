@@ -3,6 +3,7 @@ use anyhow::Context;
 use serde_json::value::Value;
 use shared::domain::jig::codes::JigCode;
 use shared::domain::jig::{AdminJigExport, AssessReviewSettings, JigUpdateAdminDataRequest};
+use shared::domain::limits::LimitName;
 use shared::domain::module::StableModuleId;
 use shared::domain::playlist::{PlaylistAdminData, PlaylistRating};
 use shared::domain::{
@@ -82,7 +83,10 @@ pub(super) async fn within_jig_limit(
     .fetch_one(&mut *txn)
     .await?;
 
-    Ok(count < shared::domain::jig::FREE_BASIC_JIG_LIMIT as i64)
+    let most = super::limits::all(&mut *txn)
+        .await?
+        .most(LimitName::JigsWithoutPro);
+    Ok(count < i64::from(most))
 }
 
 pub async fn create(

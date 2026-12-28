@@ -18,12 +18,18 @@ use crate::{
 };
 
 /// The Jigzi admin in the user fixture
-const ADMIN: &str = "Uv9rrKftNlHV0w2cbCHhf7wmtt5wQq8V";
+pub const ADMIN: &str = "Uv9rrKftNlHV0w2cbCHhf7wmtt5wQq8V";
 const ADMIN_ID: &str = "1f241e1b-b537-493f-a230-075cb16315be";
 const ADMIN_JIG: &str = "0cc084bc-7c83-11eb-9f77-e3218dffb008";
 
 impl Api {
-    async fn ask(&self, session: &str, method: M, path: &str, body: Value) -> (StatusCode, Value) {
+    pub async fn ask(
+        &self,
+        session: &str,
+        method: M,
+        path: &str,
+        body: Value,
+    ) -> (StatusCode, Value) {
         let request = self
             .client
             .request(method, self.url(path))

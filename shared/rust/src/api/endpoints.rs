@@ -112,6 +112,9 @@ pub mod agent;
 /// What admins hide from everybody else.
 pub mod visibility;
 
+/// How much, how large and how often: the limits that admins set.
+pub mod limits;
+
 /// AI Creator and Assess & Review (question bank) endpoints.
 pub mod ai_creator;
 

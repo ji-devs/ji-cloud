@@ -96,7 +96,7 @@ impl ApiEndpoint for AssessReviewTheme {
 ///
 /// # Errors
 /// * [`BadRequest`](http::StatusCode::BAD_REQUEST) for an invalid history or text.
-/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after 60 AI calls in an hour.
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after too many AI calls in an hour.
 /// * [`NotImplemented`](http::StatusCode::NOT_IMPLEMENTED) without an AI key.
 /// * [`BadGateway`](http::StatusCode::BAD_GATEWAY) if the AI failed.
 pub struct Chat;
@@ -123,7 +123,7 @@ impl ApiEndpoint for Suggestions {
 /// [`SourceFileQuery`](crate::domain::ai_creator::SourceFileQuery).
 ///
 /// # Errors
-/// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) over 5 MB.
+/// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) if it is too large.
 /// * [`UnsupportedMediaType`](http::StatusCode::UNSUPPORTED_MEDIA_TYPE) if it isn't a PDF or
 ///   UTF-8 text.
 /// * [`UnprocessableEntity`](http::StatusCode::UNPROCESSABLE_ENTITY) if it can't be read
@@ -157,7 +157,7 @@ impl ApiEndpoint for SourceLink {
 /// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if the brief is incomplete.
 /// * [`Conflict`](http::StatusCode::CONFLICT) if the given JIG already has modules or a build.
 /// * [`PaymentRequired`](http::StatusCode::PAYMENT_REQUIRED) at the free plan's JIG limit.
-/// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) if the PDFs are over 10 MB.
+/// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) if the PDFs are too large together.
 pub struct Build;
 impl ApiEndpoint for Build {
     type Path = BuildPath;

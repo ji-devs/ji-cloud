@@ -23,8 +23,7 @@ use shared::{
             AgentHtmlPackageCreateResponse, AgentHtmlPackageTextFile, AgentHtmlPackageTextRequest,
             AgentImage, AgentImageSearchResponse, AgentImageUploadResponse, AgentJig,
             AgentJigListResponse, AgentModule, AgentOwnImagesQuery, AgentOwnImagesResponse,
-            AgentResource, AgentSourceResponse, AGENT_AUDIO_PER_DAY, AGENT_MAX_MODULES,
-            AGENT_MAX_RESOURCES, AGENT_UPLOADS_PER_DAY,
+            AgentResource, AgentSourceResponse,
         },
         asset::DraftOrLive,
         html_package::{
@@ -37,6 +36,7 @@ use shared::{
             ImageFileKind, ImageId, ImageMetadata, ImageSize,
         },
         jig::JigId,
+        limits::LimitName,
         meta::ResourceTypeId,
         module::{
             body::{Body, Image},
@@ -222,9 +222,10 @@ async fn check_resources(
     db: &PgPool,
     resources: Vec<AgentResource>,
 ) -> Result<Vec<(AgentResource, serde_json::Value)>, Error> {
-    if resources.len() > AGENT_MAX_RESOURCES {
+    let most = db::limits::all(db).await?.count(LimitName::AppResources);
+    if resources.len() > most {
         return Err(Error::bad(format!(
-            "A JIG can have at most {AGENT_MAX_RESOURCES} files and links for the teacher"
+            "A JIG can have at most {most} files and links for the teacher"
         )));
     }
     let types: HashSet<ResourceTypeId> = db::meta::get_additional_resources(db)
@@ -381,9 +382,11 @@ async fn create_module(
             "A JIG has one cover, which is its first activity",
         ));
     }
-    if modules.len() >= AGENT_MAX_MODULES {
+    let limits = db::limits::all(&mut *txn).await?;
+    let most = limits.count(LimitName::AppActivities);
+    if modules.len() >= most {
         return Err(Error::bad(format!(
-            "A JIG can have at most {AGENT_MAX_MODULES} activities"
+            "A JIG can have at most {most} activities"
         )));
     }
     if req.index == Some(0) && !is_cover {
@@ -569,12 +572,13 @@ fn own_image(settings: &RuntimeSettings, found: UserImage) -> AgentImage {
 }
 
 async fn check_uploads(db: &PgPool, user: UserId) -> Result<(), Error> {
-    if db::image::user::count_today(db, user).await? < AGENT_UPLOADS_PER_DAY {
+    let most = db::limits::all(db).await?.most(LimitName::AppUploadsPerDay);
+    if db::image::user::count_today(db, user).await? < i64::from(most) {
         return Ok(());
     }
     Err(Error::other(BasicError::with_message(
         StatusCode::TOO_MANY_REQUESTS,
-        "That's all the pictures that can be uploaded today. Try again tomorrow.".to_owned(),
+        format!("{most} new pictures were added today, which is the most for a day. Try again tomorrow."),
     )))
 }
 
@@ -615,7 +619,8 @@ async fn upload_image(
         .await?
         .ok_or_else(ticket_ended)?;
     connected_app::check_visible(&db, settings.remote_target(), user).await?;
-    let file = read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
+    let kind = FileKind::ImagePng(PngImageFile::Original);
+    let file = read_limited_payload(&**db, payload, kind)
         .await
         .map_err(Error::other)?;
     // Only now, because the ticket may be used for many files at once
@@ -682,12 +687,13 @@ async fn generate_image(
 // ---------- recordings and other sounds ----------
 
 async fn check_audio_uploads(db: &PgPool, user: UserId) -> Result<(), Error> {
-    if db::audio::user::count_agent_today(db, user).await? < AGENT_AUDIO_PER_DAY {
+    let most = db::limits::all(db).await?.most(LimitName::AppSoundsPerDay);
+    if db::audio::user::count_agent_today(db, user).await? < i64::from(most) {
         return Ok(());
     }
     Err(Error::other(BasicError::with_message(
         StatusCode::TOO_MANY_REQUESTS,
-        "That's all the sound files that can be uploaded today. Try again tomorrow.".to_owned(),
+        format!("{most} sound files were uploaded today, which is the most for a day. Try again tomorrow."),
     )))
 }
 
@@ -722,7 +728,7 @@ async fn upload_audio(
     connected_app::check_visible(&db, settings.remote_target(), user).await?;
     // The ticket may be used for many files, so also once the file is here: others can come at the same time
     check_audio_uploads(&db, user).await?;
-    let file = read_limited_payload(payload, FileKind::AudioMp3)
+    let file = read_limited_payload(&**db, payload, FileKind::AudioMp3)
         .await
         .map_err(Error::other)?;
     if !is_mp3(&file) {

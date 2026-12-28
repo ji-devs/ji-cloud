@@ -8,6 +8,7 @@ export type * from "./generated/types";
 export { endpoints } from "./generated/endpoints";
 export type { EndpointKey } from "./generated/endpoints";
 export * as fixtures from "./generated/fixtures";
+export { LIMIT_DEFAULTS } from "./generated/limit-defaults";
 export {
   createClient,
   isAborted,

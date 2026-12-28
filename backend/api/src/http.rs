@@ -267,6 +267,7 @@ pub fn build(
             .configure(endpoints::ai_creator::configure)
             .configure(endpoints::connected_app::configure)
             .configure(endpoints::visibility::configure)
+            .configure(endpoints::limits::configure)
             .configure(endpoints::oauth_server::configure)
             .configure(endpoints::agent::configure)
             .route("/", method(http::Method::GET).to(no_content_response))

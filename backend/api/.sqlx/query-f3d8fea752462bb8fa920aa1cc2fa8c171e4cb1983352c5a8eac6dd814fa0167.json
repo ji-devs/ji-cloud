@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\ninsert into site_limit (name, value) values ($1, $2)\non conflict (name) do update set value = excluded.value, updated_at = now()\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f3d8fea752462bb8fa920aa1cc2fa8c171e4cb1983352c5a8eac6dd814fa0167"
+}

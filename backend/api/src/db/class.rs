@@ -4,9 +4,10 @@
 
 use shared::domain::{
     class::{
-        Class, ClassAgeRange, ClassCode, ClassId, ClassSummary, Student, StudentId,
-        MAX_CLASS_STUDENTS, STUDENT_CHARACTERS,
+        Class, ClassAgeRange, ClassCode, ClassId, ClassSummary, ClassValidationError, Student,
+        StudentId, STUDENT_CHARACTERS,
     },
+    limits::LimitName,
     module::ModuleKind,
     user::UserId,
 };
@@ -203,9 +204,12 @@ async fn insert_students(
     names: &[String],
 ) -> Result<(), Error> {
     let existing = students(txn, key, class).await?;
-    if existing.len() + names.len() > MAX_CLASS_STUDENTS {
+    let most = crate::db::limits::all(&mut *txn)
+        .await?
+        .most(LimitName::ClassStudents);
+    if existing.len() + names.len() > most as usize {
         return Err(Error::BadRequest(
-            shared::domain::class::ClassValidationError::TooManyStudents.to_string(),
+            ClassValidationError::TooManyStudents(most).to_string(),
         ));
     }
 

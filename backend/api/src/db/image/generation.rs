@@ -6,6 +6,7 @@ use shared::domain::{
         generate::{ImageGenerateRequest, ImageGenerationId, ImageGenerationModel},
         ImageId,
     },
+    limits::LimitName,
     user::UserId,
 };
 use sqlx::{PgConnection, PgPool};
@@ -21,32 +22,10 @@ pub async fn model(db: &PgPool) -> sqlx::Result<ImageGenerationModel> {
     Ok(model.unwrap_or_default())
 }
 
-/// The limits of a day, which admins set.
-pub struct Limits {
-    /// How often one user can generate; `None` for no limit
-    pub per_user: Option<u32>,
-    /// What everybody's pictures together may cost, in dollars
-    pub total_dollars: u32,
-}
-
-/// The limits of a day.
-pub async fn limits(db: &PgPool) -> sqlx::Result<Limits> {
-    sqlx::query!(
-        "select max_per_day, max_total_dollars from image_generation_settings where singleton"
-    )
-    .fetch_one(db)
-    .await
-    .map(|row| Limits {
-        // The table has no numbers below 0
-        per_user: row.max_per_day.map(i32::unsigned_abs),
-        total_dollars: row.max_total_dollars.unsigned_abs(),
-    })
-}
-
 /// The settings, and the recent use.
 pub async fn settings(db: &PgPool) -> sqlx::Result<ImageGenerationSettingsResponse> {
     let model = model(db).await?;
-    let limits = limits(db).await?;
+    let limits = crate::db::limits::all(db).await?;
     let day_cost_micro_usd = cost_today(db).await?;
     let recent = sqlx::query!(
         r#"
@@ -61,8 +40,8 @@ where created_at > now() - interval '30 days'
 
     Ok(ImageGenerationSettingsResponse {
         model,
-        max_per_day: limits.per_user,
-        max_total_dollars: limits.total_dollars,
+        max_per_day: limits.get(LimitName::ImagesPerDay),
+        max_total_dollars: limits.most(LimitName::ImagesTotalDollarsPerDay),
         day_cost_micro_usd,
         recent_count: recent.count,
         recent_cost_micro_usd: recent.cost_micro_usd,
@@ -77,16 +56,11 @@ pub async fn update_settings(
     sqlx::query!(
         r#"
 update image_generation_settings
-set model             = coalesce($1, model),
-    max_per_day       = case when $2 then $3 else max_per_day end,
-    max_total_dollars = coalesce($4, max_total_dollars),
-    updated_at        = now()
+set model      = coalesce($1, model),
+    updated_at = now()
 where singleton
 "#,
         req.model.map(|model| model as i16),
-        req.max_per_day.is_some(),
-        req.max_per_day.flatten().map(u32::cast_signed),
-        req.max_total_dollars.map(u32::cast_signed),
     )
     .execute(db)
     .await?;
