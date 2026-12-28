@@ -2,10 +2,12 @@
 // (frontend/apps/crates/entry/asset/play/src/jig/sidebar/dom/mod.rs:72-116). Consumers: sidebar.
 // Cases: ../jig-player.test.tsx.
 import type { JSX } from "@solidjs/web";
+import { createSignal } from "solid-js";
 import type { LiteModule } from "../../../../../contract/index";
 import { onCapture } from "../../../../../lib/listen";
+import { isWheel, wheelGame } from "../../../../../lib/module-body/wheel-game";
 import { MODULE_KIND_STR } from "../../../../../lib/module-kind";
-import { emitted, routedMemo } from "../../../../../lib/routed";
+import { emitted, routedMemo, routedOnSettled } from "../../../../../lib/routed";
 import { ModuleThumbnail } from "../../../../../ui/module-thumbnail/module-thumbnail";
 import { SidebarModule } from "../../../../../ui/sidebar-module/sidebar-module";
 import { jumpToIndex, playsBetween, skipsIndex } from "../actions";
@@ -16,6 +18,12 @@ export interface SidebarModulesProps {
   player: JigPlayerState;
   /** Read once. */
   modules: readonly LiteModule[];
+}
+
+/** Which game a wheel is; undefined when it cannot be read. */
+async function loadGame({ env, draftOrLive }: JigPlayerState, { id }: LiteModule): Promise<string | undefined> {
+  const answer = await env.api.noAuth(draftOrLive === "live" ? "module.GetLive" : "module.GetDraft", { asset_type: "jig", module_id: id });
+  return answer.ok ? wheelGame(answer.value.module.body) : undefined;
 }
 
 export function SidebarModules(props: SidebarModulesProps): JSX.Element {
@@ -29,8 +37,13 @@ export function SidebarModules(props: SidebarModulesProps): JSX.Element {
       player.assessReviewVersion.signal();
       return !playsBetween(player, index + 1, modules.length);
     });
+    const [game, setGame] = createSignal<string | undefined>(undefined);
+    routedOnSettled(() => {
+      if (isWheel(module.kind)) void loadGame(player, module).then(setGame);
+    });
     return (
       <SidebarModule
+        name={game()}
         module={MODULE_KIND_STR[module.kind]}
         index={index}
         isLastModule={emitted(isLast) === true}

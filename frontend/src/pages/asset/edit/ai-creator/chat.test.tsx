@@ -39,7 +39,7 @@ afterEach(unmountAll);
 
 function show(): () => void {
   return mount(() => (
-    <Chat subtitle="Next" pending={false} language="he" entries={entries()} onSend={(text) => sent.push(text)} onAttach={() => undefined}>
+    <Chat subtitle="Next" pending={false} canType language="he" entries={entries()} onSend={(text) => sent.push(text)} onAttach={() => undefined}>
       {null}
     </Chat>
   )).dispose;

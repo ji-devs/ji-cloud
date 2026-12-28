@@ -1,7 +1,7 @@
 //! "Generate with AI" in the image picker: its settings, each generation, and the pictures kept.
 
 use shared::domain::{
-    admin::ImageGenerationSettingsResponse,
+    admin::{ImageGenerationSettingsResponse, UpdateImageGenerationSettingsRequest},
     image::{
         generate::{ImageGenerateRequest, ImageGenerationId, ImageGenerationModel},
         ImageId,
@@ -21,9 +21,33 @@ pub async fn model(db: &PgPool) -> sqlx::Result<ImageGenerationModel> {
     Ok(model.unwrap_or_default())
 }
 
-/// The settings, and the last 30 days' use.
+/// The limits of a day, which admins set.
+pub struct Limits {
+    /// How often one user can generate; `None` for no limit
+    pub per_user: Option<u32>,
+    /// What everybody's pictures together may cost, in dollars
+    pub total_dollars: u32,
+}
+
+/// The limits of a day.
+pub async fn limits(db: &PgPool) -> sqlx::Result<Limits> {
+    sqlx::query!(
+        "select max_per_day, max_total_dollars from image_generation_settings where singleton"
+    )
+    .fetch_one(db)
+    .await
+    .map(|row| Limits {
+        // The table has no numbers below 0
+        per_user: row.max_per_day.map(i32::unsigned_abs),
+        total_dollars: row.max_total_dollars.unsigned_abs(),
+    })
+}
+
+/// The settings, and the recent use.
 pub async fn settings(db: &PgPool) -> sqlx::Result<ImageGenerationSettingsResponse> {
     let model = model(db).await?;
+    let limits = limits(db).await?;
+    let day_cost_micro_usd = cost_today(db).await?;
     let recent = sqlx::query!(
         r#"
 select count(*)                               as "count!",
@@ -37,19 +61,32 @@ where created_at > now() - interval '30 days'
 
     Ok(ImageGenerationSettingsResponse {
         model,
+        max_per_day: limits.per_user,
+        max_total_dollars: limits.total_dollars,
+        day_cost_micro_usd,
         recent_count: recent.count,
         recent_cost_micro_usd: recent.cost_micro_usd,
     })
 }
 
-pub async fn set_model(db: &PgPool, model: ImageGenerationModel) -> sqlx::Result<()> {
+/// Change the settings that the request names.
+pub async fn update_settings(
+    db: &PgPool,
+    req: &UpdateImageGenerationSettingsRequest,
+) -> sqlx::Result<()> {
     sqlx::query!(
         r#"
-insert into image_generation_settings (model, updated_at)
-values ($1, now())
-on conflict (singleton) do update set model = excluded.model, updated_at = excluded.updated_at
+update image_generation_settings
+set model             = coalesce($1, model),
+    max_per_day       = case when $2 then $3 else max_per_day end,
+    max_total_dollars = coalesce($4, max_total_dollars),
+    updated_at        = now()
+where singleton
 "#,
-        model as i16,
+        req.model.map(|model| model as i16),
+        req.max_per_day.is_some(),
+        req.max_per_day.flatten().map(u32::cast_signed),
+        req.max_total_dollars.map(u32::cast_signed),
     )
     .execute(db)
     .await?;
@@ -95,6 +132,19 @@ from image_generation
 where user_id = $1 and created_at > now() - interval '1 day'
 "#,
         user.0,
+    )
+    .fetch_one(db)
+    .await
+}
+
+/// What everybody's generations of the last day cost, in micro-dollars.
+pub async fn cost_today(db: &PgPool) -> sqlx::Result<i64> {
+    sqlx::query_scalar!(
+        r#"
+select coalesce(sum(cost_micro_usd), 0)::int8 as "cost!"
+from image_generation
+where created_at > now() - interval '1 day'
+"#
     )
     .fetch_one(db)
     .await

@@ -194,6 +194,7 @@ import type {
   TracingModuleData,
   UpdateCategoryRequest,
   UpdateEntryRequest,
+  UpdateImageGenerationSettingsRequest,
   UpdateSchoolAccountRequest,
   UpdateSearchSettingsRequest,
   UpdateSubscriptionPlansRequest,
@@ -3158,6 +3159,9 @@ export const imageGenerateResponse = {
 } satisfies ImageGenerateResponse;
 
 export const imageGenerationSettingsResponse = {
+  "dayCostMicroUsd": 140000,
+  "maxPerDay": null,
+  "maxTotalDollars": 50,
   "model": "Pro",
   "recentCostMicroUsd": 1680000,
   "recentCount": 12
@@ -6401,6 +6405,14 @@ export const omitUnitCourseUnitUpdateRequestPresent = {
   "imageId": "00000000-0000-4000-8000-000000000001",
   "index": 2
 } satisfies CourseUnitUpdateRequest;
+
+export const omitUpdateImageGenerationSettingsRequestAbsent = {} satisfies UpdateImageGenerationSettingsRequest;
+
+export const omitUpdateImageGenerationSettingsRequestPresent = {
+  "maxPerDay": 2,
+  "maxTotalDollars": 3,
+  "model": "Fast"
+} satisfies UpdateImageGenerationSettingsRequest;
 
 export const omitUserCreateProfileRequestAbsent = {
   "family_name": "text",

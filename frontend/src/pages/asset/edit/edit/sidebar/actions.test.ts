@@ -1,6 +1,7 @@
 // The sidebar: publishing or pointing out what is missing, the requests for the name, and the modules that are
 // copied, pasted, converted or reported by a module editor. Bodies and order of the requests as the server gets them.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shoreshWheelBodyExt } from "../../../../../lib/module-body/shoresh-wheel";
 import { jigEditRoute, routeModuleId } from "../state";
 import { crashingDeps, editorWith, JIG, MEMORY_BODY, module, moduleDraft, settle, spotIds, stubServer, uuid, type Server } from "../testing";
 import { highlightProblems, isLandingRoute, onPublishClick, setHighlight, updateDisplayName } from "./actions";
@@ -182,6 +183,21 @@ describe("messages of the module editors", () => {
     expect(editor.spots.get().some((spot) => spot.isIncomplete.get())).toBe(false);
     await settle();
     expect(server.sent).toEqual([]);
+  });
+
+  it("Complete of a wheel reads its game again, and keeps the name when that fails", async () => {
+    const wheel = module(5, "ShoreshWheel");
+    const editor = editorWith([COVER, wheel, null]);
+    const key = `GET /v1/jig/module/draft/${wheel.id}`;
+    const body = { shoreshWheel: shoreshWheelBodyExt.newWithModeAndTheme("MakeTheVerb", "Blank") };
+    server.on(key, { body: { module: { ...moduleDraft(5).module, body } } });
+    onJigEditorMessage(createSidebar(editor), { Complete: [wheel.id, true] });
+    await settle();
+    expect(editor.spots.get().map(({ game }) => game.get())).toEqual([undefined, "Make the verb", undefined]);
+    server.on(key, { status: 500, body: {} });
+    onJigEditorMessage(createSidebar(editor), { Complete: [wheel.id, true] });
+    await settle();
+    expect(editor.spots.get()[1]?.game.get()).toBe("Make the verb");
   });
 
   it("AppendModule opens the module; Next goes back to the picker with its URL", () => {

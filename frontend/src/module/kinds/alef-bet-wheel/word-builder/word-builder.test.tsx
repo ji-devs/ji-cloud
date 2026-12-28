@@ -46,8 +46,8 @@ it("builds the sounds one by one, blends them and reads the word", () => {
   slideTo(game, 1);
   flush();
   expect(text()).toContain("dag · a word");
-  // The recording of the word, after the last sound.
-  expect(played.at(-1)).toBe("other");
+  // The last sound once, then the recording of the word.
+  expect(played.slice(2)).toEqual(["letter/gimel.mp3", "right", "other"]);
   expect([points, maxPoints]).toEqual([[1, 2, 3], [3]]);
   expect(attempts).toEqual([[{ label: "דָּג · a word", points: 3, max_points: 3, mistakes: 0 }]]);
   press("See my score");
@@ -91,10 +91,27 @@ it("has a button in place of the slider, which blends by itself", () => {
     press("Check");
   }
   expect(has("Blend the sounds")).toBe(false);
+  played.length = 0;
   press("Read it!");
   vi.advanceTimersByTime(2_000);
   flush();
+  expect(played).toEqual(["kamatz-patach/dalet.mp3", "letter/gimel.mp3", "right"]);
   expect(text()).toContain("You read it!");
+});
+
+it("ends a starter word with its recording, which can be heard again", () => {
+  const game = open({ settings: { rounds: 1 } });
+  const [starter] = game.words.get();
+  for (const sound of starter === undefined ? [] : soundsIn(starter)) {
+    turnTo(game.wheel, { letter: sound.letter, vowel: sound.vowel ?? "Kamatz" });
+    press("Check");
+  }
+  slideTo(game, 1);
+  flush();
+  expect(played.at(-1)).toMatch(/^word\/(dag|yad|gal|bat)\.mp3$/);
+  played.length = 0;
+  press("Hear the word");
+  expect(played).toHaveLength(1);
 });
 
 it("draws starter words of every stage, the easy ones first", () => {

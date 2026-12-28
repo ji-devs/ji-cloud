@@ -41,7 +41,7 @@ it("has an empty name line for a Legacy module, and none without a module", () =
 });
 
 it("shows a unit's name, no Jiggling for a course, and the empty icon only when collapsed", () => {
-  const root = show({ unitName: "Unit one", assetType: "course", collapsed: true });
+  const root = show({ name: "Unit one", assetType: "course", collapsed: true });
   expect(lines(root)).toEqual(["01", "Unit one", ""]);
   expect(paths(root)).toEqual(["entry/jig/modules/small/empty.svg"]);
 });

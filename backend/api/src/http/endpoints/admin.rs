@@ -24,6 +24,7 @@ use shared::api::endpoints::admin::{
 };
 use shared::domain::admin::{
     InviteFailedReason, InviteSchoolUserFailure, InviteSchoolUsersResponse, SearchSchoolsResponse,
+    MAX_IMAGE_GENERATION_LIMIT,
 };
 use shared::domain::billing::{
     SchoolId, SchoolNameId, SchoolNameValue, SubscriptionStatus, UpdateSubscriptionPlansRequest,
@@ -640,8 +641,11 @@ async fn update_image_generation_settings(
     _auth: TokenUserWithScope<ScopeAdmin>,
     db: Data<PgPool>,
     req: Json<<UpdateImageGenerationSettings as ApiEndpoint>::Req>,
-) -> Result<Json<<UpdateImageGenerationSettings as ApiEndpoint>::Res>, error::Server> {
-    db::image::generation::set_model(&db, req.model).await?;
+) -> Result<Json<<UpdateImageGenerationSettings as ApiEndpoint>::Res>, error::NotFound> {
+    if req.max_per_day.flatten().max(req.max_total_dollars) > Some(MAX_IMAGE_GENERATION_LIMIT) {
+        return Err(error::NotFound::BadRequest);
+    }
+    db::image::generation::update_settings(&db, &req).await?;
 
     Ok(Json(db::image::generation::settings(&db).await?))
 }

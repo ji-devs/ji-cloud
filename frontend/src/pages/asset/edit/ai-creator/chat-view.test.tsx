@@ -63,7 +63,8 @@ async function openAt(change: Parameters<typeof answer>[0], rest: Parameters<typ
 it("greets, and picking the type shows the topics of the week in its place", async () => {
   await open();
   expect(texts("bubble")).toEqual(["Hi Dana! What kind of JIG do you want to create?"]);
-  expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(1);
+  expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(0);
+  expect([...document.querySelectorAll("[data-testid^=\"aiBoundary.\"] h3")].map(({ textContent }) => textContent)).toEqual(["Assess & Review", "Alef-Bet Wheel", "Shoresh Wheel"]);
   server.on(CHAT, { body: answer({ jig_type: "assess_review" }) });
   await choose(part("typeCard"));
   expect(parts("typeCard")).toEqual([]);
@@ -75,8 +76,23 @@ it("greets, and picking the type shows the topics of the week in its place", asy
   expect(turns(server)[1]).toMatchObject({ user_text: "Next week's parsha", typed: false, brief: { topic: "Parashat Miketz" } });
 });
 
-it("shows dots while a turn is out, and sends nothing meanwhile", async () => {
+it("opens the brief and the field to type in as soon as Assess & Review is picked, before the answer", async () => {
   await open();
+  const brief = (): Element | null => document.querySelector('[data-slot="brief"]');
+  expect([brief(), parts("input"), parts("send")]).toEqual([null, [], []]);
+  const release = server.hold(CHAT, { body: answer({ jig_type: "assess_review" }) });
+  await choose(part("typeCard"));
+  expect(brief()?.textContent).toContain("Assess & Review brief");
+  expect(parts("input")).toHaveLength(1);
+  release();
+  await settle();
+  expect(brief()).not.toBeNull();
+});
+
+it("shows dots while a turn is out, and sends nothing meanwhile", async () => {
+  server.on(CHAT, { body: answer({ jig_type: "assess_review" }) });
+  await open();
+  await choose(part("typeCard"));
   const release = server.hold(CHAT, { body: answer({ jig_type: "assess_review", topic: "Purim" }) });
   await type(" Purim ");
   expect(part("typing").getAttribute("aria-label")).toBe("Typing");
@@ -85,12 +101,12 @@ it("shows dots while a turn is out, and sends nothing meanwhile", async () => {
   release();
   await settle();
   expect(parts("typing")).toEqual([]);
-  expect(turns(server).map(({ user_text, typed }) => [user_text, typed])).toEqual([["Purim", true]]);
+  expect(turns(server).map(({ user_text, typed }) => [user_text, typed])).toEqual([["Assess & Review", false], ["Purim", true]]);
   expect(get('[data-testid="aiBoundary.input"]', HTMLInputElement).value).toBe("more");
   expect(texts("chip")).toEqual(["Ages 1", "Ages 2"]);
   expect(state.draft).toBe("");
   await choose(byText("Ages 1"));
-  expect(turns(server)[1]?.brief.age_ranges).toEqual([AGE]);
+  expect(turns(server)[2]?.brief.age_ranges).toEqual([AGE]);
 });
 
 it("the number of questions: a chip, or another number from 5 to 50", async () => {
@@ -211,10 +227,11 @@ it("Build it myself leaves the chat, but not while a build is starting", async (
 });
 
 it("the paperclip opens the upload card without a message", async () => {
-  await open();
+  await openAt({ jig_type: "assess_review" }, { assistant_text: "Which one?" });
+  const bubbles = texts("bubble").length;
   click(get('button[title="Add a lesson or worksheet"]', HTMLButtonElement));
   expect(parts("upload")).toHaveLength(1);
-  expect(texts("bubble")).toHaveLength(1);
+  expect(texts("bubble")).toHaveLength(bubbles);
 });
 
 it("the debug page goes all the way to a build without one request", async () => {
@@ -232,16 +249,19 @@ it("the debug page goes all the way to a build without one request", async () =>
   expect(loadJobSummary(DEBUG_JOB_ID)).toMatchObject({ topic: "Chanukah", age: "Grades 3–5", count: 20 });
 });
 
-it("the alef-bet card is still to come where its wheel is hidden", async () => {
-  page.hidden = ["WordPuzzles", "AlefBetWheel"];
+it.each([
+  ["AlefBetWheel", "alefBetCard", "Alef-Bet Wheel"],
+  ["ShoreshWheel", "shoreshCard", "Shoresh Wheel"],
+] as const)("the card of a hidden wheel is still to come: %s", async (kind, cardId, title) => {
+  page.hidden = ["WordPuzzles", kind];
   await open();
-  expect(parts("alefBetCard")).toEqual([]);
-  expect([...document.querySelectorAll('[aria-disabled="true"] h3')].map(({ textContent }) => textContent)).toEqual(["Play and Learn Alef-Bet", "Student Creator"]);
+  expect(parts(cardId)).toEqual([]);
+  expect([...document.querySelectorAll('[aria-disabled="true"] h3')].map(({ textContent }) => textContent)).toEqual([title]);
 });
 
-it("the alef-bet card of the debug page makes no request", async () => {
+it.each(["alefBetCard", "shoreshCard"])("%s of the debug page makes no request", async (cardId) => {
   await open(true);
-  await choose(part("alefBetCard"));
+  await choose(part(cardId));
   expect(texts("bubble").at(-1)).toContain("it makes no JIG");
   expect(server.sent).toEqual([]);
 });

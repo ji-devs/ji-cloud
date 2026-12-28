@@ -2,9 +2,10 @@
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { alefBetWheelBodyExt } from "../../../../../lib/module-body/alef-bet-wheel";
 import { getJigSpots, setRouteJig } from "../actions";
 import { openSidebar, type AssetEditState } from "../state";
-import { editorWith, jigResponse, module, settle, stubServer } from "../testing";
+import { editorWith, jigResponse, module, moduleDraft, settle, stubServer } from "../testing";
 import { Sidebar } from "./sidebar";
 
 const COVER = module(1, "Cover");
@@ -68,6 +69,21 @@ it("loading the JIG again shows each module once", async () => {
   getJigSpots(editor, jigResponse([COVER, MEMORY]));
   flush();
   expect(rows()).toBe(before);
+});
+
+it("names each wheel by its game, and asks only for wheels", async () => {
+  const server = stubServer();
+  const wheels = [module(5, "AlefBetWheel"), module(6, "AlefBetWheel")];
+  for (const [at, mode] of (["SayItFast", "WordBuilder"] as const).entries()) {
+    const body = { alefBetWheel: alefBetWheelBodyExt.newWithModeAndTheme(mode, "Blank") };
+    server.on(`GET /v1/jig/module/draft/${wheels[at]?.id ?? ""}`, { body: { module: { ...moduleDraft(5 + at).module, body } } });
+  }
+  await mount(editorWith([COVER, MEMORY, ...wheels, null]));
+  await settle();
+  flush();
+  const names = [...document.querySelectorAll('[data-component="SidebarModule"]')].map(({ textContent }) => textContent);
+  expect([names[1], names[2], names[3]]).toEqual([expect.stringContaining("Memory Game"), expect.stringContaining("Say it fast"), expect.stringContaining("Word builder")]);
+  expect(server.sent.filter((request) => request.includes("/module/draft/"))).toHaveLength(2);
 });
 
 it("the preview is one real button, whose click opens the player", async () => {

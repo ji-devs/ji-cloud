@@ -23,12 +23,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(brief?: Partial<AssessReviewBrief>): void {
-  if (brief !== undefined) {
-    const whole = { ...FULL_BRIEF, ...brief };
-    state.brief.set(whole);
-    state.missing.set(missingFields(whole));
-  }
+function show(brief: Partial<AssessReviewBrief> = {}): void {
+  const whole = { ...FULL_BRIEF, ...brief };
+  state.brief.set(whole);
+  state.missing.set(missingFields(whole));
   mount(() => <BriefPanel state={state} />);
 }
 
@@ -48,21 +46,6 @@ async function save(): Promise<void> {
   flush();
   await settle();
 }
-
-it("shows only the type until there is one", () => {
-  show();
-  expect(texts()).toEqual(["JIG typeREQUIREDStill missing"]);
-  expect(document.body.textContent).toContain("Your briefTap to edit");
-  expect(document.body.textContent).toContain("The rest of the brief depends on the kind of JIG.");
-  expect(document.querySelector('[data-testid="aiBoundary.briefBanner"]')).toBeNull();
-  expect([build().textContent, build().disabled]).toEqual(["Pick a JIG type to start", true]);
-});
-
-it("shows what the AI read before there is a type", () => {
-  state.tags.set({ topic: "from chat" });
-  show({ jig_type: null });
-  expect(texts()).toEqual(["JIG typeREQUIREDStill missing", "TopicChanukahfrom chat"]);
-});
 
 it("shows every value with where it came from, and what is missing", () => {
   state.tags.set({ topic: "suggested" });

@@ -13,6 +13,7 @@ import { ReorderGrip } from "../../../../../../ui/reorder-grip/reorder-grip";
 import { SidebarModule } from "../../../../../../ui/sidebar-module/sidebar-module";
 import { setHighlight } from "../actions";
 import { CourseMenu } from "../course/course-menu";
+import { loadGame } from "../jig/actions";
 import { JigMenu } from "../jig/menu/jig-menu";
 import { PlaylistMenu } from "../playlist/playlist-menu";
 import { ProblemTooltip } from "../problem-tooltip";
@@ -50,6 +51,9 @@ export function SidebarSpot(props: SidebarSpotProps): JSX.Element {
   let rowElement: HTMLElement | undefined;
   let windowElement: HTMLElement | undefined;
   routedOnSettled(() => (rowElement === undefined ? undefined : row.attach(rowElement)));
+  routedOnSettled(() => {
+    if (spot.game.get() === undefined) void loadGame(editor, spot);
+  });
 
   const highlighted = routedMemo(() => {
     const highlight = sidebar.highlight.signal();
@@ -115,7 +119,7 @@ export function SidebarSpot(props: SidebarSpotProps): JSX.Element {
         }}
         assetType={asset.kind}
         module={kind}
-        unitName={unitName(state)}
+        name={spot.game.signal() ?? unitName(state)}
         index={index}
         collapsed={sidebar.collapsed.signal()}
         selected={isSelected(state, editor.route.signal())}

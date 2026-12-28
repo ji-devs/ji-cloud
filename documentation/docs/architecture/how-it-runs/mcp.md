@@ -74,7 +74,7 @@ The routes are in `backend/api/src/http/endpoints/agent.rs`, and their types in 
 - **A source is reached only through a JIG that is the person's own**, also for an admin, who gets every source in the editor.
 - **A JIG that the AI Creator is building** can't be changed until that's finished.
 - **Links to the draft** (`previewUrl`) are signed. Anyone who has one can play the draft, without signing in. They have no end date, and keep working after the app is removed.
-- **At most 40 pictures made a day.** Each one asked for counts, also one that was refused: more than 40 asked for at the same moment can all be refused and still use up the day.
+- **At most 40 pictures made a day.** Each one asked for counts, also one that was refused: more than 40 asked for at the same moment can all be refused and still use up the day. The daily limit in dollars for everybody (**Admin → AI images**) holds here too.
 
 ## Pictures
 

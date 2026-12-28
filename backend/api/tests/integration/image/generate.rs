@@ -130,7 +130,8 @@ async fn generate(
     claude: &ScriptedClaude,
     req: &ImageGenerateRequest,
 ) -> Result<ImageGenerateResponse, Error> {
-    generate_amount(db, recraft, claude, req, service::Amount::EDITOR).await
+    let amount = service::Amount::editor(db, user()).await?;
+    generate_amount(db, recraft, claude, req, amount).await
 }
 
 async fn generate_amount(
@@ -171,6 +172,7 @@ async fn an_app_gets_one_picture_and_a_daily_limit(
     let limit = |per_day| service::Amount {
         options: 1,
         per_day: Some(per_day),
+        total_cost: None,
     };
 
     let recraft = FakeRecraft::default();
@@ -333,7 +335,7 @@ async fn admins_choose_the_model(
     let body: Value = client.get(&url).login().send().await?.json().await?;
     assert_eq!(
         body,
-        json!({ "model": "Standard", "recentCount": 0, "recentCostMicroUsd": 0 })
+        json!({ "model": "Standard", "maxPerDay": 25, "maxTotalDollars": 50, "dayCostMicroUsd": 0, "recentCount": 0, "recentCostMicroUsd": 0 })
     );
     let resp = client
         .patch(&url)
@@ -364,10 +366,97 @@ async fn admins_choose_the_model(
     let body: Value = client.get(&url).login().send().await?.json().await?;
     assert_eq!(
         body,
-        json!({ "model": "Fast", "recentCount": 1, "recentCostMicroUsd": 28_000 })
+        json!({ "model": "Fast", "maxPerDay": 25, "maxTotalDollars": 50, "dayCostMicroUsd": 28_000, "recentCount": 1, "recentCostMicroUsd": 28_000 })
     );
 
     handle.stop(true).await;
+    Ok(())
+}
+
+/// The limits of a user in the editor: how often a day, and what everybody may spend.
+async fn limits(db: &PgPool, user: UserId) -> sqlx::Result<(Option<i64>, Option<i64>)> {
+    let amount = service::Amount::editor(db, user).await?;
+    Ok((amount.per_day, amount.total_cost))
+}
+
+/// Admins set the limits of everybody else. What a request leaves out stays as it is.
+#[sqlx::test]
+async fn admins_set_the_daily_limits(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    const DOLLAR: i64 = 1_000_000;
+    let (app, db) = initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let handle = app.handle();
+    let url = format!(
+        "http://0.0.0.0:{}/v1/admin/image-generation-settings",
+        app.port()
+    );
+    let _join_handle = tokio::spawn(app.run_until_stopped());
+    let client = reqwest::Client::new();
+    let set = |body: Value| client.patch(&url).json(&body).login().send();
+    let teacher = UserId(Uuid::from_u128(1));
+    assert_eq!(limits(&db, teacher).await?, (Some(25), Some(50 * DOLLAR)));
+    assert_eq!(limits(&db, user()).await?, (None, None), "an admin");
+    let app = service::Amount::app(&db).await?;
+    assert_eq!(app.total_cost, Some(50 * DOLLAR), "an app, also an admin's");
+
+    set(json!({ "model": "Pro" })).await?.error_for_status()?;
+    for too_much in [
+        json!({ "maxPerDay": 10_001 }),
+        json!({ "maxTotalDollars": 10_001 }),
+    ] {
+        assert_eq!(set(too_much).await?.status(), StatusCode::BAD_REQUEST);
+    }
+    assert_eq!(limits(&db, teacher).await?, (Some(25), Some(50 * DOLLAR)));
+
+    set(json!({ "maxTotalDollars": 3 }))
+        .await?
+        .error_for_status()?;
+    for max in [Some(0), None] {
+        let resp = set(json!({ "maxPerDay": max })).await?.error_for_status()?;
+        let body: Value = resp.json().await?;
+        assert_eq!(
+            (&body["model"], &body["maxPerDay"], &body["maxTotalDollars"]),
+            (&json!("Pro"), &json!(max), &json!(3))
+        );
+        assert_eq!(limits(&db, teacher).await?, (max, Some(3 * DOLLAR)));
+    }
+
+    handle.stop(true).await;
+    Ok(())
+}
+
+/// Everybody's pictures together stay under what they may cost in a day.
+#[sqlx::test]
+async fn everybody_together_has_a_budget(
+    pool_opts: PgPoolOptions,
+    conn_opts: PgConnectOptions,
+) -> anyhow::Result<()> {
+    let (_app, db) =
+        initialize_server_and_get_db(&[Fixture::User], &[], pool_opts, conn_opts).await;
+    let (db, req) = (&db, &request(ImageGenerationShape::Square, false));
+    let recraft = FakeRecraft::default();
+    let budget = |total_cost| service::Amount {
+        options: 1,
+        per_day: None,
+        total_cost: Some(total_cost),
+    };
+    let checked = || ScriptedClaude::new(&[SUITABLE, ("end_turn", r#"{"unsuitable": []}"#)]);
+
+    // One costs 35,000: there is money for one, but not for all of a second.
+    generate_amount(db, &recraft, &checked(), req, budget(60_000))
+        .await
+        .unwrap();
+    let made = generate_amount(db, &recraft, &checked(), req, budget(60_000)).await;
+    assert!(matches!(made, Err(Error::TooManyRequests(_))));
+    // None is left: the description isn't even checked.
+    let made = generate_amount(db, &recraft, &ScriptedClaude::new(&[]), req, budget(35_000)).await;
+    assert!(matches!(made, Err(Error::TooManyRequests(_))));
+    assert_eq!(recraft.ops.lock().unwrap().len(), 1);
+    let costs: Vec<i64> = recorded(db).await.into_iter().map(|row| row.2).collect();
+    assert_eq!(costs, [35_000, 0]);
+
     Ok(())
 }
 

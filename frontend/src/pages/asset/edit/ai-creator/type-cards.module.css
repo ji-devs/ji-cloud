@@ -30,8 +30,9 @@ button.pick:hover {
   justify-self: start;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.5px;
-  padding: 2px 8px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  padding: 2px 5px;
   border-radius: 6px;
   background-color: #e3e6ee;
   color: #6b7590;
