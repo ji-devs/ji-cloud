@@ -1,10 +1,12 @@
 import { expect, it, vi } from "vitest";
 import type { Client } from "../contract/index";
-import { STR_AUDIO_IS_TOO_LARGE, uploadAudio } from "./audio-upload";
+import { uploadAudio } from "./audio-upload";
+import { setLimits } from "./limits";
 
 const FILE = new File(["x"], "a.mp3", { type: "audio/mp3" });
 
-it("creates the audio in one request; 413 alerts with the audio text", async () => {
+it("creates the audio in one request; 413 says how large a sound can be", async () => {
+  setLimits({ soundMb: 20 });
   const alert = vi.spyOn(window, "alert").mockImplementation(() => undefined);
   const upload = vi
     .fn()
@@ -14,6 +16,5 @@ it("creates the audio in one request; 413 alerts with the audio text", async () 
   expect(await uploadAudio(FILE, null, client)).toEqual({ ok: true, value: "a" });
   expect(upload.mock.calls[0]).toEqual(["audio.user.Create", {}, FILE, undefined, null]);
   expect(await uploadAudio(FILE, null, client)).toEqual({ ok: false, error: "TooLarge" });
-  expect(alert.mock.calls).toEqual([[STR_AUDIO_IS_TOO_LARGE]]);
-  expect(STR_AUDIO_IS_TOO_LARGE).toBe("Audio is too large, limit is 5 MB");
+  expect(alert.mock.calls).toEqual([["This sound is too large. A sound can have up to 20 MB."]]);
 });

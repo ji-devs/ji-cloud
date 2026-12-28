@@ -3,6 +3,7 @@
 // dom.rs:189-238). Consumer: widget.tsx. Cases: chat-view.test.tsx.
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
+import { limit } from "../../../../lib/limits";
 import { onCapture } from "../../../../lib/listen";
 import { routedEffect } from "../../../../lib/routed";
 import { hostAttrs } from "../../../../ui/host";
@@ -13,7 +14,7 @@ import styles from "./upload.module.css";
 
 const STR_DROP = "Drop a lesson or worksheet here";
 const STR_DOCUMENT = "Document";
-const STR_DOCUMENT_HINT = "PDF or text · under 5 MB";
+const STR_DOCUMENT_HINT = (mb: number): string => `PDF or text · up to ${mb} MB`;
 const STR_LINK = "Link";
 const STR_LINK_HINT = "Web page";
 const STR_LINK_PLACEHOLDER = "https://";
@@ -85,7 +86,7 @@ export function Upload(props: { readonly state: AiCreatorState }): JSX.Element {
           <div class={styles["buttons"]}>
             <button data-testid="aiBoundary.uploadDocument" type="button" class={styles["option"]} onClick={() => pickDocument(state)}>
               <strong class={styles["optionTitle"]}>{STR_DOCUMENT}</strong>
-              <span class={styles["optionHint"]}>{STR_DOCUMENT_HINT}</span>
+              <span class={styles["optionHint"]}>{STR_DOCUMENT_HINT(limit("creatorSourceMb"))}</span>
             </button>
             <button data-testid="aiBoundary.uploadLink" type="button" class={styles["option"]} onClick={() => setLinkOpen((isOpen) => !isOpen)}>
               <strong class={styles["optionTitle"]}>{STR_LINK}</strong>

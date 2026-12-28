@@ -1,15 +1,33 @@
 use shared::config::RemoteTarget;
 
 use ji_cloud_api::service::{mail, s3, storage};
-use ji_core::{env::req_env, settings::EmailClientSettings};
+use ji_core::{
+    env::req_env,
+    settings::{EmailClientSettings, S3Settings},
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 #[allow(dead_code)] // temp
 pub enum Service {
+    /// A storage that can't be reached, for what happens before a file is stored
     S3,
     GoogleCloudStorage,
     Email,
     Algolia,
+}
+
+/// Nothing listens at its address.
+pub fn storage_out_of_reach() -> s3::Client {
+    let bucket = || "test".to_string();
+    s3::Client::new(S3Settings {
+        endpoint: "http://127.0.0.1:1".to_string(),
+        media_bucket: bucket(),
+        processing_bucket: bucket(),
+        html_packages_bucket: bucket(),
+        access_key_id: bucket(),
+        secret_access_key: bucket(),
+    })
+    .expect("a storage client")
 }
 
 // FIXME: make this more generic for all services, once GCS migration and test coverage is included

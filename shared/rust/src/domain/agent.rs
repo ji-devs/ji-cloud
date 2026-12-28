@@ -29,17 +29,6 @@ use crate::{
 
 /// JIGs on one page of the list
 pub const AGENT_JIGS_PER_PAGE: u32 = 20;
-/// Most activities in a JIG that an AI app adds to
-pub const AGENT_MAX_MODULES: usize = 50;
-/// Most files and links for the teacher in a JIG that an AI app changes
-pub const AGENT_MAX_RESOURCES: usize = 30;
-/// Pictures made for a user in a day, after which AI apps can have no more made. Those that the
-/// person made in the editor count too.
-pub const AGENT_IMAGES_PER_DAY: i64 = 40;
-/// New pictures of a user in a day, wherever they came from, after which AI apps can upload no more
-pub const AGENT_UPLOADS_PER_DAY: i64 = 200;
-/// Sound files that AI apps can upload for a user in a day
-pub const AGENT_AUDIO_PER_DAY: i64 = 200;
 
 make_path_parts!(AgentJigListPath => "/v1/agent/jig");
 make_path_parts!(AgentJigPath => "/v1/agent/jig/{}" => JigId);

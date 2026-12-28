@@ -7,6 +7,7 @@ import { event as analyticsEvent } from "../../../../lib/analytics";
 import { createCourse, createJig, createPlaylist, createResource } from "../../../../lib/asset";
 import { assetIdUuid } from "../../../../lib/asset-id";
 import { refreshUser, withUser } from "../../../../lib/auth";
+import { handleCrash } from "../../../../lib/crash";
 import { canCreateJig, canCreatePlaylist, canCreateResource } from "../../../../lib/paywall";
 import { assetId } from "../../../../ui/asset-card/asset-fields";
 import { dialogLimit } from "../../../../ui/paywall-dialog/paywall-dialog";
@@ -18,7 +19,7 @@ const STR_LOAD_FAILED = "We couldn’t load your content. Please check your conn
 const STR_DELETE_FAILED = "That couldn’t be deleted. Please check your connection and try again.";
 const STR_COURSE_LIMIT = "Looking to create a course? Upgrade now for UNLIMITED access to Jigzi Studio.";
 const STR_JIG_LIMIT = `
-                        Wanting to create more than 3 JIGs?
+                        Wanting to create more JIGs?
                         Upgrade to Pro to create UNLIMITED JIGs.
                     `;
 const STR_RESOURCE_LIMIT = `
@@ -83,16 +84,16 @@ export function loadMore(state: GalleryState): void {
   loadPage(state, state.nextPage.get());
 }
 
-function canCreate(state: GalleryState): boolean {
+async function canCreate(state: GalleryState): Promise<boolean> {
   switch (state.assetType) {
     case "jig":
-      return allowed(canCreateJig(withUser((user) => user.total_jig_count) ?? 0), STR_JIG_LIMIT);
+      return allowed(await canCreateJig(withUser((user) => user.total_jig_count) ?? 0), STR_JIG_LIMIT);
     case "resource":
-      return allowed(canCreateResource(withUser((user) => user.resource_count) ?? 0), STR_RESOURCE_LIMIT);
+      return allowed(await canCreateResource(withUser((user) => user.resource_count) ?? 0), STR_RESOURCE_LIMIT);
     case "playlist":
       return allowed(canCreatePlaylist(), STR_PLAYLIST_LIMIT);
     case "course":
-      return allowed(canCreateJig(withUser((user) => user.course_count) ?? 0), STR_COURSE_LIMIT);
+      return allowed(await canCreateJig(withUser((user) => user.course_count) ?? 0), STR_COURSE_LIMIT);
   }
 }
 
@@ -103,7 +104,11 @@ function allowed(can: boolean, message: string): boolean {
 
 /** The "New" box. The create functions check a limit of their own after this one (lib/asset.ts). */
 export function createClicked(state: GalleryState): void {
-  if (!canCreate(state)) return;
+  void create(state).then(undefined, handleCrash);
+}
+
+async function create(state: GalleryState): Promise<void> {
+  if (!(await canCreate(state))) return;
   switch (state.assetType) {
     case "jig":
       createJig(dialogLimit);
@@ -123,8 +128,8 @@ export function createClicked(state: GalleryState): void {
 
 /** The menu's "Duplicate": a copy counts like a new one. */
 export function duplicateClicked(state: GalleryState, id: AssetId): void {
-  if (!canCreate(state)) return;
   state.loader.load(async (step, client) => {
+    if (!(await step(canCreate(state)))) return;
     const asset = await copy(step, client, id);
     if (asset !== undefined) state.assets.update((assets) => [asset, ...assets]);
     await step(refreshUser({ client }));

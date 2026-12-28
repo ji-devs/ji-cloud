@@ -29,6 +29,7 @@ use std::path::PathBuf;
 
 use emit::{render_types, Reach, TypeEntry};
 use scan::Route;
+use shared::domain::limits::LimitName;
 
 fn out_dir() -> PathBuf {
     std::env::var_os("CONTRACT_OUT_DIR").map_or_else(
@@ -79,6 +80,25 @@ fn all_fixtures() -> Vec<golden::Fixture> {
     out
 }
 
+/// What the public limits are until an admin changes them, for a frontend that can't ask the API.
+fn render_limit_defaults() -> String {
+    let defaults: BTreeMap<LimitName, u32> = LimitName::ALL
+        .into_iter()
+        .filter(|name| name.is_public())
+        .map(|name| {
+            (
+                name,
+                name.rule().default.expect("a public limit is a number"),
+            )
+        })
+        .collect();
+    format!(
+        "{}import type {{ LimitName }} from \"./types\";\n\nexport const LIMIT_DEFAULTS = {} as const satisfies Partial<Record<LimitName, number>>;\n",
+        emit::HEADER,
+        serde_json::to_string_pretty(&defaults).expect("numbers"),
+    )
+}
+
 /// Everything the generator writes, as (relative path, contents).
 fn render_all() -> Vec<(String, String)> {
     let types = checked_types();
@@ -100,6 +120,7 @@ fn render_all() -> Vec<(String, String)> {
             "query-fixtures.ts".to_owned(),
             render_fixtures::render_queries(&queries),
         ),
+        ("limit-defaults.ts".to_owned(), render_limit_defaults()),
     ];
     out.extend(golden::files(&fixtures, &queries));
     out.extend(module_body::files());

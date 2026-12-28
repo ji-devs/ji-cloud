@@ -16,7 +16,6 @@ use ji_core::settings::RuntimeSettings;
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};
 use shared::domain::{
-    agent::AGENT_IMAGES_PER_DAY,
     image::{
         generate::{
             ImageGenerateRequest, ImageGenerateResponse, ImageGenerationId, ImageGenerationShape,
@@ -24,12 +23,13 @@ use shared::domain::{
         },
         ImageId, ImageSize,
     },
+    limits::LimitName,
     user::UserId,
 };
 use sqlx::PgPool;
 
 use crate::{
-    db::{image::generation, tracing_alphabet::is_admin},
+    db::{image::generation, limits, tracing_alphabet::is_admin},
     error::ImageGenerate as Error,
     service::{
         claude::extract_json,
@@ -236,22 +236,25 @@ pub struct Amount {
 impl Amount {
     /// For people, who choose one of a few. Admins set the limits, and have none.
     pub async fn editor(db: &PgPool, user: UserId) -> sqlx::Result<Self> {
-        let limits = generation::limits(db).await?;
+        let limits = limits::all(db).await?;
         let is_limited = !is_admin(db, user).await?;
+        let per_day = limits.get(LimitName::ImagesPerDay);
+        let total_dollars = limits.most(LimitName::ImagesTotalDollarsPerDay);
         Ok(Self {
             options: GENERATE_OPTION_COUNT,
-            per_day: limits.per_user.filter(|_| is_limited).map(i64::from),
-            total_cost: is_limited.then(|| micro_dollars(limits.total_dollars)),
+            per_day: per_day.filter(|_| is_limited).map(i64::from),
+            total_cost: is_limited.then(|| micro_dollars(total_dollars)),
         })
     }
 
     /// For AI apps, which take the one they get. They have limits for admins too.
     pub async fn app(db: &PgPool) -> sqlx::Result<Self> {
-        let limits = generation::limits(db).await?;
+        let limits = limits::all(db).await?;
+        let total_dollars = limits.most(LimitName::ImagesTotalDollarsPerDay);
         Ok(Self {
             options: 1,
-            per_day: Some(AGENT_IMAGES_PER_DAY),
-            total_cost: Some(micro_dollars(limits.total_dollars)),
+            per_day: Some(i64::from(limits.most(LimitName::AppImagesPerDay))),
+            total_cost: Some(micro_dollars(total_dollars)),
         })
     }
 

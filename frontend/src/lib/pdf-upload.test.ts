@@ -1,13 +1,15 @@
 import { expect, it, vi } from "vitest";
 import type { Client } from "../contract/index";
-import { STR_PDF_IS_TOO_LARGE, uploadPdf } from "./pdf-upload";
+import { setLimits } from "./limits";
+import { uploadPdf } from "./pdf-upload";
 import { redirect } from "./routes";
 
 vi.mock("./routes", async (importOriginal) => ({ ...(await importOriginal<typeof import("./routes")>()), redirect: vi.fn() }));
 
 const FILE = new File(["x"], "a.pdf", { type: "application/pdf" });
 
-it("creates the PDF in one request; 413 alerts with the PDF text", async () => {
+it("creates the PDF in one request; 413 says how large a PDF can be", async () => {
+  setLimits({ pdfMb: 20 });
   const alert = vi.spyOn(window, "alert").mockImplementation(() => undefined);
   const upload = vi
     .fn()
@@ -17,10 +19,10 @@ it("creates the PDF in one request; 413 alerts with the PDF text", async () => {
   expect(await uploadPdf(FILE, null, client)).toEqual({ ok: true, value: "a" });
   expect(upload.mock.calls[0]).toEqual(["pdf.user.Create", {}, FILE, undefined, null]);
   expect(await uploadPdf(FILE, null, client)).toEqual({ ok: false, error: "TooLarge" });
-  expect(alert.mock.calls).toEqual([[STR_PDF_IS_TOO_LARGE]]);
+  expect(alert.mock.calls).toEqual([["This PDF is too large. A PDF can have up to 20 MB."]]);
   // One that is too large is not sent at all.
   const large = new File([], "b.pdf");
-  Object.defineProperty(large, "size", { value: 31 * 1024 * 1024 });
+  Object.defineProperty(large, "size", { value: 20 * 1024 * 1024 + 1 });
   expect(await uploadPdf(large, null, client)).toEqual({ ok: false, error: "TooLarge" });
   expect(upload).toHaveBeenCalledTimes(2);
   expect(alert).toHaveBeenCalledTimes(2);

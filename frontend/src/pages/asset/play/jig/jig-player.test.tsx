@@ -1,6 +1,7 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtures, type JigPlayerOptions, type JigResponse } from "../../../../contract/index";
+import { setLimits } from "../../../../lib/limits";
 import { shoreshWheelBodyExt } from "../../../../lib/module-body/shoresh-wheel";
 import { OverlayContainer } from "../../../../ui/overlay-container/overlay-container";
 import { JigPlayer } from "./jig-player";
@@ -22,6 +23,7 @@ class NoResizeObserver {
 beforeEach(async () => {
   vi.stubGlobal("ResizeObserver", NoResizeObserver);
   localStorage.clear();
+  setLimits({});
   await signIn(null);
   harness = createHarness();
 });

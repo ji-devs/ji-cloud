@@ -1,0 +1,127 @@
+.main {
+  max-inline-size: 840px;
+  padding: 40px 60px;
+  display: grid;
+  row-gap: 40px;
+  align-content: start;
+}
+.header,
+.section {
+  display: grid;
+  row-gap: 12px;
+}
+.title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--dark-blue-4);
+}
+.heading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--dark-blue-4);
+}
+.text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--dark-gray-6);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: solid 1px var(--light-gray-2);
+  border-radius: 12px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  column-gap: 24px;
+  row-gap: 12px;
+  padding-block: 16px;
+  padding-inline: 16px;
+}
+.row + .row {
+  border-block-start: solid 1px var(--light-gray-2);
+}
+.name {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--dark-gray-6);
+}
+.about {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dark-gray-5);
+}
+.field {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  align-content: start;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+/* As high with the focus as without, so that the rows below stay where they are. */
+.input {
+  min-block-size: 46px;
+}
+.input input {
+  min-block-size: 32px;
+  /* Above the bar with the button that leads here */
+  scroll-margin-block: 120px;
+}
+.unit {
+  font-size: 14px;
+  color: var(--dark-gray-6);
+}
+.hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dark-gray-5);
+}
+.text.error,
+.hint.error {
+  color: var(--red-alert);
+  font-weight: 500;
+}
+.bar {
+  position: sticky;
+  inset-block-end: 16px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  column-gap: 8px;
+  padding-block: 12px;
+  padding-inline: 20px 12px;
+  border-radius: 16px;
+  background-color: var(--white);
+  box-shadow: 0 3px 16px 0 rgba(0, 0, 0, 0.16);
+}
+.bar .text {
+  flex: 1;
+  font-weight: 500;
+}
+.fix {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  color: var(--red-alert);
+  cursor: pointer;
+}
+@media (max-width: 1023px) {
+  .main {
+    padding: 24px 16px;
+  }
+  .row {
+    grid-template-columns: 1fr;
+  }
+}

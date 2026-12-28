@@ -135,6 +135,7 @@ pub mod course;
 pub mod html_package;
 pub mod image;
 pub mod jig;
+pub mod limits;
 pub mod locale;
 pub mod media;
 pub mod meta;

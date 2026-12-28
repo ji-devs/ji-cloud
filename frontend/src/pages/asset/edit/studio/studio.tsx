@@ -9,6 +9,7 @@ import { Show } from "solid-js";
 import type { Route, UserProfile } from "../../../../contract/index";
 import { createJig, createPlaylist, createResource } from "../../../../lib/asset";
 import { withUser } from "../../../../lib/auth";
+import { handleCrash } from "../../../../lib/crash";
 import { onCapture } from "../../../../lib/listen";
 import { mediaUi } from "../../../../lib/path";
 import { canCreateJig, canCreatePlaylist, canCreateResource } from "../../../../lib/paywall";
@@ -37,7 +38,7 @@ interface Card {
   readonly gallery: Route;
   readonly limit: string;
   readonly count: (user: UserProfile) => number;
-  readonly canCreate: (count: number) => boolean;
+  readonly canCreate: (count: number) => boolean | Promise<boolean>;
   readonly create: (dialog: typeof dialogLimit) => void;
 }
 
@@ -49,7 +50,7 @@ const CARDS = {
     instruction: "Create a JIG to make a fun lesson to share with your students and track their progress.",
     gallery: { Asset: "JigGallery" },
     limit: `
-                            Wanting to create more than 3 JIGs?
+                            Wanting to create more JIGs?
                             Upgrade to Pro to create UNLIMITED JIGs.
                         `,
     count: (user) => user.total_jig_count,
@@ -116,8 +117,8 @@ export function Studio(): JSX.Element {
   );
 }
 
-function create(card: Card): void {
-  if (card.canCreate(withUser(card.count) ?? 0)) card.create(dialogLimit);
+async function create(card: Card): Promise<void> {
+  if (await card.canCreate(withUser(card.count) ?? 0)) card.create(dialogLimit);
   else dialogLimit(card.limit);
 }
 
@@ -131,7 +132,7 @@ function StudioCard(props: { card: Card }): JSX.Element {
     <div class={styles["galleryLink"]}>
       <div class={styles["galleryCard"]}>
         <ImgUi path={card.image} host={{ class: styles["icon"] }} />
-        <ButtonRect color="red" kind="filled" size="regular" host={{ ref: onCapture("click", () => create(card)) }}>
+        <ButtonRect color="red" kind="filled" size="regular" host={{ ref: onCapture("click", () => void create(card).then(undefined, handleCrash)) }}>
           {card.createLabel}
         </ButtonRect>
         <ButtonRect color="blue" kind="text" size="regular" host={{ ref: openGallery }}>

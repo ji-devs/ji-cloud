@@ -3,8 +3,8 @@ use crate::{
     domain::jig::codes::{
         JigCodeListPath, JigCodeListRequest, JigCodeListResponse, JigCodePath, JigCodeResponse,
         JigCodeSessionsListResponse, JigCodeSessionsPath, JigCodeUpdateRequest,
-        JigPlayerSessionCreatePath, JigPlayerSessionCreateRequest, JigPlayerSessionCreateResponse,
-        JigsWithCodesPath, JigsWithCodesResponse,
+        JigPlayerSessionCreatePath, JigPlayerSessionCreateRequest, JigsWithCodesPath,
+        JigsWithCodesResponse,
     },
     error::EmptyError,
 };
@@ -46,7 +46,7 @@ pub struct Create;
 impl ApiEndpoint for Create {
     type Path = JigPlayerSessionCreatePath;
     type Req = JigPlayerSessionCreateRequest;
-    type Res = JigPlayerSessionCreateResponse;
+    type Res = JigCodeResponse;
     type Err = EmptyError;
     const METHOD: Method = Method::Post;
 }

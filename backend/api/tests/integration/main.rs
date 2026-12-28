@@ -19,6 +19,7 @@ mod helpers;
 mod html_package;
 mod image;
 mod jig;
+mod limits;
 mod locale;
 mod meta;
 mod playlist;

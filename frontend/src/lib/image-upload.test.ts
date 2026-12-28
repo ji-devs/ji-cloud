@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Client } from "../contract/index";
-import { STR_IMAGE_TOO_LARGE, uploadImage, uploadUserImage } from "./image-upload";
+import { uploadImage, uploadUserImage } from "./image-upload";
+import { setLimits } from "./limits";
 
 type Upload = Client["uploadFileWithAuthAbortable"];
 const client = (answer: unknown) => {
@@ -30,11 +31,11 @@ describe("image uploads", () => {
     ]);
   });
 
-  it("413 alerts, an abort and any other failure are told apart", async () => {
+  it("413 says how large a picture can be; an abort and any other failure are told apart", async () => {
+    setLimits({ pictureMb: 20 });
     const alert = vi.spyOn(window, "alert").mockImplementation(() => undefined);
     expect(await uploadUserImage("Sticker", FILE, null, client(failed(413)).client)).toEqual({ ok: false, error: "TooLarge" });
-    expect(alert.mock.calls).toEqual([[STR_IMAGE_TOO_LARGE]]);
-    expect(STR_IMAGE_TOO_LARGE).toBe("Image is too large, limit is 30MB");
+    expect(alert.mock.calls).toEqual([["This picture is too large. A picture can have up to 20 MB."]]);
     expect(await uploadUserImage("Sticker", FILE, null, client({ aborted: true }).client)).toEqual({ ok: false, error: "Aborted" });
     expect(await uploadUserImage("Sticker", FILE, null, client(failed(500)).client)).toEqual({ ok: false, error: "Other" });
     expect(alert).toHaveBeenCalledTimes(1);

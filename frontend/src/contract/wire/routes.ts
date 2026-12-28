@@ -219,7 +219,8 @@ export type AdminRoute =
   | "SearchSettings"
   | "ImageGeneration"
   | "CustomActivities"
-  | "Visibility";
+  | "Visibility"
+  | "Limits";
 
 export type JigEditRoute = "Landing" | { Module: ModuleId } | "Publish" | "AiCreator" | "QuestionBank" | "AssessReview";
 export type ResourceEditRoute = "Landing" | { Cover: ModuleId };

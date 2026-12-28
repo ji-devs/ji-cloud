@@ -5,28 +5,31 @@ use rand::Rng;
 use sha2::{Digest, Sha256};
 use shared::domain::{
     class::{display_names, ClassAgeRange, StudentId},
+    limits::LimitName,
     student::{ClassDoor, StudentAtDoor, StudentMe},
 };
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
+    db::limits::{self, Limits},
     error::Student as Error,
     service::class_secret::{self, Key, Kind},
 };
 
 /// Signed out after this long without a request
-pub const IDLE: Duration = Duration::hours(1);
+pub fn idle_time(limits: &Limits) -> Duration {
+    Duration::minutes(i64::from(limits.most(LimitName::StudentIdleMinutes)))
+}
+
 /// Signed out after this long whatever happens
-pub const LONGEST: Duration = Duration::hours(8);
+pub fn longest_time(limits: &Limits) -> Duration {
+    Duration::hours(i64::from(limits.most(LimitName::StudentSignedInHours)))
+}
 
-/// Wrong passwords before a student has to wait, and for how long
-const TRIES: i32 = 5;
-const WAIT: Duration = Duration::minutes(1);
-
-/// Wrong codes and passwords from one network before it has to wait. Generous, because a whole
-/// school can share one address, but it keeps guessing a password to about a day's work.
-const NETWORK_MISSES: i64 = 100;
+/// Wrong codes and passwords from one network are counted over this time. Their limit is
+/// generous, because a whole school can share one address, but it keeps guessing a password to
+/// about a day's work.
 const NETWORK_WINDOW: Duration = Duration::minutes(15);
 
 /// A visitor's network, as stored: see [`crate::extractor::Network`].
@@ -42,7 +45,8 @@ pub async fn check_network(db: &PgPool, network: &NetworkHash) -> Result<(), Err
     )
     .fetch_one(db)
     .await?;
-    (misses < NETWORK_MISSES)
+    let most = limits::all(db).await?.most(LimitName::StudentNetworkMisses);
+    (misses < i64::from(most))
         .then_some(())
         .ok_or(Error::NetworkWait)
 }
@@ -138,13 +142,15 @@ for update of s
 
     let right = class_secret::decrypt(key, Kind::Password, student, &row.password_enc)?;
     if right != password {
+        let limits = limits::all(&mut *txn).await?;
         let tries = row.failed_tries + 1;
-        let wait = tries >= TRIES;
+        let wait = i64::from(tries) >= i64::from(limits.most(LimitName::StudentPasswordTries));
+        let minutes = i64::from(limits.most(LimitName::StudentPasswordWaitMinutes));
         sqlx::query!(
             "update class_student set failed_tries = $2, wait_until = $3 where id = $1",
             student.0,
             if wait { 0 } else { tries },
-            wait.then(|| Utc::now() + WAIT),
+            wait.then(|| Utc::now() + Duration::minutes(minutes)),
         )
         .execute(&mut *txn)
         .await?;
@@ -190,6 +196,7 @@ fn hash_token(token: &str) -> Vec<u8> {
 async fn start_session(txn: &mut PgConnection, student: StudentId) -> anyhow::Result<String> {
     let bytes: [u8; 32] = rand::thread_rng().gen();
     let token = base64::encode_config(bytes, base64::URL_SAFE_NO_PAD);
+    let limits = limits::all(&mut *txn).await?;
 
     sqlx::query!(
         "update class_student set failed_tries = 0, wait_until = null where id = $1",
@@ -200,7 +207,7 @@ async fn start_session(txn: &mut PgConnection, student: StudentId) -> anyhow::Re
     sqlx::query!(
         "delete from student_session where student_id = $1 and (expires_at < now() or last_used < $2)",
         student.0,
-        Utc::now() - IDLE,
+        Utc::now() - idle_time(&limits),
     )
     .execute(&mut *txn)
     .await?;
@@ -208,7 +215,7 @@ async fn start_session(txn: &mut PgConnection, student: StudentId) -> anyhow::Re
         "insert into student_session (student_id, token_hash, expires_at) values ($1, $2, $3)",
         student.0,
         hash_token(&token),
-        Utc::now() + LONGEST,
+        Utc::now() + longest_time(&limits),
     )
     .execute(&mut *txn)
     .await?;
@@ -217,6 +224,7 @@ async fn start_session(txn: &mut PgConnection, student: StudentId) -> anyhow::Re
 
 /// The student a session belongs to and the session's id, if it still works. Counts as activity.
 pub async fn use_session(db: &PgPool, token: &str) -> sqlx::Result<Option<(StudentId, Uuid)>> {
+    let limits = limits::all(db).await?;
     let session = sqlx::query!(
         r#"
 update student_session
@@ -231,7 +239,7 @@ where student_session.token_hash = $1
 returning s.id as "student: StudentId", student_session.id as session
 "#,
         hash_token(token),
-        Utc::now() - IDLE,
+        Utc::now() - idle_time(&limits),
     )
     .fetch_optional(db)
     .await?;

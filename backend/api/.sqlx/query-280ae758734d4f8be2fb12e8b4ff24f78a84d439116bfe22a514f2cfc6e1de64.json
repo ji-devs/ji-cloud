@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\nupdate image_generation_settings\nset model      = coalesce($1, model),\n    updated_at = now()\nwhere singleton\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "280ae758734d4f8be2fb12e8b4ff24f78a84d439116bfe22a514f2cfc6e1de64"
+}

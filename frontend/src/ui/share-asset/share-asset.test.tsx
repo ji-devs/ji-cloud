@@ -173,7 +173,7 @@ it("shows the limit dialog instead of sharing on a free plan", () => {
 });
 
 it("makes a student code with the settings and the name", async () => {
-  mock.withAuth.mockResolvedValue({ ok: true, value: { index: 42 } });
+  mock.withAuth.mockResolvedValue({ ok: true, value: { index: 42, expires_at: "2027-02-03T12:00:00Z" } });
   show(jig());
   open();
   click(byText("Share with code"));
@@ -186,13 +186,14 @@ it("makes a student code with the settings and the name", async () => {
   const [code, url] = [...document.querySelectorAll("input")].map((input) => input.value);
   expect(code).toBe("000042");
   expect(url).toMatch(/\/kids\/000042$/);
+  expect(document.body.textContent).toMatch(/Valid until .*2027/);
   click(byText("Copy code"));
   expect(mock.copied).toHaveBeenCalledWith("000042");
 });
 
 it("shows the QR code of a student code in place of the popup, until its X is clicked", async () => {
   const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:qr");
-  mock.withAuth.mockResolvedValue({ ok: true, value: { index: 42 } });
+  mock.withAuth.mockResolvedValue({ ok: true, value: { index: 42, expires_at: "2027-02-03T12:00:00Z" } });
   show(jig());
   open();
   click(byText("Share with code"));

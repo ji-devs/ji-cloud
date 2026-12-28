@@ -10,7 +10,7 @@ use crate::{
     error::EmptyError,
 };
 
-/// Hear what a student's recording says. The body is the recording, at most 1 MB; the query is a
+/// Hear what a student's recording says. The body is the recording; the query is a
 /// [`ListenQuery`](crate::domain::say_it::ListenQuery).
 ///
 /// The recording goes to Google's Speech-to-Text and is kept nowhere: neither here nor there.
@@ -20,7 +20,7 @@ use crate::{
 ///
 /// # Errors
 /// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if there is no recording.
-/// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) if it is larger than 1 MB.
+/// * [`PayloadTooLarge`](http::StatusCode::PAYLOAD_TOO_LARGE) if it is too large.
 /// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) if one network sends too many.
 /// * [`NotImplemented`](http::StatusCode::NOT_IMPLEMENTED) if listening is not configured, or Say
 ///   It is hidden.

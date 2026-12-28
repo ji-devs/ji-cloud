@@ -29,9 +29,8 @@ pub(super) async fn create(
     query: Query<<endpoints::image::user::Create as ApiEndpoint>::Req>,
     payload: Payload,
 ) -> Result<HttpResponse, error::Upload> {
-    let file =
-        super::super::read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
-            .await?;
+    let kind = FileKind::ImagePng(PngImageFile::Original);
+    let file = super::super::read_limited_payload(&**db, payload, kind).await?;
     let size = match query.background {
         Some(true) => ImageSize::Canvas,
         _ => query.size,
@@ -64,9 +63,8 @@ pub(super) async fn upload(
     .await?
     .size;
 
-    let file =
-        super::super::read_limited_payload(payload, FileKind::ImagePng(PngImageFile::Original))
-            .await?;
+    let kind = FileKind::ImagePng(PngImageFile::Original);
+    let file = super::super::read_limited_payload(&mut *txn, payload, kind).await?;
 
     upload_service::process_user_image_bytes(&mut txn, &s3, id.0, size, file).await?;
 

@@ -12,9 +12,7 @@
 
 use std::io::{Cursor, Read, Write};
 
-use shared::domain::html_package::{
-    HtmlPackageFile, ENTRY_FILE, MAX_FILES, MAX_FILE_BYTES, MAX_PACKAGE_BYTES,
-};
+use shared::domain::html_package::{HtmlPackageFile, ENTRY_FILE};
 use zip::{
     read::{Config, ZipReadOptions},
     unstable::read::ZipIterable,
@@ -22,11 +20,11 @@ use zip::{
     CompressionMethod, ZipWriter,
 };
 
-use super::rules;
+use super::rules::{self, Room};
 use crate::db::html_package::PackageKind;
 
 /// Folders are in the list too, and so is what macOS adds
-const MAX_ENTRIES: usize = 4 * MAX_FILES;
+const ENTRIES_PER_FILE: usize = 4;
 /// With the [`TOOL_FOLDERS`] of a source, which are passed over without unpacking them
 const MAX_ENTRIES_WITH_TOOLS: usize = 50_000;
 
@@ -48,7 +46,11 @@ fn problem<T>(text: impl Into<String>) -> Result<T, Vec<String>> {
 }
 
 /// The files in the zip, or what is wrong with it.
-pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, Vec<String>> {
+pub fn unpack(
+    zip: &[u8],
+    kind: PackageKind,
+    room: &Room,
+) -> Result<Vec<(String, Vec<u8>)>, Vec<String>> {
     let broken = |err| {
         log::info!("a zip can't be read: {err}");
         vec!["The zip can't be read. Make it again as a normal zip file.".to_owned()]
@@ -56,8 +58,10 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
     let mut archive = ZipIterable::try_new(Cursor::new(zip), Config::default())
         .map_err(broken)?
         .enforce_header_consistency(true);
+    let most_files = room.files;
+    let most_that_count = ENTRIES_PER_FILE * most_files;
     let most_entries = match kind {
-        PackageKind::Activity => MAX_ENTRIES,
+        PackageKind::Activity => most_that_count,
         PackageKind::Source => MAX_ENTRIES_WITH_TOOLS,
     };
     if archive.len() > most_entries {
@@ -66,14 +70,14 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
             PackageKind::Source => " Leave out folders that a tool fills, such as node_modules.",
         };
         return problem(format!(
-            "The zip has {} files and folders in it, which is too many. The most is {MAX_FILES} files.{hint}",
+            "The zip has {} files and folders in it, which is too many. The most is {most_files} files.{hint}",
             archive.len()
         ));
     }
 
     let mut files = Vec::new();
     let mut count = 0;
-    let mut room = MAX_PACKAGE_BYTES;
+    let mut left = room.package_bytes();
     let mut entries = archive
         .files_with_cloned_reader(ZipReadOptions::new())
         .map_err(broken)?;
@@ -92,9 +96,9 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
             continue;
         }
         count += 1;
-        if count > MAX_ENTRIES {
+        if count > most_that_count {
             return problem(format!(
-                "The zip has too many files in it. The most is {MAX_FILES} files."
+                "The zip has too many files in it. The most is {most_files} files."
             ));
         }
         if entry.is_dir() {
@@ -116,7 +120,7 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
                 "“{path}” is packed in an unusual way. Make a normal zip (“deflate”)."
             ));
         }
-        let most = room.min(MAX_FILE_BYTES);
+        let most = left.min(room.file_bytes());
         let mut bytes = Vec::new();
         if let Err(err) = entry.by_ref().take(most + 1).read_to_end(&mut bytes) {
             log::info!("a file in a zip is damaged: {err}");
@@ -125,26 +129,26 @@ pub fn unpack(zip: &[u8], kind: PackageKind) -> Result<Vec<(String, Vec<u8>)>, V
             ));
         }
         if bytes.len() as u64 > most {
-            return problem(if most == MAX_FILE_BYTES {
+            return problem(if most == room.file_bytes() {
                 format!(
                     "“{path}” is too large. The most for one file is {} MB.",
-                    MAX_FILE_BYTES >> 20
+                    room.file_mb
                 )
             } else {
                 format!(
                     "The files are too large together. The most is {} MB.",
-                    MAX_PACKAGE_BYTES >> 20
+                    room.package_mb
                 )
             });
         }
-        room -= bytes.len() as u64;
+        left -= bytes.len() as u64;
         files.push((path, bytes));
     }
 
     if kind == PackageKind::Activity {
         leave_outer_folder(&mut files);
     }
-    let problems = rules::check_list(&list(&files), kind);
+    let problems = rules::check_list(&list(&files), kind, room);
     if problems.is_empty() {
         Ok(files)
     } else {
@@ -204,7 +208,9 @@ mod tests {
     }
 
     fn problem_of(zip: &[u8]) -> String {
-        unpack(zip, PackageKind::Activity).unwrap_err().join("\n")
+        unpack(zip, PackageKind::Activity, &Room::default())
+            .unwrap_err()
+            .join("\n")
     }
 
     #[test]
@@ -215,7 +221,7 @@ mod tests {
             ("img/.DS_Store", b"x"),
             ("img/a.png", &[1, 2, 3]),
         ]);
-        let files = unpack(&packed, PackageKind::Activity).unwrap();
+        let files = unpack(&packed, PackageKind::Activity, &Room::default()).unwrap();
         assert_eq!(
             files,
             [
@@ -228,7 +234,7 @@ mod tests {
     #[test]
     fn the_folder_around_everything_is_left() {
         let names = |files: &[(&str, &[u8])]| -> Vec<String> {
-            let files = unpack(&zip(files), PackageKind::Activity).unwrap();
+            let files = unpack(&zip(files), PackageKind::Activity, &Room::default()).unwrap();
             files.into_iter().map(|(path, _)| path).collect()
         };
         assert_eq!(
@@ -251,22 +257,27 @@ mod tests {
             ("maze/node_modules/x/index.js", b"x"),
             ("maze/.git/config", b"x"),
         ]);
-        let files = unpack(&packed, PackageKind::Source).unwrap();
+        let files = unpack(&packed, PackageKind::Source, &Room::default()).unwrap();
         let names: Vec<_> = files.iter().map(|(path, _)| path.as_str()).collect();
         assert_eq!(names, ["maze/PROMPT.md", "maze/.gitignore"]);
-        let again = unpack(&pack(&files).unwrap(), PackageKind::Source).unwrap();
+        let again = unpack(
+            &pack(&files).unwrap(),
+            PackageKind::Source,
+            &Room::default(),
+        )
+        .unwrap();
         assert_eq!(again, files);
     }
 
     #[test]
     fn what_tools_put_in_a_source_does_not_count() {
         let many = |folder: &str| {
-            let names: Vec<_> = (0..=MAX_ENTRIES)
+            let names: Vec<_> = (0..=ENTRIES_PER_FILE * Room::default().files)
                 .map(|i| format!("{folder}/{i}.js"))
                 .collect();
             let mut files: Vec<(&str, &[u8])> = names.iter().map(|it| (&**it, &b"x"[..])).collect();
             files.push(("PROMPT.md", b"Make a maze"));
-            unpack(&zip(&files), PackageKind::Source)
+            unpack(&zip(&files), PackageKind::Source, &Room::default())
         };
         assert_eq!(many("node_modules").unwrap().len(), 1);
         assert!(many("dist").unwrap_err()[0].contains("too many files"));
@@ -295,7 +306,7 @@ mod tests {
 
     #[test]
     fn unpacking_stops_at_the_limits() {
-        let zeros = vec![0; MAX_FILE_BYTES as usize + 1];
+        let zeros = vec![0; Room::default().file_bytes() as usize + 1];
         let packed = zip(&[("index.html", b"x"), ("a.wasm", &zeros)]);
         assert!(packed.len() < 100_000, "it is small until it is unpacked");
         assert!(problem_of(&packed).contains("one file"));
@@ -311,11 +322,15 @@ mod tests {
         ]);
         assert!(problem_of(&packed).contains("together"));
 
-        let paths: Vec<String> = (0..=MAX_FILES).map(|i| format!("{i}.js")).collect();
+        let paths: Vec<String> = (0..=Room::default().files)
+            .map(|i| format!("{i}.js"))
+            .collect();
         let files: Vec<(&str, &[u8])> =
             paths.iter().map(|path| (path.as_str(), &b""[..])).collect();
         assert!(problem_of(&zip(&files)).contains("501 files"));
-        let paths: Vec<String> = (0..=MAX_ENTRIES).map(|i| format!("{i}/")).collect();
+        let paths: Vec<String> = (0..=ENTRIES_PER_FILE * Room::default().files)
+            .map(|i| format!("{i}/"))
+            .collect();
         let files: Vec<(&str, &[u8])> =
             paths.iter().map(|path| (path.as_str(), &b""[..])).collect();
         assert!(problem_of(&zip(&files)).contains("files and folders"));
@@ -324,7 +339,7 @@ mod tests {
     /// The size that a zip gives for a file is only what it says.
     #[test]
     fn a_size_that_lies_does_not_help() {
-        let zeros = vec![0; MAX_FILE_BYTES as usize + 1];
+        let zeros = vec![0; Room::default().file_bytes() as usize + 1];
         let mut packed = zip(&[("index.html", b"x"), ("a.wasm", &zeros)]);
         let real = (zeros.len() as u32).to_le_bytes();
         let mut changed = 0;
@@ -335,7 +350,7 @@ mod tests {
             }
         }
         assert_eq!(changed, 2, "in the list and in front of the file");
-        assert!(unpack(&packed, PackageKind::Activity).is_err());
+        assert!(unpack(&packed, PackageKind::Activity, &Room::default()).is_err());
     }
 
     #[test]
@@ -369,13 +384,13 @@ mod tests {
         }
         let packed = zip(&[("index.html", b"hello hello hello")]);
         for end in 0..packed.len() {
-            assert!(unpack(&packed[..end], PackageKind::Activity).is_err());
+            assert!(unpack(&packed[..end], PackageKind::Activity, &Room::default()).is_err());
         }
         // Whatever is broken in it, it gives an answer.
         for at in 0..packed.len() {
             let mut broken = packed.clone();
             broken[at] ^= 0xff;
-            let _ = unpack(&broken, PackageKind::Activity);
+            let _ = unpack(&broken, PackageKind::Activity, &Room::default());
         }
     }
 }

@@ -25,6 +25,7 @@ import { arrowNavigation, loadedPlayerDirection } from "../../../../lib/directio
 import { REMOTE_TARGET, spaIframe } from "../../../../lib/env";
 import { postToModulePlayer, postToPlayerPopup, VIDEO_PLAYBACK_SESSION_PARAM } from "../../../../lib/iframe";
 import { newJigPlaySession, pointsForScore } from "../../../../lib/jig-codes";
+import { loadLimits } from "../../../../lib/limits";
 import { canPlayJig } from "../../../../lib/paywall";
 import { random } from "../../../../lib/random";
 import { routeToString } from "../../../../lib/routes";
@@ -51,6 +52,8 @@ export const STR_PREMIUM = `
  */
 export function loadData(state: JigPlayerState): void {
   initDailyPlayCount();
+  // Asked for now, so that the JIG doesn't wait for it.
+  if (state.quota) void loadLimits();
   state.loader.load(async (run, client) => {
     logWarn("load categories");
     const categories = await run(client.withAuth("category.Get", {}, { ids: "", scope: "Descendants" }));
@@ -99,7 +102,7 @@ function loadJig(state: JigPlayerState): void {
       const status = await run(client.withAuth("jig.Liked", { jig_id: state.jigId }));
       liked = status.ok && status.value.is_liked;
     }
-    if (!mayPlay(state, jig)) return;
+    if (!(await run(mayPlay(state, jig)))) return;
     state.env.viewedJig(state.jigId);
     applyJigSettings(state, jig);
     if (jig.jigData.assessReview !== undefined) {
@@ -117,13 +120,13 @@ function loadJig(state: JigPlayerState): void {
 }
 
 /** Shows the dialog that stops the person, premium before quota; students are never stopped. */
-function mayPlay(state: JigPlayerState, jig: JigResponse): boolean {
+async function mayPlay(state: JigPlayerState, jig: JigResponse): Promise<boolean> {
   if (state.isStudent) return true;
   if (!canPlayJig(jig.adminData.premium)) {
     state.env.dialogPremium(STR_PREMIUM);
     return false;
   }
-  const restricted = state.quota ? playRestricted() : undefined;
+  const restricted = state.quota ? await playRestricted() : undefined;
   if (restricted === undefined) return true;
   if (restricted === "FreeAccountLimit") state.env.dialogPlay(STR_FREE_ACCOUNT_LIMIT);
   else state.loginPopupShown.set(true);

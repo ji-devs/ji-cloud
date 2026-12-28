@@ -28,6 +28,7 @@ vi.mock("./resource-curation/resource-curation", () => ({ ResourceCurationPage: 
 vi.mock("./schools/schools", () => ({ SchoolsPage: () => <b>schools</b> }));
 vi.mock("./search-settings/search-settings", () => ({ SearchSettingsPage: () => <b>settings</b> }));
 vi.mock("./users/users", () => ({ UsersPage: () => <b>users</b> }));
+vi.mock("./limits/limits", () => ({ LimitsPage: () => <b>limits</b> }));
 vi.mock("./visibility/visibility", () => ({ VisibilityPage: () => <b>visibility</b> }));
 
 const PROFILE = "GET /v1/user/me/profile";
@@ -84,6 +85,7 @@ it("shows the page of each URL to an admin", async () => {
     "/admin/image-generation": "AI images",
     "/admin/custom-activities": "Custom Activities",
     "/admin/visibility": "visibility",
+    "/admin/limits": "limits",
   };
   const shown = Object.keys(urls).map((url) => {
     go(url);
@@ -153,7 +155,7 @@ it("goes to a page by its item; the folded sidebar stays folded on the next page
   go("/admin/locale");
   expect([items().length, page()]).toEqual([0, "locale"]);
   fold();
-  expect(items()).toHaveLength(19);
+  expect(items()).toHaveLength(20);
   const schools = items().find((item) => item.textContent.trim() === "Schools");
   if (schools === undefined) throw new Error("no Schools");
   click(schools);

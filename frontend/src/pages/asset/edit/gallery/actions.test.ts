@@ -88,14 +88,16 @@ it("reads the user again and tells when a delete fails; the card stays", async (
   expect(state.assets.get()).toEqual([asset]);
 });
 
-it("does not copy a course beyond the plan's limit", () => {
-  vi.mocked(canCreateJig).mockReturnValueOnce(false);
+it("does not copy a course beyond the plan's limit", async () => {
+  vi.mocked(canCreateJig).mockResolvedValueOnce(false);
   duplicateClicked(gallery("course"), { courseId: fixtures.jigResponse.id });
+  await task;
   expect(sent).toEqual([]);
 });
 
-it("makes a course with New Course", () => {
+it("makes a course with New Course", async () => {
   vi.mocked(createCourse).mockReturnValue(undefined);
+  vi.mocked(canCreateJig).mockResolvedValueOnce(true);
   createClicked(gallery("course"));
-  expect(createCourse).toHaveBeenCalledTimes(1);
+  await vi.waitFor(() => expect(createCourse).toHaveBeenCalledTimes(1));
 });

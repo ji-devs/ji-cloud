@@ -4,9 +4,9 @@
 //! - Not configured (no `ANTHROPIC_API_KEY`), or hidden by an admin: 501 after the auth check, and the frontend hides
 //!   the entry points. `AI_CREATOR_MOCK=1` uses scripted answers instead.
 //! - The AI fails or times out: 502.
-//! - More than 60 chat calls that reach the model (regenerate and shorten included), 5 builds
-//!   or 30 source uploads and link fetches by one user in an hour: 429. The counters are in
-//!   memory, per instance.
+//! - One user made too many chat calls that reach the model (regenerate and shorten included),
+//!   builds, or source uploads and link fetches in the last hour: 429. The counters are in memory,
+//!   per instance.
 //! - Uploaded PDFs are parsed on a blocking thread; a parser panic is `unreadable` (422).
 
 use actix_web::{
@@ -18,10 +18,9 @@ use ji_core::settings::RuntimeSettings;
 use shared::{
     api::{endpoints::ai_creator, ApiEndpoint, PathParts},
     domain::{
-        ai_creator::{
-            AiCreatorJobId, SourceFileQuery, SourceResponse, SuggestionsResponse, MAX_SOURCE_BYTES,
-        },
+        ai_creator::{AiCreatorJobId, SourceFileQuery, SourceResponse, SuggestionsResponse},
         jig::{assess_review::SourceKind, JigId},
+        limits::LimitName,
         module::ModuleKind,
         user::UserId,
         visibility::SiteFeature,
@@ -46,22 +45,16 @@ use crate::{
     },
 };
 
-/// AI chat calls per user per hour (regenerate and shorten count too)
-const CHAT_LIMIT: usize = 60;
-/// Builds per user per hour
-const BUILD_LIMIT: usize = 5;
-/// Source uploads and link fetches per user per hour
-const SOURCE_LIMIT: usize = 30;
 const WINDOW: Duration = Duration::from_hours(1);
 
-static CHAT_LIMITER: LazyLock<RateLimiter> = LazyLock::new(|| RateLimiter::new(CHAT_LIMIT, WINDOW));
-static BUILD_LIMITER: LazyLock<RateLimiter> =
-    LazyLock::new(|| RateLimiter::new(BUILD_LIMIT, WINDOW));
-static SOURCE_LIMITER: LazyLock<RateLimiter> =
-    LazyLock::new(|| RateLimiter::new(SOURCE_LIMIT, WINDOW));
+/// AI chat calls (regenerate and shorten count too)
+static CHAT_LIMITER: LazyLock<RateLimiter> = LazyLock::new(|| RateLimiter::new(WINDOW));
+static BUILD_LIMITER: LazyLock<RateLimiter> = LazyLock::new(|| RateLimiter::new(WINDOW));
+/// Source uploads and link fetches
+static SOURCE_LIMITER: LazyLock<RateLimiter> = LazyLock::new(|| RateLimiter::new(WINDOW));
 
-fn limit(limiter: &RateLimiter, user: UserId) -> Result<(), Error> {
-    if limiter.allow(user, Instant::now()) {
+fn limit(limiter: &RateLimiter, user: UserId, most: usize) -> Result<(), Error> {
+    if limiter.allow(user, Instant::now(), most) {
         Ok(())
     } else {
         Err(Error::TooManyRequests)
@@ -98,9 +91,12 @@ async fn chat(
     let models = Models::from_settings(&settings)?;
     let user = auth.user_id();
     let hidden = require_visible(&db, &settings, user).await?;
+    let most = db::limits::all(&**db)
+        .await?
+        .count(LimitName::CreatorMessagesPerHour);
     // counted only when the turn reaches the model (typed text, the estimate, the theme pick)
     let res = service::chat(&db, &models, user, &hidden, req.into_inner(), || {
-        limit(&CHAT_LIMITER, user)
+        limit(&CHAT_LIMITER, user, most)
     })
     .await?;
     Ok(Json(res))
@@ -148,7 +144,9 @@ async fn source_file(
 ) -> Result<Json<SourceResponse>, Error> {
     require_configured(&settings)?;
     require_visible(&db, &settings, auth.user_id()).await?;
-    limit(&SOURCE_LIMITER, auth.user_id())?;
+    let limits = db::limits::all(&**db).await?;
+    let most = limits.count(LimitName::CreatorSourcesPerHour);
+    limit(&SOURCE_LIMITER, auth.user_id(), most)?;
     let query = query.into_inner();
     if !matches!(query.kind.as_str(), "pdf" | "text") {
         return Err(Error::UnsupportedType);
@@ -156,7 +154,7 @@ async fn source_file(
     let mut bytes = Vec::new();
     while let Some(chunk) = payload.next().await {
         let chunk: Bytes = chunk.map_err(|e| Error::BadRequest(e.to_string()))?;
-        if bytes.len() + chunk.len() > MAX_SOURCE_BYTES {
+        if bytes.len() + chunk.len() > limits.bytes(LimitName::CreatorSourceMb) {
             return Err(Error::FileTooLarge);
         }
         bytes.extend_from_slice(&chunk);
@@ -202,9 +200,13 @@ async fn source_link(
 ) -> Result<Json<SourceResponse>, Error> {
     require_configured(&settings)?;
     require_visible(&db, &settings, auth.user_id()).await?;
-    limit(&SOURCE_LIMITER, auth.user_id())?;
+    let limits = db::limits::all(&**db).await?;
+    let most = limits.count(LimitName::CreatorSourcesPerHour);
+    limit(&SOURCE_LIMITER, auth.user_id(), most)?;
     let url = req.into_inner().url;
-    let read = sources::read_link(&url).await.map_err(source_error)?;
+    let read = sources::read_link(&url, limits.bytes(LimitName::CreatorSourceMb))
+        .await
+        .map_err(source_error)?;
     let host = sources::link_host(&url).unwrap_or_default();
     // the host goes with the text, so questions can cite it
     let text = format!("Web page: {host}\n\n{}", read.text);
@@ -237,7 +239,10 @@ async fn build(
     require_configured(&settings)?;
     let user = auth.user_id();
     let hidden = require_visible(&db, &settings, user).await?;
-    limit(&BUILD_LIMITER, user)?;
+    let most = db::limits::all(&**db)
+        .await?
+        .count(LimitName::CreatorBuildsPerHour);
+    limit(&BUILD_LIMITER, user, most)?;
     let res = service::build(&db, user, &hidden, req.into_inner()).await?;
     Ok(Json(res))
 }
@@ -289,7 +294,10 @@ async fn regenerate(
 ) -> Result<Json<<ai_creator::Regenerate as ApiEndpoint>::Res>, Error> {
     let models = Models::from_settings(&settings)?;
     let user = auth.user_id();
-    limit(&CHAT_LIMITER, user)?;
+    let most = db::limits::all(&**db)
+        .await?
+        .count(LimitName::CreatorMessagesPerHour);
+    limit(&CHAT_LIMITER, user, most)?;
     let req = req.into_inner();
     let res = service::regenerate(
         &db,
@@ -312,7 +320,10 @@ async fn shorten(
 ) -> Result<Json<<ai_creator::Shorten as ApiEndpoint>::Res>, Error> {
     let models = Models::from_settings(&settings)?;
     let user = auth.user_id();
-    limit(&CHAT_LIMITER, user)?;
+    let most = db::limits::all(&**db)
+        .await?
+        .count(LimitName::CreatorMessagesPerHour);
+    limit(&CHAT_LIMITER, user, most)?;
     let res = service::shorten(
         &db,
         &models,

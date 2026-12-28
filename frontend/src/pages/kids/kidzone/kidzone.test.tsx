@@ -1,6 +1,7 @@
 // The screens before a student is signed in, the pad, signing in and out, and the unattended screen.
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setLimits } from "../../../lib/limits";
 import { mount, unmountAll } from "../../../ui/overlay/testing";
 import { boxes, button, fakeApi, find, hasButton, keys, makeClass, NOA, padError, paste, press, queryAll, settle, signedIn, stubKidsBrowser, textOf, type, type FakeApi } from "../testing";
 import { start } from "./actions";
@@ -10,6 +11,7 @@ import { createKidZone } from "./state";
 let api: FakeApi;
 beforeEach(() => {
   stubKidsBrowser();
+  setLimits({});
   api = fakeApi();
 });
 afterEach(() => {
@@ -103,7 +105,7 @@ it("signs in after the fourth digit, and then loads both lists", async () => {
 it.each([
   [[401, {}], "That’s not it. Check your card and try again."],
   [[404, {}], "That’s not it. Check your card and try again."],
-  [[423, {}], "Too many tries. Wait one minute, or ask your teacher."],
+  [[423, {}], "Too many tries. Wait a little, or ask your teacher."],
   [[429, {}], "Too many wrong tries here. Wait a few minutes, or scan your card."],
   [[501, {}], "That didn’t work. Check the internet and try again."],
   [new TypeError("offline"), "That didn’t work. Check the internet and try again."],

@@ -16,7 +16,7 @@ export interface AssetPage {
 /** The most JIGs that the API gives at once (backend/api/src/http/endpoints/jig.rs). */
 const MAX_PAGE_LIMIT = 100;
 
-const STR_CLONE_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to create UNLIMITED JIGs.";
+const STR_CLONE_LIMIT = "Wanting to create more JIGs? Upgrade to Pro to create UNLIMITED JIGs.";
 
 function publishedFilter(isPublished: boolean | undefined): { isPublished?: boolean } {
   return isPublished === undefined ? {} : { isPublished };

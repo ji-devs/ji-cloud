@@ -23,8 +23,6 @@ const MIN_LINK_CHARS: usize = 200;
 pub const MAX_REDIRECTS: usize = 3;
 /// Link fetch timeout
 const LINK_TIMEOUT: Duration = Duration::from_secs(10);
-/// Largest page read
-const MAX_LINK_BYTES: usize = 5 * 1024 * 1024;
 
 /// What a file turned out to be.
 #[derive(Debug, Clone, PartialEq)]
@@ -217,7 +215,7 @@ async fn resolve_public(url: &url::Url) -> Result<SocketAddr, SourceError> {
 }
 
 /// Fetch a web page and read its text. Returns the page title (or the host) and the text.
-pub async fn read_link(raw_url: &str) -> Result<ReadSource, SourceError> {
+pub async fn read_link(raw_url: &str, max_bytes: usize) -> Result<ReadSource, SourceError> {
     let mut url = url::Url::parse(raw_url.trim())
         .map_err(|_| SourceError::BadUrl("That isn't a valid link".into()))?;
     let mut redirects = 0;
@@ -277,7 +275,7 @@ pub async fn read_link(raw_url: &str) -> Result<ReadSource, SourceError> {
     let mut stream = response.bytes_stream();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|_| SourceError::UnreadableLink("The page broke off".into()))?;
-        if body.len() + chunk.len() > MAX_LINK_BYTES {
+        if body.len() + chunk.len() > max_bytes {
             return Err(SourceError::UnreadableLink("The page is too large".into()));
         }
         body.extend_from_slice(&chunk);
@@ -475,23 +473,23 @@ mod tests {
     #[tokio::test]
     async fn refuses_bad_links() {
         assert!(matches!(
-            read_link("ftp://example.com/x").await,
+            read_link("ftp://example.com/x", 1).await,
             Err(SourceError::BadUrl(_))
         ));
         assert!(matches!(
-            read_link("http://127.0.0.1:8080/").await,
+            read_link("http://127.0.0.1:8080/", 1).await,
             Err(SourceError::BadUrl(_))
         ));
         assert!(matches!(
-            read_link("http://[::1]/").await,
+            read_link("http://[::1]/", 1).await,
             Err(SourceError::BadUrl(_))
         ));
         assert!(matches!(
-            read_link("http://localhost/").await,
+            read_link("http://localhost/", 1).await,
             Err(SourceError::BadUrl(_))
         ));
         assert!(matches!(
-            read_link("not a url").await,
+            read_link("not a url", 1).await,
             Err(SourceError::BadUrl(_))
         ));
     }

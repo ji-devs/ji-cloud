@@ -17,7 +17,7 @@ import { saveNow, type PublishData, type PublishForm } from "./state";
 
 const STR_MISSING_INFO = "Please fill in the missing information.";
 const STR_NO_RESOURCE = "Please add a file or a link first.";
-const STR_JIG_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to publish unlimited JIGs.";
+const STR_JIG_LIMIT = "Wanting to publish more JIGs? Upgrade to Pro to publish unlimited JIGs.";
 
 // ---------- load ----------
 
@@ -110,7 +110,7 @@ export function publish(form: PublishForm): void {
   }
   form.loader.load(async (run, client) => {
     await run(refreshUser({ client }));
-    if (asset.kind === "jig" && asset.publishedAt.get() === null && !canPublishJig(withUser((user) => user.jig_count) ?? 0)) {
+    if (asset.kind === "jig" && asset.publishedAt.get() === null && !(await run(canPublishJig(withUser((user) => user.jig_count) ?? 0)))) {
       dialogLimit(STR_JIG_LIMIT);
       return;
     }

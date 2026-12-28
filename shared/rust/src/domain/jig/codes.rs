@@ -44,15 +44,6 @@ pub struct JigPlayerSessionCreateRequest {
     pub settings: JigPlayerSettings,
 }
 
-/// Response from creating a jig code.
-#[derive(Serialize, Deserialize, Debug, Clone)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct JigPlayerSessionCreateResponse {
-    /// Four-digit code identifying a Jig player session
-    pub index: JigCode,
-}
-
 make_path_parts!(JigCodePath => "/v1/jig/codes/{}" => JigCode);
 
 /// Request to update a jig code.

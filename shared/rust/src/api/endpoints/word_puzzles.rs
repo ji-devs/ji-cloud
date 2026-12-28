@@ -18,8 +18,8 @@ use crate::{
 /// # Errors
 /// * [`BadRequest`](http::StatusCode::BAD_REQUEST) if the topic is empty or longer than 60
 ///   characters, or `count` is not 1–15.
-/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after 30 suggestion calls by the
-///   user in an hour.
+/// * [`TooManyRequests`](http::StatusCode::TOO_MANY_REQUESTS) after too many suggestion calls by
+///   the user in an hour.
 /// * [`NotImplemented`](http::StatusCode::NOT_IMPLEMENTED) if suggestions are not configured.
 /// * [`BadGateway`](http::StatusCode::BAD_GATEWAY) if the suggestion service failed.
 pub struct SuggestWords;

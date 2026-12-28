@@ -13,7 +13,7 @@ import { redirect } from "../../lib/routes";
 import { askFeatureVisible } from "../../lib/visibility";
 import { dialogLimit } from "../paywall-dialog/paywall-dialog";
 
-const STR_LIMIT = "Wanting to create more than 3 JIGs? Upgrade to Pro to create unlimited JIGs.";
+const STR_LIMIT = "Wanting to create more JIGs? Upgrade to Pro to create unlimited JIGs.";
 
 let availability: Mutable<boolean> | undefined;
 
@@ -37,6 +37,9 @@ export function aiCreatorAvailable(): Mutable<boolean> {
 
 /** Opens the AI Creator, unless the plan's number of JIGs is reached. */
 export function openAiCreator(): void {
-  if (canCreateJig(getUser()?.total_jig_count ?? 0)) redirect({ Asset: { AiCreator: "Landing" } });
-  else dialogLimit(STR_LIMIT);
+  const open = async (): Promise<void> => {
+    if (await canCreateJig(getUser()?.total_jig_count ?? 0)) redirect({ Asset: { AiCreator: "Landing" } });
+    else dialogLimit(STR_LIMIT);
+  };
+  void open().then(undefined, handleCrash);
 }

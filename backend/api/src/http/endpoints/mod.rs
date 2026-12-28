@@ -16,6 +16,7 @@ pub mod creation;
 pub mod html_package;
 pub mod image;
 pub mod jig;
+pub mod limits;
 pub mod locale;
 pub mod media;
 pub mod meta;
@@ -39,21 +40,25 @@ pub mod word_puzzles;
 use actix_web::web::{Bytes, Payload};
 use futures::StreamExt;
 use shared::media::FileKind;
+use sqlx::PgExecutor;
 
 use crate::{error, service::storage};
 
+/// Reads an uploaded file, up to the size that admins allow for its kind.
 async fn read_limited_payload(
+    db: impl PgExecutor<'_>,
     mut payload: Payload,
     file_kind: FileKind,
 ) -> Result<Vec<u8>, error::Upload> {
     let mut data = Vec::new();
-    let limit = storage::Client::file_size_limit(&file_kind)
+    let limit = storage::file_size_limit(&file_kind)
         .ok_or_else(|| anyhow::anyhow!("file type size limit undefined"))?;
+    let limits = crate::db::limits::all(db).await?;
 
     while let Some(chunk) = payload.next().await {
         let chunk: Bytes = chunk?;
-        if data.len() + chunk.len() > limit {
-            return Err(error::Upload::FileTooLarge);
+        if data.len() + chunk.len() > limits.bytes(limit) {
+            return Err(error::Upload::FileTooLarge(limits.most(limit)));
         }
         data.extend_from_slice(&chunk);
     }

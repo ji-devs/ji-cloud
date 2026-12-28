@@ -15,7 +15,7 @@ use shared::{
         class::{
             validate_class_name, validate_instructions, validate_modules, validate_student_name,
             Class, ClassId, ClassListResponse, ClassValidationError, GivenJigId,
-            GivenJigListResponse, StudentId, MAX_CLASS_STUDENTS,
+            GivenJigListResponse, StudentId,
         },
         user::{UserId, UserScope},
         visibility::SiteFeature,
@@ -74,9 +74,6 @@ pub(super) async fn require_pro(db: &PgPool, user_id: UserId) -> Result<(), Erro
 }
 
 fn student_names(names: &[String]) -> Result<Vec<String>, Error> {
-    if names.len() > MAX_CLASS_STUDENTS {
-        return Err(invalid(ClassValidationError::TooManyStudents));
-    }
     names
         .iter()
         .map(|name| validate_student_name(name).map_err(invalid))

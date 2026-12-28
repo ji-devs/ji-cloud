@@ -2,7 +2,7 @@
 //!
 //! - Not configured (no `ANTHROPIC_API_KEY`), or hidden by an admin: 501, and the editor hides its suggestion controls.
 //! - The API fails or times out: 502.
-//! - More than 30 calls by one user in an hour: 429. The counter is in memory, per instance.
+//! - More calls by one user in an hour than admins allow: 429. The counter is in memory, per instance.
 //! - Answers are cleaned up and checked with the shared word rules; when too few words survive,
 //!   one more call asks for the missing number.
 
@@ -13,6 +13,7 @@ use serde::Deserialize;
 use shared::{
     api::{endpoints::word_puzzles, ApiEndpoint, PathParts},
     domain::{
+        limits::LimitName,
         module::body::word_puzzles::{
             grid_form, strip_hebrew_marks, validate_word, validate_word_with_limits, AgeBand, Mode,
             WordLanguage, MAX_CLUE_CHARS, MAX_TOPIC_CHARS, SUGGESTION_LENGTH_LIMITS,
@@ -41,10 +42,8 @@ use crate::{
     service::claude::{extract_json, Claude, ModelError, SuggestionModel},
 };
 
-/// Suggestion calls one user may make per [`RATE_WINDOW`]
-pub const RATE_LIMIT: usize = 30;
-/// The rate limit window
-pub const RATE_WINDOW: Duration = Duration::from_secs(60 * 60);
+/// Suggestion calls are counted over this time
+const RATE_WINDOW: Duration = Duration::from_secs(60 * 60);
 /// Longest clue the prompt asks for
 const CLUE_PROMPT_CHARS: usize = 60;
 /// Most words in `exclude`
@@ -54,23 +53,21 @@ pub const MAX_EXCLUDE_CHARS: usize = 40;
 
 /// Calls per key, such as a user, within a sliding window.
 pub struct RateLimiter<K = UserId> {
-    limit: usize,
     window: Duration,
     calls: Mutex<HashMap<K, VecDeque<Instant>>>,
 }
 
 impl<K: Hash + Eq> RateLimiter<K> {
-    /// A limiter of `limit` calls per `window`
-    pub fn new(limit: usize, window: Duration) -> Self {
+    /// A limiter of the calls in each `window`
+    pub fn new(window: Duration) -> Self {
         Self {
-            limit,
             window,
             calls: Mutex::new(HashMap::new()),
         }
     }
 
-    /// Count a call at `now`; `false` if the key is over the limit (the call isn't counted).
-    pub fn allow(&self, key: K, now: Instant) -> bool {
+    /// Count a call at `now`; `false` if the key had `most` already (the call isn't counted).
+    pub fn allow(&self, key: K, now: Instant, most: usize) -> bool {
         let mut calls = self.calls.lock().unwrap_or_else(|e| e.into_inner());
         // forget keys with no recent calls, so the map doesn't grow forever
         calls.retain(|_, times| {
@@ -85,7 +82,7 @@ impl<K: Hash + Eq> RateLimiter<K> {
         {
             times.pop_front();
         }
-        if times.len() >= self.limit {
+        if times.len() >= most {
             false
         } else {
             times.push_back(now);
@@ -94,7 +91,7 @@ impl<K: Hash + Eq> RateLimiter<K> {
     }
 }
 
-static LIMITER: Lazy<RateLimiter> = Lazy::new(|| RateLimiter::new(RATE_LIMIT, RATE_WINDOW));
+static LIMITER: Lazy<RateLimiter> = Lazy::new(|| RateLimiter::new(RATE_WINDOW));
 
 fn language_name(language: WordLanguage) -> &'static str {
     match language {
@@ -404,12 +401,12 @@ pub async fn suggest_clues<M: SuggestionModel>(
 fn begin<M>(
     model: Option<M>,
     valid: Result<String, Error>,
-    limiter: &RateLimiter,
+    (limiter, most): (&RateLimiter, usize),
     user: UserId,
 ) -> Result<M, Error> {
     let model = model.ok_or(Error::DisabledService(ServiceKindError::Claude))?;
     valid?;
-    if !limiter.allow(user, Instant::now()) {
+    if !limiter.allow(user, Instant::now(), most) {
         return Err(Error::TooManyRequests);
     }
     Ok(model)
@@ -427,6 +424,12 @@ async fn model_for(
     Ok(Claude::from_settings(settings).filter(|_| is_visible))
 }
 
+/// Suggestion calls that one user may make in an hour
+async fn most_calls(db: &PgPool) -> sqlx::Result<usize> {
+    let limits = db::limits::all(db).await?;
+    Ok(limits.count(LimitName::WordPuzzlesSuggestionsPerHour))
+}
+
 async fn suggest_words_route(
     db: Data<PgPool>,
     settings: Data<RuntimeSettings>,
@@ -436,7 +439,7 @@ async fn suggest_words_route(
     let model = begin(
         model_for(&db, &settings, claims.user_id()).await?,
         validate_words_request(&req),
-        &LIMITER,
+        (&LIMITER, most_calls(&db).await?),
         claims.user_id(),
     )?;
     let words = suggest_words(&model, &req).await?;
@@ -452,7 +455,7 @@ async fn suggest_clues_route(
     let model = begin(
         model_for(&db, &settings, claims.user_id()).await?,
         validate_clues_request(&req),
-        &LIMITER,
+        (&LIMITER, most_calls(&db).await?),
         claims.user_id(),
     )?;
     let clues = suggest_clues(&model, &req).await?;
@@ -598,12 +601,12 @@ mod tests {
             None,
         );
         assert!(settings.anthropic_api_key.is_none());
-        let limiter = RateLimiter::new(RATE_LIMIT, RATE_WINDOW);
+        let limiter = RateLimiter::new(RATE_WINDOW);
         // not configured wins over a bad request
         let err = begin(
             Claude::from_settings(&settings),
             validate_words_request(&words_req(99, WordLanguage::English, &[])),
-            &limiter,
+            (&limiter, 30),
             UserId::from_u128(1),
         )
         .err()
@@ -821,36 +824,55 @@ mod tests {
 
     #[test]
     fn invalid_request_costs_no_quota() {
-        let limiter = RateLimiter::new(1, Duration::from_secs(60));
+        let limiter = RateLimiter::new(Duration::from_secs(60));
         let user = UserId::from_u128(7);
         let mut probe = words_req(4, WordLanguage::English, &[]);
         probe.topic = String::new();
         for _ in 0..3 {
-            let err = begin(Some(()), validate_words_request(&probe), &limiter, user)
-                .err()
-                .unwrap();
+            let err = begin(
+                Some(()),
+                validate_words_request(&probe),
+                (&limiter, 1),
+                user,
+            )
+            .err()
+            .unwrap();
             assert_eq!(err.status(), http::StatusCode::BAD_REQUEST);
         }
         // the one slot is still free
         let valid = words_req(4, WordLanguage::English, &[]);
-        assert!(begin(Some(()), validate_words_request(&valid), &limiter, user).is_ok());
-        let err = begin(Some(()), validate_words_request(&valid), &limiter, user)
-            .err()
-            .unwrap();
+        assert!(begin(
+            Some(()),
+            validate_words_request(&valid),
+            (&limiter, 1),
+            user
+        )
+        .is_ok());
+        let err = begin(
+            Some(()),
+            validate_words_request(&valid),
+            (&limiter, 1),
+            user,
+        )
+        .err()
+        .unwrap();
         assert_eq!(err.status(), http::StatusCode::TOO_MANY_REQUESTS);
     }
 
     #[test]
     fn rate_limit_per_user() {
-        let limiter = RateLimiter::new(3, Duration::from_secs(60));
+        let limiter = RateLimiter::new(Duration::from_secs(60));
         let (a, b) = (UserId::from_u128(1), UserId::from_u128(2));
         let t0 = Instant::now();
-        assert!(limiter.allow(a, t0));
-        assert!(limiter.allow(a, t0));
-        assert!(limiter.allow(a, t0));
-        assert!(!limiter.allow(a, t0));
-        assert!(limiter.allow(b, t0));
-        assert!(limiter.allow(a, t0 + Duration::from_secs(61)));
+        assert!(limiter.allow(a, t0, 3));
+        assert!(limiter.allow(a, t0, 3));
+        assert!(limiter.allow(a, t0, 3));
+        assert!(!limiter.allow(a, t0, 3));
+        assert!(limiter.allow(b, t0, 3));
+        // An admin allows more, and then less
+        assert!(limiter.allow(a, t0, 4));
+        assert!(!limiter.allow(a, t0, 3));
+        assert!(limiter.allow(a, t0 + Duration::from_secs(61), 3));
         assert_eq!(
             Error::TooManyRequests.status(),
             http::StatusCode::TOO_MANY_REQUESTS

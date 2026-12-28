@@ -1,5 +1,5 @@
 // The admin page "Custom Activities": the Safety Prompt, which tells the AI how to judge an uploaded folder, the
-// limits of a day, and the folders with what the check said.
+// spending of the day, and the folders with what the check said.
 //
 // Consumers: pages/admin/router. Cases: custom-activities.test.tsx.
 import type { JSX } from "@solidjs/web";

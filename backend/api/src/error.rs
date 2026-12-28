@@ -357,7 +357,9 @@ impl Into<actix_web::Error> for CategoryUpdate {
 pub enum Upload {
     ResourceNotFound,
     InvalidMedia,
-    FileTooLarge,
+    /// Larger than this many megabytes
+    FileTooLarge(u32),
+    TooManyPixels,
     InternalServerError(anyhow::Error),
 }
 
@@ -380,9 +382,14 @@ impl Into<actix_web::Error> for Upload {
                 "Invalid Content".to_owned(),
             )
             .into(),
-            Self::FileTooLarge => BasicError::with_message(
+            Self::FileTooLarge(most) => BasicError::with_message(
                 http::StatusCode::PAYLOAD_TOO_LARGE,
-                "File Exceeds Upload Limit".to_owned(),
+                format!("The file is too large. The most is {most} MB."),
+            )
+            .into(),
+            Self::TooManyPixels => BasicError::with_message(
+                http::StatusCode::PAYLOAD_TOO_LARGE,
+                "The picture has too many pixels".to_owned(),
             )
             .into(),
             Self::InternalServerError(e) => ise(e),
@@ -425,7 +432,7 @@ impl Into<actix_web::Error> for CreateWithMetadata {
             .into(),
             Self::JigLimitReached => BasicError::with_message(
                 http::StatusCode::PAYMENT_REQUIRED,
-                "Wanting to create more than 3 JIGs? Upgrade to Pro to add or publish more JIGs."
+                "This plan allows no more JIGs. Upgrade to Pro to add or publish more JIGs."
                     .to_owned(),
             )
             .into(),
@@ -652,7 +659,7 @@ impl Into<actix_web::Error> for CloneDraft {
 
             Self::JigLimitReached => BasicError::with_message(
                 http::StatusCode::PAYMENT_REQUIRED,
-                "Wanting to create more than 3 JIGs? Upgrade to Pro to add or publish more JIGs."
+                "This plan allows no more JIGs. Upgrade to Pro to add or publish more JIGs."
                     .to_owned(),
             )
             .into(),
@@ -829,7 +836,7 @@ impl Into<actix_web::Error> for Class {
 pub enum Student {
     /// Wrong password or card, or signed out
     Wrong,
-    /// Five wrong passwords in a row, this one being the last: 423
+    /// Too many wrong passwords in a row, this one being the last: 423
     StudentWaitStarts,
     /// This student has to wait before the next try: 423
     StudentWait,
