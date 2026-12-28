@@ -204,3 +204,25 @@ it("without a caller's own message a toast says it", async () => {
   await pressAction();
   expect(document.body.textContent).toContain(NO_MICROPHONE);
 });
+
+it("keeps the choice of one apart from the choice of another on the same page", () => {
+  const container = document.body.appendChild(document.createElement("div"));
+  stubBrowser();
+  const [first, second] = [createAudioInput({ onAdd, onDelete }), createAudioInput({ onAdd, onDelete })];
+  dispose = render(
+    () => (
+      <>
+        <AudioInput state={first} />
+        <AudioInput state={second} isCompact />
+      </>
+    ),
+    container,
+  );
+  flush();
+  const inputs = [...document.querySelectorAll<HTMLElement>('[data-component="AudioInput"]')];
+  expect(inputs.map((input) => input.dataset["compact"])).toEqual(["false", "true"]);
+  const radios = inputs.map((input) => [...input.querySelectorAll<HTMLInputElement>('input[type="radio"]')]);
+  expect(radios.map((pair) => pair.map(({ checked }) => checked))).toEqual([[true, false], [true, false]]);
+  expect(radios.map((pair) => new Set(pair.map(({ name }) => name)).size)).toEqual([1, 1]);
+  expect(radios[0]?.[0]?.name).not.toBe(radios[1]?.[0]?.name);
+});
