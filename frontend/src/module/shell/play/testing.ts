@@ -52,6 +52,7 @@ export function testKind(options: KindOptions = {}): TestKind {
         play: () => log.push(`play in ${JSON.stringify(args.playPhase.get())}`),
         getModuleAssist: () => options.assist ?? null,
         handleModuleAssistEnded: (type: ModuleAssistType) => log.push(`assist ended ${type}`),
+        handlePause: (isPaused: boolean) => log.push(`pause ${isPaused}`),
         handleNavigation: (message: JigToModulePlayerMessage) => log.push(`navigate ${JSON.stringify(message)}`),
         ...(options.config === undefined ? {} : { getModuleConfig: () => options.config ?? { navigation_handler: "Player", timer: null } }),
       };

@@ -160,7 +160,7 @@ function Player<RawData, Mode, Step, Base extends PlayBase>(props: PlayerPagePro
       if (message === undefined) {
         logInfo(LOG_OTHER_MESSAGE);
       } else if (message === "Play" || message === "Pause") {
-        return;
+        base.handlePause?.(message === "Pause");
       } else if (message === "TimerDone") {
         // An end that was already sent stays, and a module with its own navigation still has to move on by it.
         const isOwn = base.getModuleConfig?.().navigation_handler === "Module";

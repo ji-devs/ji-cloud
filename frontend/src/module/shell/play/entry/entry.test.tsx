@@ -152,7 +152,7 @@ it("without a JIG player it posts no ready message and no Start, and plays", () 
   expect(base.playPhase.get()).toBe("Playing");
 });
 
-it("ModuleAssistDone starts the play once; later it is the kind's; navigation is the kind's", () => {
+it("ModuleAssistDone starts the play once; later it is the kind's; navigation and the pause are the kind's", () => {
   const base = mount({ assist: TEXT }, { skipPlay: true });
   base.log.length = 0;
   receive({ data: { ModuleAssistDone: "Instructions" } });
@@ -161,8 +161,9 @@ it("ModuleAssistDone starts the play once; later it is the kind's; navigation is
   receive({ data: { ModuleAssistDone: "Feedback" } });
   receive({ data: "Next" });
   receive({ data: "Previous" });
-  for (const ignored of ["Play", "Pause"]) receive({ data: ignored });
-  expect(base.log).toEqual(["assist ended Feedback", 'navigate "Next"', 'navigate "Previous"']);
+  receive({ data: "Pause" });
+  receive({ data: "Play" });
+  expect(base.log).toEqual(["assist ended Feedback", 'navigate "Next"', 'navigate "Previous"', "pause true", "pause false"]);
   receive({ other: true });
   expect(console.info).toHaveBeenLastCalledWith("hmmm got other iframe message...");
 });
