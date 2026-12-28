@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AdminLimit, LimitName } from "../../../contract/index";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { Answer, buttonOf, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
+import { hasUnsaved } from "../unsaved";
 import { LimitsPage } from "./limits";
 import { STR_GROUPS, STR_LIMITS } from "./names";
 
@@ -107,11 +108,16 @@ it("leads to the first number that is wrong", async () => {
   expect(document.activeElement).toBe(field("packageUploadsPerDay"));
 });
 
-it("the browser asks before a refresh loses what was typed", async () => {
-  const leave = (): boolean => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
-  expect(leave()).toBe(true);
+it("has something unsaved from the first change until it is saved or undone", async () => {
+  expect(hasUnsaved()).toBe(false);
   await type("pictureMb", "20");
-  expect(leave()).toBe(false);
+  expect(hasUnsaved()).toBe(true);
+  await press(buttonOf("Undo"));
+  expect(hasUnsaved()).toBe(false);
+  await type("pictureMb", "20");
+  server.answers[SAVE] = { limits: [UPLOADS, { ...PICTURES, value: 20 }] };
+  await press(buttonOf("Save"));
+  expect(hasUnsaved()).toBe(false);
 });
 
 it("keeps what was typed when it could not be saved", async () => {

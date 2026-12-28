@@ -12,6 +12,7 @@ import { DIR_AUTO } from "../../../ui/direction";
 import { fetchErrorMessage, success } from "../../../ui/toasts/toasts";
 import { formatDay } from "../day";
 import page from "../search-settings/search-settings.module.css";
+import { askBeforeLosing } from "../unsaved";
 import { whole } from "../whole-answer";
 import styles from "./custom-activities.module.css";
 
@@ -35,6 +36,8 @@ export function SafetyPrompt(): JSX.Element {
   const text = createMutable("");
   const error = createMutable<string | null>(null);
   const isSaving = createMutable(false);
+
+  askBeforeLosing(() => text.get() !== (saved.get()?.text ?? ""));
 
   const show = (answer: HtmlPackagePromptResponse): void => {
     saved.set(answer);

@@ -119,8 +119,24 @@ export function changePrivacy<A extends EditableAsset, O extends string>(state: 
   });
 }
 
-/** Of the details, which hold the draft. `savedAdminData` is what the server has. */
-export function saveAndPublish<A extends EditableAsset, O extends string>(state: CurationState<A, O>, asset: A, savedAdminData: { current: string }): void {
+/** What the server has of an asset, to compare it with what is in the fields. */
+export interface SavedAsset {
+  draft: string;
+  adminData: string;
+}
+
+export const contentOf = (asset: EditableAsset): SavedAsset => ({
+  draft: JSON.stringify(asset.toUpdateRequest()),
+  adminData: JSON.stringify(asset.toUpdateAdminDataRequest()),
+});
+
+export function isUnsaved(asset: EditableAsset, saved: SavedAsset): boolean {
+  const { draft, adminData } = contentOf(asset);
+  return draft !== saved.draft || adminData !== saved.adminData;
+}
+
+/** Of the details, which hold the draft. */
+export function saveAndPublish<A extends EditableAsset, O extends string>(state: CurationState<A, O>, asset: A, saved: SavedAsset): void {
   if (state.saving.get() > 0) return;
   if (asset.displayName.get().trim() === "") {
     error(STR_NO_NAME);
@@ -129,18 +145,16 @@ export function saveAndPublish<A extends EditableAsset, O extends string>(state:
   enqueue(state, async () => {
     const { kind } = state;
     // Only an admin may change these, but others may curate the texts
-    const adminData = adminDataOf(asset);
-    const saves = [kind.saveDraft(api, asset), ...(adminData === savedAdminData.current ? [] : [kind.saveAdminData(api, asset)])];
+    const sent = contentOf(asset);
+    const saves = [kind.saveDraft(api, asset), ...(sent.adminData === saved.adminData ? [] : [kind.saveAdminData(api, asset)])];
     const answers = await Promise.all(saves);
     state.isStale.set(true);
     if (!answers.every(({ ok }) => ok)) {
       error(STR_NOT_SAVED);
       return;
     }
-    savedAdminData.current = adminData;
+    Object.assign(saved, sent);
     if ((await kind.publish(api, asset)).ok) success(STR_SAVED);
     else error(STR_NOT_PUBLISHED);
   });
 }
-
-export const adminDataOf = (asset: EditableAsset): string => JSON.stringify(asset.toUpdateAdminDataRequest());

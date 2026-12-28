@@ -8,7 +8,8 @@ import { Show } from "solid-js";
 import type { EditableAsset } from "../../../lib/editable-asset";
 import { onCapture } from "../../../lib/listen";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
-import { adminDataOf, navigateTo, saveAndPublish } from "./actions";
+import { askBeforeLosing, forgetUnsaved } from "../unsaved";
+import { contentOf, isUnsaved, navigateTo, saveAndPublish } from "./actions";
 import { BlockButton } from "./block-button";
 import styles from "./curation-details.module.css";
 import { Rating } from "./rating";
@@ -32,8 +33,14 @@ export interface CurationDetailsProps<A extends EditableAsset, O extends string>
 }
 
 export function CurationDetails<A extends EditableAsset, O extends string>(props: CurationDetailsProps<A, O>): JSX.Element {
-  const savedAdminData = { current: adminDataOf(props.asset) };
+  const { asset } = props;
+  const saved = contentOf(asset);
+  askBeforeLosing(() => isUnsaved(asset, saved));
   const close = (): void => navigateTo(props.state, null);
+  const cancel = (): void => {
+    forgetUnsaved();
+    close();
+  };
   return (
     <span class={styles["host"]} data-component="CurationDetails">
       <div class={styles["heading"]}>
@@ -45,10 +52,10 @@ export function CurationDetails<A extends EditableAsset, O extends string>(props
         </div>
         <div>
           <div class={styles["buttons"]}>
-            <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", close) }}>
+            <ButtonRect kind="text" color="blue" host={{ ref: onCapture("click", cancel) }}>
               {STR_CANCEL}
             </ButtonRect>
-            <ButtonRect kind="filled" color="blue" host={{ ref: onCapture("click", () => saveAndPublish(props.state, props.asset, savedAdminData)) }}>
+            <ButtonRect kind="filled" color="blue" host={{ ref: onCapture("click", () => saveAndPublish(props.state, asset, saved)) }}>
               {STR_SAVE}
             </ButtonRect>
           </div>

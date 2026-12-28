@@ -5,7 +5,8 @@ import { goToUrl } from "../../lib/routes";
 import { click, component, mount, stubBrowser } from "../../ui/overlay/testing";
 import { AdminRouter, startAdmin } from "./router";
 import { sidebarItems } from "./sidebar/state";
-import { Answer, cleanUp, settle, startServer, type FakeServer } from "./users/testing";
+import { askBeforeLosing } from "./unsaved";
+import { Answer, buttonOf, cleanUp, press, settle, startServer, type FakeServer } from "./users/testing";
 
 const firebase = vi.hoisted(() => ({ useFirebaseScreenshots: vi.fn() }));
 vi.mock("../../lib/firebase-sdk", () => firebase);
@@ -28,15 +29,27 @@ vi.mock("./resource-curation/resource-curation", () => ({ ResourceCurationPage: 
 vi.mock("./schools/schools", () => ({ SchoolsPage: () => <b>schools</b> }));
 vi.mock("./search-settings/search-settings", () => ({ SearchSettingsPage: () => <b>settings</b> }));
 vi.mock("./users/users", () => ({ UsersPage: () => <b>users</b> }));
-vi.mock("./limits/limits", () => ({ LimitsPage: () => <b>limits</b> }));
+vi.mock("./limits/limits", () => ({
+  LimitsPage: () => {
+    askBeforeLosing(() => hasUnsavedLimits);
+    return <b>limits</b>;
+  },
+}));
 vi.mock("./visibility/visibility", () => ({ VisibilityPage: () => <b>visibility</b> }));
 
 const PROFILE = "GET /v1/user/me/profile";
 const ID = "00000000-0000-4000-8000-000000000001";
 
 let server: FakeServer;
+let isSmallScreen = false;
+let hasUnsavedLimits = false;
 const page = (): string | undefined => document.querySelector("b, h1")?.textContent;
 const items = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-component="AdminSidebarItem"]')];
+const sidebarButton = (label: string): HTMLElement => {
+  const button = document.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+  if (button === null) throw new Error(`no ${label}`);
+  return button;
+};
 const signIn = (...scopes: UserScope[]): void => {
   server.answers[PROFILE] = { ...fixtures.userProfile, scopes };
 };
@@ -52,6 +65,9 @@ const go = (url: string): void => {
 
 beforeEach(() => {
   stubBrowser();
+  isSmallScreen = false;
+  hasUnsavedLimits = false;
+  vi.stubGlobal("matchMedia", () => ({ matches: isSmallScreen }));
   server = startServer();
 });
 afterEach(() => {
@@ -149,17 +165,39 @@ it("marks the page's item, that of the image search for one image", () => {
 it("goes to a page by its item; the folded sidebar stays folded on the next page", async () => {
   signIn("Admin");
   await open("/admin/export");
-  const fold = (): void => click(component("AdminSidebar").querySelector<HTMLElement>('[data-component="ImgUi"], section > div') ?? document.body);
-  fold();
+  click(sidebarButton("Close the menu"));
   expect([items().length, component("AdminSidebar").textContent]).toEqual([0, ">>"]);
   go("/admin/locale");
   expect([items().length, page()]).toEqual([0, "locale"]);
-  fold();
+  click(sidebarButton("Open the menu"));
   expect(items()).toHaveLength(20);
   const schools = items().find((item) => item.textContent.trim() === "Schools");
   if (schools === undefined) throw new Error("no Schools");
   click(schools);
-  expect([window.location.pathname, page()]).toEqual(["/admin/schools", "schools"]);
+  expect([window.location.pathname, page(), items().length]).toEqual(["/admin/schools", "schools", 20]);
+});
+
+it("the sidebar starts folded on a small screen, and folds again for the page that is chosen", async () => {
+  isSmallScreen = true;
+  const scrollTo = vi.fn();
+  vi.stubGlobal("scrollTo", scrollTo);
+  signIn("Admin");
+  await open("/admin/export");
+  expect([items().length, page()]).toEqual([0, "export"]);
+  click(sidebarButton("Open the menu"));
+  click(items().find((item) => item.textContent.trim() === "Limits") ?? document.body);
+  expect([items().length, page(), scrollTo.mock.calls]).toEqual([0, "limits", [[0, 0]]]);
+});
+
+it("a page with unsaved changes stays until the admin agrees to lose them", async () => {
+  signIn("Admin");
+  await open("/admin/limits");
+  hasUnsavedLimits = true;
+  document.body.append(Object.assign(document.createElement("div"), { id: "root" }));
+  await press(items().find((item) => item.textContent.trim() === "Users"));
+  expect([page(), items().find((item) => item.dataset["selected"] !== undefined)?.textContent.trim()]).toEqual(["limits", "Limits"]);
+  await press(buttonOf("Leave"));
+  expect([page(), window.location.pathname]).toEqual(["users", "/admin/users"]);
 });
 
 it("starts with Firebase, which the pictures of the modules listen to", async () => {

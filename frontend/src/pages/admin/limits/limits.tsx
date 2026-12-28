@@ -3,12 +3,13 @@
 //
 // Consumers: pages/admin/router. Cases: limits.test.tsx.
 import type { JSX } from "@solidjs/web";
-import { For, Show, untrack } from "solid-js";
+import { For, Show } from "solid-js";
 import type { AdminLimit, LimitName } from "../../../contract/index";
-import { onCapture, onWindowCapture } from "../../../lib/listen";
+import { onCapture } from "../../../lib/listen";
 import { ButtonRect } from "../../../ui/button-rect/button-rect";
 import { InputWrapper } from "../../../ui/input-wrapper/input-wrapper";
 import { RouteLink } from "../route-link";
+import { askBeforeLosing } from "../unsaved";
 import { STR_GROUPS, STR_LIMITS, type LimitGroup } from "./names";
 import { changedRows, createLimitsState, load, save, typedValue, undo, type LimitsState, type Row } from "./state";
 import styles from "./limits.module.css";
@@ -36,14 +37,7 @@ const fieldId = (name: LimitName): string => `limit-${name}`;
 export function LimitsPage(): JSX.Element {
   const state = createLimitsState();
   load(state);
-  // The browser asks before a refresh or a closed tab loses what was typed.
-  onWindowCapture(
-    "beforeunload",
-    (event) => {
-      if (untrack(() => changedRows(state)).length > 0) event.preventDefault();
-    },
-    { passive: false },
-  );
+  askBeforeLosing(() => changedRows(state).length > 0);
   return (
     <div data-component="LimitsPage" class={styles["main"]}>
       <header class={styles["header"]}>

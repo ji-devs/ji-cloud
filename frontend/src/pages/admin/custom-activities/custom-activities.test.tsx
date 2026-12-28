@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AdminHtmlPackage, HtmlPackageLimitsResponse, HtmlPackagePromptResponse } from "../../../contract/index";
 import { get, mount, stubBrowser } from "../../../ui/overlay/testing";
 import { Answer, buttonOf, choose, cleanUp, press, settle, startServer, takeSent, toastTexts, type FakeServer } from "../users/testing";
+import { hasUnsaved } from "../unsaved";
 import { CustomActivitiesPage } from "./custom-activities";
 
 const ID = "00000000-0000-4000-8000-0000000000a1";
@@ -57,11 +58,13 @@ it("saves the Safety Prompt, and only when it changed", async () => {
   await open();
   expect(box().value).toBe("New rules");
   expect(buttonOf("Save").hasAttribute("disabled")).toBe(true);
+  expect(hasUnsaved()).toBe(false);
   await type("Newer rules");
+  expect(hasUnsaved()).toBe(true);
   server.answers[`PUT ${PROMPT}`] = { ...VERSIONS, text: "Newer rules" };
   await press(buttonOf("Save"));
   expect(server.sent).toEqual([`PUT ${PROMPT} {"text":"Newer rules"}`]);
-  expect(toastTexts().at(-1)).toBe("Safety Prompt saved");
+  expect([toastTexts().at(-1), hasUnsaved()]).toEqual(["Safety Prompt saved", false]);
   expect(buttonOf("Save").hasAttribute("disabled")).toBe(true);
 });
 
