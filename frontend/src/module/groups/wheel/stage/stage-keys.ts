@@ -1,4 +1,5 @@
-// The arrow keys of a game turn its wheel wherever the focus is in the game, as on a button that was just pressed.
+// The arrow keys of a game turn its wheel wherever the focus is in the game, as on a button that was just pressed. A
+// select has its own use for them.
 //
 // The JIG player goes to another activity with an arrow key that nothing used, so it must not get one of a student who is
 // playing. Before the student has touched the game, the arrows are still the player's.
@@ -25,7 +26,7 @@ export function listenToKeys(stage: HTMLElement, keys: StageKeys): () => void {
   };
   const onKey = (event: KeyboardEvent): void => {
     // A button that goes away once it is pressed leaves the focus to the page.
-    const isOurs = isInside(event) || (isInUse && event.target === document.body);
+    const isOurs = (isInside(event) && !(event.target instanceof HTMLSelectElement)) || (isInUse && event.target === document.body);
     if (isOurs && !event.defaultPrevented) keys.turn?.(event);
   };
   document.addEventListener("focusin", onUse);
