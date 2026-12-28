@@ -66,8 +66,27 @@ function withEffects(sticker: GroupsDesignSticker, { link, audio, ...effects }: 
   return "Text" in sticker ? { Text: change(sticker.Text) } : { Sprite: change(sticker.Sprite) };
 }
 
+/** What a click on an element can do. It does one of them. */
+const CLICKS = ["link", "hideOnClick", "showOnClick"] as const;
+type ClickInput = { readonly from?: number | undefined } & { readonly [Name in (typeof CLICKS)[number]]?: string | null | undefined };
+
+/**
+ * What a click does already goes only when the app says so with null. An app that sends it back beside something new looks
+ * the same here as one that left it out (`onlyChanges`), so replacing it would lose it without a word.
+ */
+function checkClick({ link, hidden }: Pick<Part, "link" | "hidden">, input: ClickInput): void {
+  const [added, another] = CLICKS.filter((name) => input[name] != null);
+  if (added === undefined) return;
+  if (another !== undefined) throw new ToolError(`A click on an element does one thing: give it \`${added}\` or \`${another}\`, not both. Use two elements.`);
+  const has = { link: link !== undefined, hideOnClick: hidden !== null && "OnClick" in hidden, showOnClick: hidden !== null && "UntilClick" in hidden };
+  const lost = CLICKS.find((name) => name !== added && has[name] && input[name] !== null);
+  if (lost === undefined) return;
+  throw new ToolError(
+    `The element with \`from\`: ${String(input.from)} already has \`${lost}\`, and a click does one thing. To replace that, send \`${lost}\`: null together with \`${added}\`. To keep it, leave \`${added}\` out, or use two elements.`,
+  );
+}
+
 function hiddenAfter(saved: StickerHidden | null, { hideOnClick, showOnClick }: MovingInput): StickerHidden | null {
-  if (hideOnClick != null && showOnClick != null) throw new ToolError("A click either hides an element or shows it: give `hideOnClick` or `showOnClick`, not both.");
   if (hideOnClick != null) return { OnClick: EXITS[hideOnClick] };
   if (showOnClick != null) return { UntilClick: ENTRIES[showOnClick] };
   const isTakenAway = saved !== null && ("OnClick" in saved ? hideOnClick : showOnClick) === null;
@@ -102,7 +121,11 @@ function readMoves(part: Part | undefined): object {
 
 export async function writeMovingDesign(base: DesignBaseContent, input: MovingDesignInput, isNew: boolean): Promise<void> {
   await writeDesign(base, input, isNew);
-  await changeElements(base, input.elements, move);
+  await changeElements(base, input.elements, (part, element) => {
+    // Only what the app can see here and take away: these elements have no `link`
+    checkClick({ hidden: part.hidden }, element);
+    return move(part, element);
+  });
 }
 
 export async function readMovingDesign(base: DesignBaseContent): Promise<object> {
@@ -129,16 +152,13 @@ type PageContent = Pick<CoverContent | PosterContent, "base" | "audio"> & { play
 
 /** What a click does. As in the editor: one that hides or shows an element doesn't also lead away, and an element that gets something to click grows. */
 async function writeClick(saved: Part, input: PageElementInput, jig: JigAround): Promise<Part> {
-  if (input.link != null && (input.hideOnClick != null || input.showOnClick != null)) throw new ToolError("A click on an element either goes to its `link`, or hides or shows the element. Use two elements.");
-  const { link: _link, audio: _audio, ...moved } = move(saved, input);
+  checkClick(saved, input);
+  const { hidden, hover_animation } = move(saved, input);
   const audio = (await writeRecording(saved.audio ?? null, input.recording)) ?? undefined;
-  const isNewlyHidden = input.hideOnClick != null || input.showOnClick != null;
-  const kept = input.link === null || isNewlyHidden ? undefined : saved.link;
-  const link = input.link == null ? kept : writeLink(input.link, jig);
-  const hidden = input.link == null ? moved.hidden : null;
+  const link = input.link === undefined ? saved.link : input.link === null ? undefined : writeLink(input.link, jig);
   const wasClickable = saved.link !== undefined || saved.audio !== undefined;
-  const isShown = !wasClickable && (link !== undefined || audio !== undefined) && hidden === null && moved.hover_animation === null && input.hover === undefined;
-  return { hover_animation: isShown ? "Grow" : moved.hover_animation, hidden, ...(link === undefined ? {} : { link }), ...(audio === undefined ? {} : { audio }) };
+  const isShown = !wasClickable && (link !== undefined || audio !== undefined) && hidden === null && hover_animation === null && input.hover === undefined;
+  return { hover_animation: isShown ? "Grow" : hover_animation, hidden, ...(link === undefined ? {} : { link }), ...(audio === undefined ? {} : { audio }) };
 }
 
 export async function writePage(content: PageContent, input: PageInput, isNew: boolean, jig: JigAround): Promise<void> {

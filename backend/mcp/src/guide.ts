@@ -117,7 +117,7 @@ On the cover, posters and in tracing:
 - \`hover\`: "grow", "tilt" or "buzz" under the mouse, or null.
 - \`hideOnClick\`: the element is there, and a click takes it away: "disappear", "exit-top", "exit-bottom", "exit-left" or "exit-right". For example, a card over an answer.
 - \`showOnClick\`: the element isn't seen until its place is clicked: "appear", "enter-top", "enter-bottom", "enter-left" or "enter-right".
-- An element has only one of \`link\`, \`hideOnClick\` and \`showOnClick\`. null takes one away.
+- A click does one thing, so an element has only one of \`link\`, \`hideOnClick\` and \`showOnClick\`. null takes one away. To replace one with another, do both in one change: { "from": 2, "link": null, "hideOnClick": "disappear" }. Without the null, the change is refused, so that nothing goes by accident. For two of them, use two elements.
 
 Search the library first: it's full of pictures for Jewish topics and holidays, and quick. Have one made when it has nothing that fits, or upload one that you or the person have, with start_image_upload. If you can't send files, give the person the \`pageUrl\` of list_my_images to add it there. view_images shows you what is in a picture.
 

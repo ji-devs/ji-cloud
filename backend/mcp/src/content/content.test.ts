@@ -410,17 +410,41 @@ test("a link whose activity is gone says so, and stays until the app changes it"
   await assert.rejects(poster.create({ elements: [{ ...elements[0], link: THERE }] }, "Jigzi", { modules: [{ id: THERE }] }), /few minutes/);
 });
 
-test("a click does one thing", async () => {
-  const hidden = await click({ link: THERE }, { hideOnClick: "exit-left" });
-  assert.deepEqual([hidden.saved.hidden, "link" in hidden.saved, hidden.read["hideOnClick"]], [{ OnClick: "FadeInLeft" }, false, "exit-left"]);
-  const shown = await click({ hideOnClick: "disappear" }, { showOnClick: "enter-top" });
-  assert.deepEqual([shown.saved.hidden, shown.read["hideOnClick"]], [{ UntilClick: "FadeInTop" }, undefined]);
-  assert.equal((await click({ hideOnClick: "disappear" }, { link: THERE })).saved.hidden, null);
-  assert.equal((await click({ showOnClick: "appear" }, { showOnClick: null })).saved.hidden, null);
+const CLICKS = { link: THERE, hideOnClick: "exit-left", showOnClick: "enter-top" };
+type Click = keyof typeof CLICKS;
+const only = (name: Click): object => ({ [name]: CLICKS[name] });
+const clicksIn = (read: Readonly<Record<string, unknown>>): object => Object.fromEntries(Object.keys(CLICKS).flatMap((name) => (name in read ? [[name, read[name]]] : [])));
+
+for (const [had, gets] of [["link", "hideOnClick"], ["link", "showOnClick"], ["hideOnClick", "link"], ["hideOnClick", "showOnClick"], ["showOnClick", "link"], ["showOnClick", "hideOnClick"]] as const) {
+  test(`a click does one thing: ${gets} takes the place of ${had} only when the app says so`, async () => {
+    const refused = new RegExp(`\\\`from\\\`: 0 already has \\\`${had}\\\`.*send \\\`${had}\\\`: null together with \\\`${gets}\\\``);
+    await assert.rejects(click(only(had), only(gets)), refused);
+    // Sent back as it was read, beside the new one
+    await assert.rejects(click(only(had), { ...only(had), ...only(gets) }), refused);
+    const { read } = await click(only(had), { [had]: null, ...only(gets) });
+    assert.deepEqual(clicksIn(read), only(gets));
+    await assert.rejects(click({}, { ...only(had), ...only(gets) }), /Use two elements/);
+  });
+}
+
+test("what a click does stays when something else changes, and can be changed or taken away", async () => {
+  for (const name of Object.keys(CLICKS) as Click[]) {
+    assert.deepEqual(clicksIn((await click(only(name), { x: 700 })).read), only(name));
+    assert.deepEqual(clicksIn((await click(only(name), { ...only(name), x: 700 })).read), only(name));
+    assert.deepEqual(clicksIn((await click(only(name), { [name]: null })).read), {});
+  }
+  assert.deepEqual((await click({ hideOnClick: "disappear" }, { hideOnClick: "exit-left" })).saved.hidden, { OnClick: "FadeInLeft" });
+  assert.equal((await click({ link: THERE }, { link: "finish" })).saved.link, "Finish");
   // null for the one that it doesn't have takes nothing away
   assert.deepEqual((await click({ showOnClick: "appear" }, { hideOnClick: null })).saved.hidden, { UntilClick: "Appear" });
-  await assert.rejects(click({}, { hideOnClick: "disappear", showOnClick: "appear" }), /not both/);
-  await assert.rejects(click({}, { link: THERE, showOnClick: "appear" }), /Use two elements/);
+});
+
+test("a click does one thing in Tracing too, which has no links", async () => {
+  const { tracing } = ACTIVITY_TYPES;
+  const body = await tracing.create({ ...EXAMPLES.tracing, elements: [{ ...elements[0], showOnClick: "appear" }] }, "Jigzi");
+  await assert.rejects(tracing.update(body, { elements: [{ from: 0, hideOnClick: "disappear" }] }), /already has `showOnClick`/);
+  const changed = await tracing.update(body, { elements: [{ from: 0, showOnClick: null, hideOnClick: "disappear" }] });
+  assert.deepEqual(clicksIn(((await tracing.read(changed)) as { elements: Record<string, unknown>[] }).elements[0] ?? {}), { hideOnClick: "disappear" });
 });
 
 test("a picture in the place of a text stays where that was, and does the same, and the other way round", async () => {
