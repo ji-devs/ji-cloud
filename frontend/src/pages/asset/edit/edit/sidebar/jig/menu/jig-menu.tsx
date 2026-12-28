@@ -6,6 +6,7 @@ import type { LiteModule } from "../../../../../../../contract/index";
 import { onCapture } from "../../../../../../../lib/listen";
 import { moduleKindAsStr } from "../../../../../../../lib/module-kind";
 import { createMutable } from "../../../../../../../lib/mutable";
+import { isModuleVisible } from "../../../../../../../lib/visibility";
 import { MenuKebab, type MenuKebabHandle } from "../../../../../../../ui/menu-kebab/menu-kebab";
 import { MenuLine } from "../../../../../../../ui/menu-line/menu-line";
 import { edit, moveIndex } from "../../spot/actions";
@@ -59,17 +60,19 @@ export function JigMenu(props: JigMenuProps): JSX.Element {
   };
   const moduleAdvanced = (module: LiteModule): JSX.Element => (
     <>
-      <MenuLine
-        icon="copy"
-        customLabel={STR_COPY}
-        host={{
-          "data-slot": "advanced",
-          ref: onCapture("click", () => {
-            closeMenu();
-            copyModule(sidebar, module.id);
-          }),
-        }}
-      />
+      <Show when={isModuleVisible(module.kind)}>
+        <MenuLine
+          icon="copy"
+          customLabel={STR_COPY}
+          host={{
+            "data-slot": "advanced",
+            ref: onCapture("click", () => {
+              closeMenu();
+              copyModule(sidebar, module.id);
+            }),
+          }}
+        />
+      </Show>
       <span data-slot="advanced">
         <Show when={duplicateAsKinds(module.kind).length > 0}>
           <MenuLine

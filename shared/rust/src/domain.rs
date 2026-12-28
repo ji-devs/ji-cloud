@@ -148,6 +148,7 @@ pub mod session;
 pub mod student;
 pub mod tracing_alphabet;
 pub mod user;
+pub mod visibility;
 pub mod word_puzzles;
 
 #[deprecated]

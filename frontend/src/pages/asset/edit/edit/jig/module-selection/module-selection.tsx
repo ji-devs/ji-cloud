@@ -3,9 +3,9 @@
 // Cases: module-selection.test.ts (what is offered).
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { REMOTE_TARGET } from "../../../../../../lib/env";
 import { onCapture } from "../../../../../../lib/listen";
 import { emitted, routedMemo } from "../../../../../../lib/routed";
+import { isVisibilityKnown } from "../../../../../../lib/visibility";
 import { aiCreatorAvailable } from "../../../../../../ui/ai-creator/ai-creator";
 import { AiCreatorEditorButton } from "../../../../../../ui/ai-creator/ai-creator-editor-button";
 import { ButtonRect } from "../../../../../../ui/button-rect/button-rect";
@@ -35,9 +35,9 @@ export function ModuleSelection(props: ModuleSelectionProps): JSX.Element {
     <AssetEditJigSelection
       host={{ "data-slot": "main" }}
       modules={
-        // No spots at all is a JIG that is still loading.
-        <Show when={editor.spots.signal().length > 0}>
-          <For each={offeredKinds(REMOTE_TARGET)}>{(kind) => <ModuleSelectionItem kind={kind} state={state} />}</For>
+        // No spots at all is a JIG that is still loading. A hidden activity must not show for a moment.
+        <Show when={editor.spots.signal().length > 0 && isVisibilityKnown()}>
+          <For each={offeredKinds()}>{(kind) => <ModuleSelectionItem kind={kind} state={state} />}</For>
         </Show>
       }
       aiCreator={

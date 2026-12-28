@@ -25,7 +25,7 @@ Related: [Auth](../how-it-runs/auth.md) · [Route map](route-map.md) · [Code de
 | Billing & accounts | 12 | user, admin | Stripe-backed |
 | Community | 10 | community | circles |
 | KidZone | 42 | classroom, kids | classes 23 (teachers), students 19 |
-| Admin & config | 33 | admin | admin 21, categories 4, locale 7, meta 1 |
+| Admin & config | 36 | admin | admin 21, categories 4, locale 7, meta 1, visibility 3 |
 | Search | 2 | module editors (web images in the image picker) | the other one hands out Algolia search keys; the frontend doesn't use it |
 | Tracing alphabets | 8 | `module/tracing/edit` | shared by every teacher; only the creator or an admin edits; admins hide |
 | Generate with AI (images) | 5 | module editors (image picker), admin | any signed-in user, no limit, like web image search; the settings (`/v1/admin/image-generation-settings`) are admin only; 422 for unsuitable content; 501 without `RECRAFT_API_KEY` or `ANTHROPIC_API_KEY`; generating happens inside the request, usually in 10 to 20 seconds |

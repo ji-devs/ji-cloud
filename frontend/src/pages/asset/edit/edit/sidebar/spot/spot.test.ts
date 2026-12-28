@@ -1,7 +1,7 @@
 // The rows of the sidebar: filling a spot from the picker, moving, deleting, which rows are built again, and what a
 // row's menu offers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LiteModule } from "../../../../../../contract/index";
+import type { LiteModule, ModuleKind } from "../../../../../../contract/index";
 import { isLandingRoute } from "../actions";
 import { notice } from "../../../../../../ui/toasts/toasts";
 import { duplicateAsKinds, menuLines } from "../jig/menu/menu-items";
@@ -12,6 +12,8 @@ import { addEmptyModuleAfter, assignToEmptySpot, deleteSpot, dropOnPanel, moveIn
 import { createSpotState, movableIndex, rebuildRows, windowState, type SpotState } from "./state";
 
 vi.mock("../../../../../../ui/toasts/toasts", () => ({ notice: vi.fn(), toastOnErr: vi.fn((answer: unknown) => answer) }));
+const page = vi.hoisted((): { hidden: ModuleKind[] } => ({ hidden: [] }));
+vi.mock("../../../../../../lib/visibility", () => ({ isModuleVisible: (kind: ModuleKind) => !page.hidden.includes(kind) }));
 
 let server: Server;
 beforeEach(() => {
@@ -86,6 +88,16 @@ describe("a drop from the picker", () => {
     assignToEmptySpot(rowAt(sidebar, 1), "flashcards");
     await settle();
     expect(spotIds(sidebar.editor)).toEqual([COVER.id, CREATED.id, A.id, null]);
+  });
+
+  it("refused since an admin has hidden the activity: the spot stays empty, and the person hears so", async () => {
+    server.on(CREATE, { status: 409, body: {} });
+    const sidebar = sidebarOf(COVER, null);
+    assignToEmptySpot(rowAt(sidebar, 1), "flashcards");
+    await settle();
+    expect(vi.mocked(notice)).toHaveBeenLastCalledWith("This activity isn't available right now.");
+    expect(spotIds(sidebar.editor)).toEqual([COVER.id, null]);
+    vi.mocked(notice).mockClear();
   });
 
   it("refused while the AI Creator builds the JIG in another tab: the build shows here too", async () => {
@@ -311,5 +323,13 @@ describe("the menu", () => {
   it("offers the three other card kinds", () => {
     expect(duplicateAsKinds("Memory")).toEqual(["Flashcards", "Matching", "CardQuiz"]);
     expect(duplicateAsKinds("Poster")).toEqual([]);
+  });
+
+  it("copies nothing that is hidden", () => {
+    const sidebar = sidebarOf(COVER, module(21, "Memory"));
+    page.hidden = ["Memory", "Matching"];
+    expect(menuLines(rowAt(sidebar, 1))).toEqual(["edit", "delete"]);
+    expect(duplicateAsKinds("Flashcards")).toEqual(["CardQuiz"]);
+    page.hidden = [];
   });
 });

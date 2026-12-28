@@ -23,13 +23,18 @@ use shared::{
         agent::AgentImageUploadRequest,
         connected_app::{ConnectedAppId, ConnectedAppRequest},
         user::UserId,
+        visibility::SiteFeature,
     },
 };
 use sqlx::PgPool;
 use url::{Host, Url};
 
 use crate::{
-    db::connected_app::{self as db, Hash, NewApp},
+    db::{
+        connected_app::{self as db, Hash, NewApp},
+        visibility,
+    },
+    error::Agent as Error,
     token::validate_token,
 };
 
@@ -355,6 +360,15 @@ pub async fn agent_user(
         Some(app) => db::user_of(pool, app).await,
         None => Ok(None),
     }
+}
+
+/// Refuses while an admin hides AI apps, both to let one in and to let it work. The apps that a
+/// person let in stay in the list, and go on when AI apps show again.
+pub async fn check_visible(pool: &PgPool, target: RemoteTarget, user: UserId) -> Result<(), Error> {
+    if visibility::has_feature(pool, target, user, SiteFeature::AiApps).await? {
+        return Ok(());
+    }
+    Err(Error::bad("AI apps can't be used with Jigzi right now."))
 }
 
 /// What an app may upload with a ticket.

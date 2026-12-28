@@ -106,6 +106,9 @@ pub mod connected_app;
 /// What AI apps may do.
 pub mod agent;
 
+/// What admins hide from everybody else.
+pub mod visibility;
+
 /// AI Creator and Assess & Review (question bank) endpoints.
 pub mod ai_creator;
 

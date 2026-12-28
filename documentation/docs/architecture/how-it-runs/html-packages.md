@@ -196,7 +196,7 @@ The checkboxes for these steps are in [Production readiness](../../operations/pr
 1. Try it in Safari, Firefox and on iPads. Only Chromium has been tested.
 2. Run `setup.sh release`.
 3. For Fastly, add the live site to `cdn/services.json` and `htmlPackagesUrl`, preferably with a domain of its own instead of Fastly's free one (never under `jigzi.org`), and let the API purge a package when it's switched off or its files are removed from `live/`. Don't go live without that: Fastly could keep a refused file for 30 days. Then run `cdn/setup.js`.
-4. Let `html_packages_enabled` in `shared/rust/src/config.rs` return true for release, and take the kind out of `NOT_RELEASED` in the frontend. In `backend-html-packages.yml`, add `master` to the branches and to "Ensure valid branch", and choose the environment and key by branch, as `backend-screenshot.yml` does. Add `backend-html-packages` to the list in `release.yml`.
+4. Let `html_packages_enabled` in `shared/rust/src/config.rs` return true for release, and take the kind out of the release defaults in `frontend/src/lib/visibility.ts`. Until then, [Admin → Visibility](../../backend/visibility.md) can't show it there. In `backend-html-packages.yml`, add `master` to the branches and to "Ensure valid branch", and choose the environment and key by branch, as `backend-screenshot.yml` does. Add `backend-html-packages` to the list in `release.yml`.
 
 ## Later
 

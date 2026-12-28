@@ -5,19 +5,16 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use http::StatusCode;
 use ji_cloud_api::service::ai_creator::{self, fake::FakeChat, Models};
-use shared::{
-    config::RemoteTarget,
-    domain::{
-        ai_creator::{BuildRequest, ChatRequest, ChatResponse, ChatStep},
-        asset::DraftOrLive,
-        jig::{
-            assess_review::{AssessReviewBrief, QuestionBankResponse, JIG_TYPE_ASSESS_REVIEW},
-            JigId,
-        },
-        meta::AgeRangeId,
-        module::{body::ThemeId, ModuleKind},
-        user::UserId,
+use shared::domain::{
+    ai_creator::{BuildRequest, ChatRequest, ChatResponse, ChatStep},
+    asset::DraftOrLive,
+    jig::{
+        assess_review::{AssessReviewBrief, QuestionBankResponse, JIG_TYPE_ASSESS_REVIEW},
+        JigId,
     },
+    meta::AgeRangeId,
+    module::{body::ThemeId, ModuleKind},
+    user::UserId,
 };
 use sqlx::{
     postgres::{PgConnectOptions, PgPoolOptions},
@@ -60,7 +57,7 @@ async fn say(
     req: ChatRequest,
     gated: &AtomicUsize,
 ) -> ChatResponse {
-    ai_creator::chat(db, models, user(), RemoteTarget::Local, req, || {
+    ai_creator::chat(db, models, user(), &[], req, || {
         gated.fetch_add(1, Ordering::SeqCst);
         Ok(())
     })
@@ -98,7 +95,7 @@ async fn chat_build_and_bank(
     let _join_handle = tokio::spawn(app.run_until_stopped());
     let client = reqwest::Client::new();
     let models = models();
-    let target = RemoteTarget::Local;
+    let hidden: &[ModuleKind] = &[];
     let gated = AtomicUsize::new(0);
 
     // Without a key (the test settings have none) the routes are off: 501, after auth.
@@ -176,14 +173,14 @@ async fn chat_build_and_bank(
     assert_eq!(gated.load(Ordering::SeqCst), 3);
 
     // --- build ---
-    let built = ai_creator::build(&db, user(), target, in_new_jig(res.brief.clone()))
+    let built = ai_creator::build(&db, user(), hidden, in_new_jig(res.brief.clone()))
         .await
         .unwrap();
     // incomplete briefs are refused
     assert!(ai_creator::build(
         &db,
         user(),
-        target,
+        hidden,
         in_new_jig(AssessReviewBrief::default())
     )
     .await
@@ -414,10 +411,10 @@ async fn dry_runs_and_giving_up(
     let port = app.port();
     let _join_handle = tokio::spawn(app.run_until_stopped());
     let models = models();
-    let target = RemoteTarget::Local;
+    let hidden: &[ModuleKind] = &[];
 
     // The model runs dry after one batch: two empty batches in a row, then on with 10
-    let built = ai_creator::build(&db, user(), target, in_new_jig(ready_brief()))
+    let built = ai_creator::build(&db, user(), hidden, in_new_jig(ready_brief()))
         .await
         .unwrap();
     let status = ai_creator::advance(&db, &models, user(), built.job_id)
@@ -449,7 +446,7 @@ async fn dry_runs_and_giving_up(
     assert_eq!(bank(port, built.jig_id).await?.bank.questions.len(), 10);
 
     // Dry from the start: fewer than 5 questions fails the step
-    let built = ai_creator::build(&db, user(), target, in_new_jig(ready_brief()))
+    let built = ai_creator::build(&db, user(), hidden, in_new_jig(ready_brief()))
         .await
         .unwrap();
     for _ in 0..2 {
@@ -523,7 +520,7 @@ async fn a_dropped_request_releases_the_lease(
     )
     .await;
     let _join_handle = tokio::spawn(app.run_until_stopped());
-    let built = ai_creator::build(&db, user(), RemoteTarget::Local, in_new_jig(ready_brief()))
+    let built = ai_creator::build(&db, user(), &[], in_new_jig(ready_brief()))
         .await
         .unwrap();
     let models = models();
@@ -585,7 +582,7 @@ async fn build_in_a_jig_with_review(
     let client = reqwest::Client::new();
     let url = |path: &str| format!("http://0.0.0.0:{port}/v1/{path}");
     let models = models();
-    let target = RemoteTarget::Local;
+    let hidden: &[ModuleKind] = &[];
 
     let jig: serde_json::Value = client
         .post(url("jig"))
@@ -615,16 +612,16 @@ async fn build_in_a_jig_with_review(
 
     // someone else's JIG is refused
     let stranger = UserId(Uuid::parse_str("7b96a41c-e406-11eb-8176-efd86dd7f444")?);
-    assert!(ai_creator::build(&db, stranger, target, request())
+    assert!(ai_creator::build(&db, stranger, hidden, request())
         .await
         .is_err());
 
     // given up: an ordinary empty JIG again
-    let built = ai_creator::build(&db, user(), target, request())
+    let built = ai_creator::build(&db, user(), hidden, request())
         .await
         .unwrap();
     assert_eq!(built.jig_id, jig_id);
-    let twice = ai_creator::build(&db, user(), target, request()).await;
+    let twice = ai_creator::build(&db, user(), hidden, request()).await;
     assert_eq!(twice.unwrap_err().status(), StatusCode::CONFLICT);
     let early = ai_creator::approve(&db, user(), built.job_id).await;
     assert_eq!(early.unwrap_err().status(), StatusCode::CONFLICT);
@@ -637,7 +634,7 @@ async fn build_in_a_jig_with_review(
     assert!(bank(port, jig_id).await.is_err(), "not Assess & Review");
 
     // the build stops once the questions are checked, however often it's asked to go on
-    let built = ai_creator::build(&db, user(), target, request())
+    let built = ai_creator::build(&db, user(), hidden, request())
         .await
         .unwrap();
     let mut status = ai_creator::get_status(&db, user(), built.job_id)
@@ -735,7 +732,7 @@ async fn build_in_a_jig_with_review(
     assert_eq!(bank(port, jig_id).await?.activities.len(), 1);
 
     // a started JIG never gets a build, which would replace its modules
-    let started = ai_creator::build(&db, user(), target, request()).await;
+    let started = ai_creator::build(&db, user(), hidden, request()).await;
     assert_eq!(started.unwrap_err().status(), StatusCode::CONFLICT);
     Ok(())
 }

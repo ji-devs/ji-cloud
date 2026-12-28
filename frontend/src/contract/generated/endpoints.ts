@@ -12,6 +12,7 @@ import type {
   AdminHtmlPackageUpdateRequest,
   AdminUpgradeSubscriptionPlanRequest,
   AdminUserExportRequest,
+  AdminVisibilityResponse,
   AgentHtmlPackageCreateRequest,
   AgentHtmlPackageCreateResponse,
   AgentHtmlPackageTextFile,
@@ -138,6 +139,7 @@ import type {
   GivenJigId,
   GivenJigListResponse,
   GivenJigUpdateRequest,
+  HiddenItems,
   HtmlPackageCreateRequest,
   HtmlPackageCreateResponse,
   HtmlPackageId,
@@ -336,6 +338,7 @@ import type {
   UpdateSchoolAccountRequest,
   UpdateSearchSettingsRequest,
   UpdateSubscriptionPlansRequest,
+  UpdateVisibilityRequest,
   UpgradeSubscriptionPlanRequest,
   UrlCreatedResponse,
   UserAudioListResponse,
@@ -1000,7 +1003,7 @@ export type Endpoints = {
     reqIn: "query";
     res: AgentImage;
     err: EmptyError;
-    flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:539" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:543" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+    flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:546" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:550" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
   "ai_creator.Advance": {
     method: "POST";
@@ -4390,6 +4393,39 @@ export type Endpoints = {
     err: EmptyError;
     flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
   };
+  "visibility.AdminGet": {
+    method: "GET";
+    path: "/v1/admin/visibility";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: null;
+    reqIn: "none";
+    res: AdminVisibilityResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "visibility.AdminUpdate": {
+    method: "PATCH";
+    path: "/v1/admin/visibility";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: UpdateVisibilityRequest;
+    reqIn: "json";
+    res: AdminVisibilityResponse;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
+  "visibility.GetHidden": {
+    method: "GET";
+    path: "/v1/visibility";
+    pathParts: readonly [];
+    pathParams: { [key: string]: never };
+    req: null;
+    reqIn: "none";
+    res: HiddenItems;
+    err: EmptyError;
+    flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null };
+  };
   "word_puzzles.SuggestClues": {
     method: "POST";
     path: "/v1/word-puzzles/suggest-clues";
@@ -4474,7 +4510,7 @@ export const endpoints = {
   "agent.StartImageUpload": { method: "POST", path: "/v1/agent/image/upload", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.UpdateJig": { method: "PATCH", path: "/v1/agent/jig/{jig_id}", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "agent.UpdateModule": { method: "PATCH", path: "/v1/agent/jig/{jig_id}/module/{module_id}", pathParts: [{ name: "jig_id", format: "uuid" }, { name: "module_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
-  "agent.UploadImage": { method: "PUT", path: "/v1/agent/image/upload", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:539" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:543" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "agent.UploadImage": { method: "PUT", path: "/v1/agent/image/upload", pathParts: [], reqIn: "query", flags: { rawBody: { source: "backend/api/src/http/endpoints/agent.rs:546" }, reqInQuery: { source: "backend/api/src/http/endpoints/agent.rs:550" }, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "ai_creator.Advance": { method: "POST", path: "/v1/ai-creator/build/{ai_creator_job_id}/advance", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "ai_creator.Approve": { method: "POST", path: "/v1/ai-creator/build/{ai_creator_job_id}/approve", pathParts: [{ name: "ai_creator_job_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "ai_creator.AssessReviewTheme": { method: "PUT", path: "/v1/jig/{jig_id}/assess-review/theme", pathParts: [{ name: "jig_id", format: "uuid" }], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
@@ -4783,11 +4819,14 @@ export const endpoints = {
   "user.public_user.Get": { method: "GET", path: "/v1/user/{user_id}/public", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "user.public_user.SearchPublicUser": { method: "GET", path: "/v1/user/public", pathParts: [], reqIn: "query", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "user.public_user.Unfollow": { method: "DELETE", path: "/v1/user/{user_id}/unfollow", pathParts: [{ name: "user_id", format: "uuid" }], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "visibility.AdminGet": { method: "GET", path: "/v1/admin/visibility", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "visibility.AdminUpdate": { method: "PATCH", path: "/v1/admin/visibility", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
+  "visibility.GetHidden": { method: "GET", path: "/v1/visibility", pathParts: [], reqIn: "none", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "word_puzzles.SuggestClues": { method: "POST", path: "/v1/word-puzzles/suggest-clues", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
   "word_puzzles.SuggestWords": { method: "POST", path: "/v1/word-puzzles/suggest-words", pathParts: [], reqIn: "json", flags: { rawBody: null, reqInQuery: null, emptySuccessBody: null, successBodyDiffers: null, excelFile: null } },
 } as const satisfies { readonly [K in EndpointKey]: EndpointMeta<K> };
 
-/** All 365 endpoint keys, sorted. */
+/** All 368 endpoint keys, sorted. */
 export const endpointKeys = [
   "account.CreateSchoolAccount",
   "account.DeleteSchoolAccount",
@@ -5152,6 +5191,9 @@ export const endpointKeys = [
   "user.public_user.Get",
   "user.public_user.SearchPublicUser",
   "user.public_user.Unfollow",
+  "visibility.AdminGet",
+  "visibility.AdminUpdate",
+  "visibility.GetHidden",
   "word_puzzles.SuggestClues",
   "word_puzzles.SuggestWords",
 ] as const satisfies ReadonlyArray<EndpointKey>;

@@ -14,6 +14,9 @@ const answers: Record<string, unknown> = {
   "/v1/image": { images: [], pages: 0, total_image_count: 0 },
 };
 
+const page = vi.hoisted(() => ({ visible: true }));
+vi.mock("../../../../lib/visibility", () => ({ isVisibilityKnown: () => true, isFeatureVisible: () => page.visible }));
+
 let dispose: (() => void) | undefined;
 let answerGenerate: (response: Response) => void;
 let scrolled: number;
@@ -125,6 +128,14 @@ it("offers a background its own styles and no shape", async () => {
   expect(chips()).toEqual(["Cartoon*", "Illustration", "Photo", "Pattern", "Watercolor"]);
   expect(document.body.textContent).toContain("Background size · 16:9");
   expect(buttonOf("Generate 4 backgrounds").disabled).toBe(true);
+});
+
+it("has no card where an admin has hidden it", async () => {
+  page.visible = false;
+  await open();
+  page.visible = true;
+  expect(all(CARD)).toHaveLength(0);
+  expect(all('[data-component="ImageSelect"]')).toHaveLength(1);
 });
 
 it("an overlay has neither the card nor the own pictures", async () => {

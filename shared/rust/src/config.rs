@@ -31,6 +31,9 @@ pub fn env_var(key: &str) -> Result<String, VarError> {
 }
 
 impl RemoteTarget {
+    // The switches below are only where each thing starts. Admins change them while the site runs:
+    // see `domain::visibility`.
+
     /// Whether the Tracing module is offered in the module picker.
     pub const fn tracing_enabled(&self) -> bool {
         match self {
@@ -55,7 +58,16 @@ impl RemoteTarget {
         }
     }
 
-    /// Whether Custom Activities can be made: uploaded folders of web files.
+    /// Whether the Alef-Bet Wheel and the Shoresh Wheel are offered in the module picker.
+    pub const fn wheels_enabled(&self) -> bool {
+        match self {
+            Self::Local | Self::Sandbox => true,
+            Self::Release => false, // WHEELS: enable on release, after their recordings are uploaded
+        }
+    }
+
+    /// Whether Custom Activities can be made: uploaded folders of web files. Without the setup, admins
+    /// can't switch them on.
     pub const fn html_packages_enabled(&self) -> bool {
         match self {
             Self::Local | Self::Sandbox => true,

@@ -30,6 +30,7 @@ mod student;
 mod student_jig;
 mod tracing_alphabet;
 mod user;
+mod visibility;
 
 #[test_service(setup = "setup_service")]
 async fn pass(port: u16) -> anyhow::Result<()> {

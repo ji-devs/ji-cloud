@@ -215,11 +215,16 @@ impl FromRequest for TokenAgent {
         async move {
             let unauthorized = || BasicError::new(StatusCode::UNAUTHORIZED);
             let token = token.ok_or_else(unauthorized)?;
-            crate::service::connected_app::agent_user(&db, &settings.token_secret, &token)
+            let user =
+                crate::service::connected_app::agent_user(&db, &settings.token_secret, &token)
+                    .await
+                    .map_err(|err| crate::error::ise(err.into()))?
+                    .ok_or_else(unauthorized)?;
+            // Its access stays, so that it goes on when an admin shows AI apps again
+            crate::service::connected_app::check_visible(&db, settings.remote_target(), user)
                 .await
-                .map_err(|err| crate::error::ise(err.into()))?
-                .map(Self)
-                .ok_or_else(|| unauthorized().into())
+                .map_err(Into::<actix_web::Error>::into)?;
+            Ok(Self(user))
         }
         .boxed()
         .into()
